@@ -255,7 +255,9 @@ async function runOne(t) {
     stimMs: ts.length ? ts[ts.length - 1] - t0 : 0, frames: { ...f, intervals: undefined },
     frameOk, frameTimes: ts.map(v => Math.round(v * 100) / 100),
   });
-  await wait(cfg.iti);
+  // blank redrawn every frame: on adaptive-refresh panels (Galaxy S22 at 120 Hz) a static screen lets the panel
+  // slow down, and speeding up again at wheel onset cost 75-85 ms in every 0.1.6 trial
+  await wait(cfg.iti, () => wheel.clear(false));
   return { rec, rateOk };
 }
 
@@ -264,10 +266,12 @@ async function runTrials() {
   running = true; state.aborted = false;
   wheel = new Wheel($('stim'), {}); wheel.setScale(state.pxPerMm);
   drawArrows();
-  const s = state.session, total = cfg.levels * cfg.reps;
+  const s = state.session;
   while (!s.done) {
     const t = s.next();
-    $('progress').textContent = `${s.attempts.filter(a => a.final).length + 1} / ${total}`;
+    // counts every wheel shown, so it moves on every trial; a re-queued wheel (dropped frames, timeout,
+    // interruption) adds one to the total (0.1.6 counted only finished trials and stood still on repeats)
+    $('progress').textContent = `${s.attempts.length + 1} / ${s.attempts.length + s.queue.length}`;
     const { rec, rateOk } = await runOne(t);
     if (rec.reason === 'aborted' || !rateOk) {
       running = false;

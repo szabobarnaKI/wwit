@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Fix dropped frames in wagon wheel test" (branch web-app, mirrored to main)
-Versions: app 0.1.8
+Versions: app 0.1.9
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -19,12 +19,16 @@ Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in l
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
-1. Barna: full run on the S22 with 0.1.8, then upload BOTH CSVs (trials + frame log) to uploads/ with a made-up ID.
-   Claude: check gaps_over_25ms and max_gap_frame (2 = drop at wheel onset, n_frames = just before the tap).
-   Background: v0.1.4 S22 run lost exactly one frame in 11/61 presentations (max 33.4 ms), short and long trials
-   alike. 0.1.7/0.1.8 fix (untested on a phone): button/progress style changes moved to fixation onset; fixation cross
-   redrawn every frame; one hidden warm-up wheel draw before the first frame; Wheel.fit() reads layout only after
-   a resize (ResizeObserver), not every frame. If drops persist, the max_gap_frame pattern says where to look next.
+1. Barna: full S22 run on 0.1.9 (check the start screen says 0.1.9; Pages + browser cache can lag ~10 min), then
+   upload BOTH CSVs (trials + frame log). Claude: check gaps_over_25ms and max_gap_frame (2 = drop at wheel onset).
+   Evidence so far: the two runs uploaded as "0.1.8" (uploads/wwit_B_2026-12-14T02-18*, wwit_B018_*) were really
+   0.1.6 (stale cache). calib_hz 119: the S22 ran at 120 Hz (median interval 8.4 ms), and 70 of 75 presentations
+   in each run had ONE stall of 73-86 ms (gaps 1-2), so ~all were re-queued, maxExtra (25) ran out, fit on 3-4
+   trials (meaningless v50). The v0.1.4 run at 60 Hz had one 33 ms gap in 11/61. Hypothesis: adaptive refresh
+   slows the panel on the static fixation/blank screens and the speed-up at wheel onset stalls. 0.1.7-0.1.9
+   redraw the canvas every frame during fixation AND the blank (plus warm-up draw, style changes at fixation
+   onset, no per-frame layout read). Untested on a phone. If stalls persist, ask Barna about Settings > Display >
+   Motion smoothness, and look at max_gap_frame + the frame log.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
@@ -55,6 +59,8 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - D13 2026-12-14 (Barna): speed range 120-720 deg/s (10 levels, step 66.7). Earlier S22 runs used 60-720.
 - D14 2026-12-14: 0.1.7 wrongly set 240-720 (Barna's "twice as high minimum" had already been applied in 0.1.6:
   60 -> 120). 0.1.8 restores 120-720; D13 stands.
+- D16 2026-12-14 (Barna: counter stood still for 6+ trials): counter = wheels shown so far + 1 / (wheels shown +
+  queued); a re-queued wheel adds one to the total, so the counter moves on every wheel.
 - D15 2026-12-14: progress counter now visible only in the 500 ms blank after each response (hidden from fixation
   onset), and the arrows turn active at fixation onset; taps before the wheel appears are still ignored.
 - D12 2026-12-14 (Barna): every screen fits landscape without scrolling (two-column grid); result screen shows only
