@@ -40,11 +40,40 @@ export function buildSchedule({ min, max, levels, reps }, rng) {
 /** Session queue. Trials that time out, drop frames or are interrupted are re-queued at the
  *  end (at most cfg.maxRepeats per trial and cfg.maxExtra per session). */
 export class Session {
-  constructor(schedule, cfg) {
+  constructor(schedule, cfg, rng = Math.random) {
     this.cfg = cfg;
+    this.rng = rng;
     this.queue = schedule.map(t => ({ ...t, attempt: 1 }));
     this.attempts = [];   // every presentation, in order
     this.extraUsed = 0;
+    // adaptive top speed (Barna 2026-12-14): see extendIfNoReversal()
+    this.topSpeed = schedule.length ? Math.max(...schedule.map(t => t.speed)) : NaN;
+    this.step = cfg.levels > 1 ? (cfg.max - cfg.min) / (cfg.levels - 1) : NaN;
+    this.addedLevels = 0;
+    this.nextIndex = schedule.length + 1;
+  }
+  /** Fastest speed allowed: the step per display frame must stay below half the dot spacing. */
+  get ceiling() { return (180 / this.cfg.dots) * this.cfg.ruleHz; }
+  /** Called when the queue runs empty. If no valid trial at the current top speed was a non-match, add one
+   *  more level (top + one level step, cfg.reps trials, directions balanced) so that v50 is bracketed;
+   *  stops after cfg.adaptLevels added levels or at the ceiling. Returns true if a level was added. */
+  extendIfNoReversal() {
+    const c = this.cfg;
+    if (!(c.adaptLevels > 0) || this.addedLevels >= c.adaptLevels) return false;
+    const top = this.attempts.filter(a => a.valid && a.speed === this.topSpeed);
+    if (top.some(a => a.match === 0)) return false;
+    const v = this.topSpeed + this.step;
+    if (!(v < this.ceiling)) return false;
+    const dirs = [];
+    for (let r = 0; r < c.reps; r++) dirs.push(r % 2 === 0 ? 1 : -1);
+    if (c.reps % 2 === 1 && this.rng() < 0.5) dirs[dirs.length - 1] = -1;
+    shuffle(dirs, this.rng);
+    for (const dir of dirs) {
+      this.queue.push({ speed: v, dir, index: this.nextIndex++, startPhase: this.rng() * 360, attempt: 1,
+        added: true });
+    }
+    this.topSpeed = v; this.addedLevels++;
+    return true;
   }
   get done() { return this.queue.length === 0; }
   get scheduled() { return this.queue.length + this.attempts.filter(a => a.final).length; }
@@ -64,6 +93,7 @@ export class Session {
       requeued: canRepeat, final: !canRepeat };
     this.attempts.push(rec);
     if (canRepeat) { this.extraUsed++; this.queue.push({ ...t, attempt: t.attempt + 1 }); }
+    if (this.queue.length === 0) this.extendIfNoReversal();
     return rec;
   }
   /** valid responses used for the fit */

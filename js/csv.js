@@ -14,10 +14,10 @@ export function toCsv(cols, rows) {
 export const TRIAL_COLS = [
   'session_id', 'user_id', 'app_version', 'started_at', 'protocol', 'seed', 'calib_hz',
   'screen_w', 'screen_h', 'dpr', 'user_agent',
-  'order', 'trial', 'attempt', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
+  'order', 'trial', 'attempt', 'added_level', 'speed_rpm', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
   'stim_ms', 'n_frames', 'mean_hz', 'median_interval_ms', 'max_interval_ms', 'max_gap_frame',
   'dropped_frames', 'gaps_over_25ms', 'valid', 'invalid_reason', 'requeued',
-  'fit_n', 'b0', 'b1', 'se_b0', 'se_b1', 'v50', 'v50_se', 'v50_lo', 'v50_hi',
+  'fit_n', 'b0', 'b1_per_rpm', 'se_b0', 'se_b1_per_rpm', 'v50_rpm', 'v50_se_rpm', 'v50_lo_rpm', 'v50_hi_rpm',
   'fit_converged', 'fit_valid', 'fit_warnings',
 ];
 
@@ -27,15 +27,15 @@ export function trialRows(meta, attempts, fit) {
     session_id: meta.sessionId, user_id: meta.userId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,
-    order: a.order, trial: a.index, attempt: a.attempt, speed_dps: a.speed,
+    order: a.order, trial: a.index, attempt: a.attempt, added_level: !!a.added, speed_rpm: a.speed / 6, speed_dps: a.speed,
     true_dir: a.dir === 1 ? 'cw' : 'ccw', response: a.response, match: a.match, rt_ms: a.rtMs,
     stim_ms: a.stimMs, n_frames: a.frames?.nFrames, mean_hz: a.frames?.meanHz,
     median_interval_ms: a.frames?.medianMs, max_interval_ms: a.frames?.maxMs,
     max_gap_frame: a.frames?.maxGapFrame,
     dropped_frames: a.frames?.dropped, gaps_over_25ms: a.frames?.gaps,
     valid: a.valid, invalid_reason: a.reason, requeued: a.requeued,
-    fit_n: f.n, b0: f.b0, b1: f.b1, se_b0: f.se0, se_b1: f.se1, v50: f.v50, v50_se: f.v50se,
-    v50_lo: f.v50lo, v50_hi: f.v50hi, fit_converged: f.converged, fit_valid: f.validCurve,
+    fit_n: f.n, b0: f.b0, b1_per_rpm: f.b1, se_b0: f.se0, se_b1_per_rpm: f.se1, v50_rpm: f.v50, v50_se_rpm: f.v50se,
+    v50_lo_rpm: f.v50lo, v50_hi_rpm: f.v50hi, fit_converged: f.converged, fit_valid: f.validCurve,
     fit_warnings: (f.warnings ?? []).join('; '),
   }));
 }

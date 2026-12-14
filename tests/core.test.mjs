@@ -97,3 +97,38 @@ test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
   assert.equal(frameStats([0, 33.4, 50.1], 16.7, 25).maxGapFrame, 2);   // drop at stimulus onset
   assert.equal(frameStats([0], 16.7, 25).maxGapFrame, null);
 });
+
+test('adaptive top speed: adds faster levels until a non-match at the top, up to the ceiling', () => {
+  const c = { ...DEFAULTS };   // 120-840, 10 levels (step 80), 5 reps, adaptLevels 6, ruleHz 120
+  const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
+  const ok = { frameOk: true, rtMs: 500, frames: {} };
+  const answer = (t, matchBelow) => (t.speed < matchBelow) === (t.dir === 1) ? 'cw' : 'ccw';
+  // observer matches everything below 1050 deg/s, reverses above
+  while (!s.done) { const t = s.next(); s.record({ ...ok, response: answer(t, 1050) }); }
+  const speeds = [...new Set(s.attempts.map(a => a.speed))].sort((a, b) => a - b);
+  assert.deepEqual(speeds.slice(-3), [920, 1000, 1080]);   // 920 and 1000 all match, 1080 all non-match
+  assert.equal(s.addedLevels, 3);
+  assert.equal(s.attempts.filter(a => a.added).length, 15);
+  assert.ok(s.attempts.filter(a => a.added).every(a => a.attempt === 1));
+  // observer who never reverses: stops after adaptLevels added levels
+  const s2 = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
+  while (!s2.done) { const t = s2.next(); s2.record({ ...ok, response: answer(t, 1e9) }); }
+  assert.equal(s2.addedLevels, 11); assert.equal(Math.max(...s2.attempts.map(a => a.speed)), 1720);   // < 1800 ceiling
+  // ceiling: with a 60 Hz rule (< 900 deg/s) the next level, 920, does not fit, so nothing is added
+  const c60 = { ...c, ruleHz: 60 };
+  const s3 = new Session(buildSchedule(c60, mulberry32(3)), c60, mulberry32(4));
+  while (!s3.done) { const t = s3.next(); s3.record({ ...ok, response: answer(t, 1e9) }); }
+  assert.equal(s3.addedLevels, 0); assert.equal(Math.max(...s3.attempts.map(a => a.speed)), 840);
+  // a non-match at the scheduled top level: nothing added
+  const s4 = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
+  while (!s4.done) { const t = s4.next(); s4.record({ ...ok, response: answer(t, 800) }); }
+  assert.equal(s4.addedLevels, 0);
+});
+
+test('Firth fit in rpm = fit in deg/s rescaled (b1 x 6, v50 / 6)', async () => {
+  const { firthLogit } = await import('../js/firth.js');
+  const x = [120, 120, 280, 280, 440, 440, 600, 600, 760, 760, 840, 840], y = [1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0];
+  const d = firthLogit(x, y), r = firthLogit(x.map(v => v / 6), y);
+  assert.ok(Math.abs(r.b0 - d.b0) < 1e-6 && Math.abs(r.b1 - 6 * d.b1) < 1e-6);
+  assert.ok(Math.abs(r.v50 - d.v50 / 6) < 1e-6 && Math.abs(r.v50lo - d.v50lo / 6) < 1e-6);
+});

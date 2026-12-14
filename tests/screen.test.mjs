@@ -18,11 +18,12 @@ test('iPhone keys', () => {
   assert.equal(IPHONE_CSS_PPI['390x844@3'], 153.3);
 });
 
-test('speed rule: step per 60 Hz frame below half the dot spacing', () => {
-  assert.ok(maxStepDeg(DEFAULTS.max) < halfSpacingDeg(DEFAULTS.dots)); // 12 < 15
-  assert.doesNotThrow(() => readConfig('?max=899'));
-  assert.throws(() => readConfig('?max=900'), /half the dot spacing/);
-  assert.throws(() => readConfig('?dots=24'), /half the dot spacing/); // 12 > 7.5
+test('speed rule: step per 120 Hz frame below half the dot spacing', () => {
+  assert.ok(maxStepDeg(DEFAULTS.max) < halfSpacingDeg(DEFAULTS.dots)); // 7 < 15
+  assert.doesNotThrow(() => readConfig('?max=1799'));
+  assert.throws(() => readConfig('?max=1800'), /half the dot spacing/);
+  assert.throws(() => readConfig('?max=900&ruleHz=60'), /half the dot spacing/);
+  assert.throws(() => readConfig('?max=1000&dots=24'), /half the dot spacing/); // 8.3 > 7.5
 });
 
 test('stimulus geometry: 10 rings x 12 dots, 30 deg within ring, 15 deg between rings', async () => {

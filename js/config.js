@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?max=450&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.12';
+export const APP_VERSION = '0.1.13';
 
 export const DEFAULTS = Object.freeze({
   min: 120,         // slowest speed, deg/s (Barna 2026-12-14: 120-840)
@@ -18,12 +18,16 @@ export const DEFAULTS = Object.freeze({
   maxGapMs: 12.5,   // a frame interval above this (1.5 x 8.33 ms) means a 120 Hz frame was missed
   maxRepeats: 2,    // per scheduled trial, repeats after timeout / dropped frames / interruption
   maxExtra: 25,     // repeats per session in total
+  adaptLevels: 11,  // Barna: if no trial at the top speed is a non-match, add faster levels (one level step
+                    // each, `reps` trials) at the end, at most this many; 0 = off
+  ruleHz: 120,      // Barna 2026-12-14: the half-spacing rule applies per 120 Hz frame: < 15 deg per frame,
+                    // i.e. < 1800 deg/s (300 rpm); added levels stop below this (highest 1720 = 286.7 rpm)
   seed: 0,          // 0 = random seed (the seed used is recorded)
 });
 
-// Barna's rule (2026-12-14): at 60 Hz the step per frame must be less than half the angle between
+// Barna's rule (2026-12-14, per 120 Hz frame since 0.1.13): the step per frame must be less than half the angle between
 // adjacent dots on a ring, so the display itself never makes the direction ambiguous.
-export const maxStepDeg = speed => speed / 60;
+export const maxStepDeg = (speed, hz = DEFAULTS.ruleHz) => speed / hz;
 export const halfSpacingDeg = dots => 180 / dots;
 
 export function readConfig(search = (typeof location !== 'undefined' ? location.search : '')) {
@@ -39,8 +43,8 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
   if (!(cfg.max > cfg.min) || cfg.levels < 2 || cfg.reps < 1 || cfg.dots < 2) {
     throw new Error('invalid protocol parameters in URL');
   }
-  if (!(maxStepDeg(cfg.max) < halfSpacingDeg(cfg.dots))) {
-    throw new Error(`max speed ${cfg.max} deg/s moves ${maxStepDeg(cfg.max)} deg per 60 Hz frame; `
+  if (!(maxStepDeg(cfg.max, cfg.ruleHz) < halfSpacingDeg(cfg.dots))) {
+    throw new Error(`max speed ${cfg.max} deg/s moves ${maxStepDeg(cfg.max, cfg.ruleHz)} deg per ${cfg.ruleHz} Hz frame; `
       + `it must stay below half the dot spacing (${halfSpacingDeg(cfg.dots)} deg)`);
   }
   return { cfg, overrides };

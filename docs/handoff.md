@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Fix dropped frames in wagon wheel test" (branch web-app, mirrored to main)
-Versions: app 0.1.12
+Versions: app 0.1.13
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -22,10 +22,8 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 1. RESOLVED dropped frames: S22 run on 0.1.10 (uploads/wwit_B_2026-12-14T02-31-59-175Z_trials.csv) at 120 Hz:
    50/50 valid, 0 gaps > 25 ms, 6 trials with one missed 120 Hz frame (16.7 ms) mid-trial (max_gap_frame 5-71).
    Same S22: v50 639 deg/s at 60 Hz (0.1.4) vs 1121 (extrapolated, 49/50 match) at 120 Hz -> D19.
-   Next: Barna runs 0.1.12 on the S22 (Motion smoothness Adaptive/High); check valid share with the stricter
-   12.5 ms gap rule (0.1.10 run would have lost 6/50) and whether 120-840 deg/s still brackets v50 at 120 Hz
-   (it did not: 49/50 match). Range likely needs raising; Barna's 15 deg rule is per 60 Hz frame (900 deg/s);
-   per 120 Hz frame it would allow < 1800 deg/s -> ask Barna which frame the rule refers to now.
+   Next: Barna runs 0.1.13 on the S22 (Motion smoothness Adaptive/High) and uploads both CSVs. Check: valid share
+   with the 12.5 ms gap rule, added_level rows, whether v50_rpm is now inside the tested range.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
@@ -56,11 +54,17 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - D13 2026-12-14 (Barna): speed range 120-720 deg/s (10 levels, step 66.7). Earlier S22 runs used 60-720.
 - D14 2026-12-14: 0.1.7 wrongly set 240-720 (Barna's "twice as high minimum" had already been applied in 0.1.6:
   60 -> 120). 0.1.8 restores 120-720; D13 stands.
+- D20 2026-12-14 (Barna): adaptive top speed. When the queue runs empty and no valid trial at the current top
+  speed was a non-match, add one level (top + 80 deg/s, 5 trials, balanced dirs) at the end; repeat up to
+  adaptLevels (11) or below the ceiling. CSV column added_level. Session.extendIfNoReversal in js/trials.js.
+- D21 2026-12-14 (Barna, "yes" to both): half-spacing rule per 120 Hz frame -> ceiling < 1800 deg/s (300 rpm),
+  ruleHz in config; CSV in rpm: speed_rpm (speed_dps kept), fit done in rpm (b1_per_rpm, v50_rpm, CI in rpm).
+  Protocol JSON (min/max) stays deg/s.
 - D19 2026-12-14 (Barna chose on a card: "Fixed 120 Hz updates"): test runs only at 115-125 Hz; 60 Hz phones are
   refused at the display check (Samsung hint: Motion smoothness). Missed 120 Hz frame (> 12.5 ms) -> trial invalid.
   Supersedes D1/D2 thresholds. iPhone Safari caps rAF at 60 Hz by default -> iPhones likely refused.
 - D18 2026-12-14 (Barna): speeds SHOWN in rpm (result, plot axis, history; 1 rpm = 6 deg/s). Internals and CSV
-  stay deg/s (speed_dps, v50) unless Barna asks otherwise.
+  superseded for the CSV by D21.
 - D17 2026-12-14 (Barna: "upper limit somewhat higher"): speed range 120-840 deg/s (10 levels, step 80;
   max = 14 deg per 60 Hz frame, rule < 15). Supersedes D13/D14.
 - D16 2026-12-14 (Barna: counter stood still for 6+ trials): counter = wheels shown so far + 1 / (wheels shown +

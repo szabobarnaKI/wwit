@@ -10,6 +10,8 @@ import { detectScale } from './screensize.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
+// speeds are shown and exported in rpm (Barna); the protocol (cfg) stays in deg/s. 1 rpm = 6 deg/s
+const rpm = dps => dps / 6;
 const raf = () => new Promise(r => requestAnimationFrame(r));
 
 let cfg, overrides;
@@ -136,7 +138,7 @@ $('btn-check-ok').onclick = () => {
 $('btn-go').onclick = () => {
   const seed = cfg.seed || (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
   const rng = mulberry32(seed);
-  state.session = new Session(buildSchedule(cfg, rng), cfg);
+  state.session = new Session(buildSchedule(cfg, rng), cfg, rng);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
@@ -290,7 +292,8 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 // ---------- results ----------
 function finish() {
   const { x, y } = state.session.fitData();
-  try { state.fit = firthLogit(x, y); }
+  // fitted in rpm (Barna: CSV in rpm); Firth estimates are equivariant, so b1 per rpm = 6 x b1 per deg/s
+  try { state.fit = { ...firthLogit(x.map(rpm), y), units: 'rpm' }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }
@@ -299,13 +302,11 @@ function finish() {
 }
 
 const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
-// speeds are shown in rpm (Barna); internally and in the CSV they stay in deg/s. 1 rpm = 6 deg/s
-const rpm = dps => dps / 6;
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
   $('res-main').innerHTML = fit.validCurve
-    ? `<div class="small">50% reversal speed</div><div class="est">${f2(rpm(fit.v50))} rpm</div>`
-      + `<div class="ci">95% CI ${f2(rpm(fit.v50lo))} to ${f2(rpm(fit.v50hi))} rpm</div>`
+    ? `<div class="small">50% reversal speed</div><div class="est">${f2(fit.v50)} rpm</div>`
+      + `<div class="ci">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} rpm</div>`
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit);
@@ -335,11 +336,12 @@ function plot(valid, fit) {
   g.fillText('P(match)', L + 4, T + 12);
   if (fit.b1 !== undefined && Number.isFinite(fit.b1)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
-    for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * v)));
+    for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * rpm(v))));
       k ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p)); }
     g.stroke();
-    if (fit.validCurve && fit.v50 >= lo && fit.v50 <= hi) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
-      g.beginPath(); g.moveTo(X(fit.v50), Y(0)); g.lineTo(X(fit.v50), Y(1)); g.stroke(); g.setLineDash([]); }
+    const v50d = fit.v50 * 6;
+    if (fit.validCurve && v50d >= lo && v50d <= hi) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(X(v50d), Y(0)); g.lineTo(X(v50d), Y(1)); g.stroke(); g.setLineDash([]); }
   }
   g.fillStyle = '#000';
   for (const v of xs) {
@@ -370,7 +372,7 @@ $('btn-history').onclick = () => {
   if (!h.length) ul.innerHTML = '<li>No sessions stored.</li>';
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(rpm(s.fit?.v50))} rpm`;
+    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} rpm`;
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);
