@@ -34,7 +34,6 @@ function sizeStatus() {
 }
 detectScale().then(sc => {
   state.scale = sc; state.pxPerMm = sc.pxPerMm; sizeStatus();
-  document.documentElement.style.setProperty('--wheel-px', `${WHEEL_DEFAULTS.diameterMm * sc.pxPerMm + 16}px`);
 });
 sizeStatus();
 
@@ -161,7 +160,7 @@ function arcArrowPath(cx, cy, R, w, a0, a1, head) {
   const nrm = [Math.cos(rad(a1)), -Math.sin(rad(a1))];
   const [ex, ey] = pt(a1, R), Ro = R + w / 2, Ri = R - w / 2;
   const o0 = pt(a0, Ro), o1 = pt(a1, Ro), i1 = pt(a1, Ri), i0 = pt(a0, Ri);
-  const hw = w * 1.25;
+  const hw = w;
   const tip = [ex + head * dir[0], ey + head * dir[1]];
   const h1 = [ex + hw * nrm[0], ey + hw * nrm[1]], h2 = [ex - hw * nrm[0], ey - hw * nrm[1]];
   const f = v => v.toFixed(1), sw = cwTravel ? 1 : 0;
@@ -173,10 +172,12 @@ function drawArrows() {
   const W = window.innerWidth, H = window.innerHeight, cx = W / 2, cy = H / 2;
   const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
   const strip = Math.max(40, W / 2 - wheelR);              // room between wheel edge and screen edge
-  const w = Math.min(44, strip * 0.32), head = w * 1.6;
-  const R = wheelR + strip * 0.5;                           // arc runs through the middle of the strip
-  const half = Math.min(55, Math.asin(Math.min(1, (H / 2 - head - 10) / R)) * 180 / Math.PI);
-  for (const [id, a0, a1] of [['btn-cw', 180 + half, 180 - half], ['btn-ccw', -half, half]]) {
+  const w = Math.max(22, Math.min(52, strip * 0.3)), head = w * 1.3;   // thick, for elderly users
+  const R = wheelR + w * 1.1 + 14;                          // arc hugs the wheel (head half-width = w)
+  const deg = x => Math.asin(Math.max(0, Math.min(0.97, x))) * 180 / Math.PI;
+  const top = Math.min(55, deg((H / 2 - head - w * 0.6 - 12) / R));   // arrow head end stays on screen
+  const bot = Math.min(60, deg((H / 2 - w * 0.6 - 12) / R));                // tail end
+  for (const [id, a0, a1] of [['btn-cw', 180 + bot, 180 - top], ['btn-ccw', -bot, top]]) {
     const b = $(id), r = b.getBoundingClientRect();
     b.innerHTML = `<svg width="${r.width}" height="${r.height}" aria-hidden="true">`
       + `<path d="${arcArrowPath(cx - r.left, cy - r.top, R, w, a0, a1, head)}"/></svg>`;
@@ -194,10 +195,23 @@ async function waitLandscape() {
 }
 function setButtons(on) {
   $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on;
+  if (on) { $('btn-ccw').classList.remove('chosen'); $('btn-cw').classList.remove('chosen'); }
   $('progress').style.visibility = on ? 'hidden' : 'visible';   // no text on screen while the wheel turns
 }
 for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
-  $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (respond) respond(resp, e.timeStamp); });
+  $(id).addEventListener('pointerdown', e => {
+    e.preventDefault();
+    // only the first tap of a trial counts; buttons stay disabled until the next wheel, so a double tap
+    // cannot answer the next trial
+    // each button is one half of the screen; a touch on the wheel itself is ignored
+    const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
+    if (Math.hypot(e.clientX - window.innerWidth / 2, e.clientY - window.innerHeight / 2) < wheelR) return;
+    if (respond && !$(id).disabled) {
+      $(id).classList.add('chosen');                  // the chosen arrow stays highlighted until the next wheel
+      try { navigator.vibrate?.(40); } catch { /* optional */ }
+      respond(resp, e.timeStamp);
+    }
+  });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) state.aborted = true; });
 window.addEventListener('resize', () => { wheel?.resize(); layoutChanged = true; if (!$('scr-test').hidden) drawArrows(); });
