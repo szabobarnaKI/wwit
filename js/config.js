@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.25';
+export const APP_VERSION = '0.1.26';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -8,7 +8,7 @@ export const UPLOAD = Object.freeze({ url: 'https://wwit-upload.szabo-barna-md.w
 
 export const DEFAULTS = Object.freeze({
   // Interval protocol (Barna 2026-12-14, 0.1.17; js/trials.js IntervalSession). All speeds in DEGREES PER FRAME
-  // (Barna: primary measure); deg/s = deg/frame x the run's measured refresh rate. At 120 Hz 1 deg/frame = 20 rpm.
+  // (Barna: primary measure); deg/s = deg/frame x the run's measured refresh rate. At 60 Hz 1 deg/frame = 10 rpm (120 Hz: 20 rpm).
   rampStart: 2,     // first ramp interval starts at 2 deg/frame
   rampWidth: 1,     // ramp intervals 1 deg/frame wide, going up
   rampWheels: 2,    // wheels per ramp interval (warm-up: few at low speeds)
@@ -27,12 +27,15 @@ export const DEFAULTS = Object.freeze({
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
-  // Barna 2026-12-14: the test runs only at 120 Hz (v50 depends on the refresh rate: the same S22 gave 639 deg/s
-  // at 60 Hz and > 840 at 120 Hz), so every phone shows the same stimulus. 60 Hz screens are refused.
-  minHz: 115,       // calibration outside minHz..maxHz refuses to start
-  maxHz: 125,
-  maxGapMs: 12.5,   // a frame interval above this (1.5 x 8.33 ms) means a 120 Hz frame was missed
-  dropStop: 3,      // 0.1.25: this many missed 120 Hz frames in a row end the wheel (refresh_drop, shown again); 0 = off
+  // 0.1.26 (Barna chose on a card, 2026-12-14: "Run the whole test at 60 Hz"): the Galaxy S22 falls from 120 to 60 Hz
+  // about 3 s after the last touch, too short for elderly subjects; at a fixed 60 Hz (Samsung Motion smoothness:
+  // Standard; iPhone Safari default) every wheel can run 10 s. Replaces D19 (120 Hz only). Screens measured outside
+  // minHz..maxHz are refused, with a settings hint.
+  targetHz: 60,
+  minHz: 55,
+  maxHz: 65,
+  maxGapMs: 25,     // a frame interval above this (1.5 x 16.7 ms) means a 60 Hz frame was missed
+  dropStop: 3,      // 0.1.25: this many missed frames in a row end the wheel (refresh_drop, shown again); 0 = off
   maxRepeats: 2,    // per scheduled trial, repeats after timeout / dropped frames / interruption
   maxExtra: 25,     // repeats per session in total
   seed: 0,          // 0 = random seed (the seed used is recorded)

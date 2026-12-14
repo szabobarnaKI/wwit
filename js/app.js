@@ -138,10 +138,12 @@ async function runCheck(next) {
   const okRate = hz >= cfg.minHz && hz <= cfg.maxHz;
   $('check-result').innerHTML = `Refresh rate: <b>${hz.toFixed(1)} Hz</b> (mean ${s.meanHz.toFixed(1)} Hz, `
     + `${s.gaps} frame gaps over ${cfg.maxGapMs} ms in ${(s.nFrames)} frames).<br>`
-    + (okRate ? '<span class="ok">The display runs at 120 Hz.</span>'
-      : `<span class="bad">The test needs a 120 Hz display (${cfg.minHz}-${cfg.maxHz} Hz). `
-        + 'On Samsung: Settings > Display > Motion smoothness > Adaptive (or High). Turn off battery saver / '
-        + 'Low Power Mode, plug in the charger, and measure again. Phones with a 60 Hz screen cannot run the test.</span>');
+    + (okRate ? `<span class="ok">The display runs at ${cfg.targetHz} Hz.</span>`
+      : `<span class="bad">The test needs the display at ${cfg.targetHz} Hz (${cfg.minHz}-${cfg.maxHz} Hz). `
+        + (hz > cfg.maxHz
+          ? 'On Samsung: Settings > Display > Motion smoothness > Standard. On other phones set the screen refresh '
+            + 'rate to 60 Hz (Settings > Display). Then measure again.</span>'
+          : 'Turn off battery saver / Low Power Mode, plug in the charger, and measure again.</span>'));
   $('btn-check-retry').hidden = false; $('btn-check-ok').hidden = !okRate;
 }
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
@@ -307,7 +309,7 @@ async function runTrials() {
       running = false;
       $('pause-msg').textContent = rec.reason === 'aborted'
         ? 'The test was interrupted (the app was hidden). The interrupted wheel will be shown again.'
-        : 'The display left 120 Hz (for example battery saver). The display will be checked again.';
+        : `The display left ${cfg.targetHz} Hz. The display will be checked again.`;
       show('scr-pause'); return;
     }
   }

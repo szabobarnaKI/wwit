@@ -56,7 +56,9 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 - Motivated by: O2; Levichkina et al. 2014 report that illusion strength depends on angular displacement between
   frames rather than temporal frequency (discrete presentation). Not yet tested in this stimulus.
 - Design: within-subject crossover on one phone switched between 60 and 120 Hz (and 90/144 Hz where available),
-  randomised order, 2 runs per rate. Needs a 60 Hz mode (D19 refuses 60 Hz now).
+  randomised order, 2 runs per rate. Since 0.1.26 the app runs at 60 Hz by default (D34); a 120 Hz run is possible
+  with ?targetHz=120&minHz=115&maxHz=125&maxGapMs=12.5, but on the S22 it only holds ~3 s after a touch, so 120 Hz
+  wheels end early (refresh_drop). A fair 120 Hz arm may need a phone or native app that holds 120 Hz.
 - Analysis: mixed model v50 ~ rate + (1|subject); equivalence test (TOST) with margin = SDC from A1. If equivalent,
   60 Hz phones (incl. iPhones capped at 60 Hz in Safari) could be allowed.
 
