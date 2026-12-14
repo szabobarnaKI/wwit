@@ -13,12 +13,20 @@ Confirmed (container):
 - Trial schedule balanced (10 levels x 5, cw/ccw 2-3 per level), seeded, reproducible.
 Confirmed on Galaxy S22 (uploads/wwit_BARNA_2026-12-14T01-49-24-738Z_trials.csv, v0.1.0, 6 trials, landscape):
 - Model detected (SM-S901B, android_table, 5.577 px/mm), 59.9 Hz, 0 dropped frames, max interval 16.9 ms, CSV download works.
+Full 50-trial S22 run (v0.1.4): fit valid, v50 638.8 deg/s (95% CI 600.1-677.4); match 5/5 up to 573 deg/s,
+2/5 at 647, 0/5 at 720; median RT 715 ms; 11 dropped-frame repeats (see Next steps 1).
 Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in landscape; blank result plot.
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
-## Next steps
-1. First real-phone test: Galaxy S22 (Barna, 2026-12-14). Confirm the wheel look and the 5 cm size with a ruler.
-2. Hosting: repo made public, GitHub Pages from main (2026-12-14): https://szabobarnaki.github.io/wwit/
+## Next steps, in order
+1. (Claude, first action of the next thread) Dropped frames: Barna's full S22 run (wwit_B_2026-12-14T02-06-25-403Z_trials.csv,
+   v0.1.4, landscape) had 11 of 61 presentations with exactly ONE missed frame (max interval 33.4 ms), all re-queued, so
+   50 valid trials were reached. Short trials (29-46 frames) drop as often as long ones -> suspected first-frame cost:
+   runOne() calls setButtons(true) (style changes on two big SVG buttons + progress visibility) in the same frame the
+   stimulus starts, and Wheel.fit() reads layout each frame. Fix: change button/progress state at fixation onset,
+   start the stimulus one frame later, and add `max_gap_frame` (index of the longest interval) to frameStats + CSV.
+   Ask Barna to upload the frame log CSV of the next run to confirm where the drop happens.
+2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions

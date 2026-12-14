@@ -1,0 +1,5 @@
+# wwit journal (append only; search, do not read whole)
+
+2026-12-14 thread "Build wagon wheel web app": built v0.1.0-0.1.5 (web app, Firth validated vs Python, stimulus
+redraw from variante-s.png, S22 scale, landscape + arc arrows, elderly-friendly taps, no-scroll layout). Two S22 CSVs
+in repo root/uploads. Handed off at gauge red (6 rounds) with the dropped-frame investigation as next action.
