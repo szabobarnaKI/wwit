@@ -38,7 +38,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions
-- D23 2026-12-14 (0.1.15, Claude; card to Barna): adaptive max continues while match share at top >= 0.5 (was: stop at
+- D23 2026-12-14 (0.1.15, Barna chose on a card): adaptive max continues while match share at top >= 0.5 (was: stop at
   first non-match); adaptive min while share at bottom < 0.5. Guarantees a crossing pair for the refinement.
 - D22 2026-12-14 (Barna "yes, both", 0.1.14): start range 80-200 rpm (480-1200 deg/s, 10 levels, step 13.3 rpm).
   Adaptive minimum mirrors the maximum (add slower level if no valid match at the bottom, > 0). Once the queue is
