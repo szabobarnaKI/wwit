@@ -36,7 +36,7 @@ function evaluate(b0, b1, z, y) {
 /**
  * @param {number[]} x covariate (e.g. speed in deg/s)
  * @param {number[]} y outcome 0/1
- * @param {object} [opt] {tol=1e-10, maxIter=200, maxHalf=30, maxStep=5}
+ * @param {object} [opt] {tol=1e-10, maxIter=200, maxHalf=30, maxStep=5, ci=true (false: skip the profile CI)}
  * @returns {{b0,b1,se0,se1,cov01,v50,v50se,v50lo,v50hi (profile likelihood),v50loWald,v50hiWald,converged,iterations,logLik,penLogLik,n,validCurve,warnings:string[]}}
  */
 export function firthLogit(x, y, opt = {}) {
@@ -101,7 +101,7 @@ export function firthLogit(x, y, opt = {}) {
   // Profile penalized-likelihood CI for v50 (Heinze & Schemper 2002; Barna 2026-12-14, 0.1.16). The Wald CI above
   // is too narrow when the data are (nearly) separated; it is kept as v50loWald/v50hiWald.
   const v50loWald = v50lo, v50hiWald = v50hi;
-  if (validCurve && Number.isFinite(v50)) {
+  if (validCurve && Number.isFinite(v50) && opt.ci !== false) {
     const w50 = (v50 - mx) / sx;
     const crit = 3.841458820694124;                       // chi2(1) 0.95
     const top = cur.pll;

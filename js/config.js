@@ -1,12 +1,21 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
-// with URL query parameters, e.g. index.html?max=1350&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.16';
+// with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
+export const APP_VERSION = '0.1.17';
 
 export const DEFAULTS = Object.freeze({
-  min: 480,         // slowest speed, deg/s = 80 rpm (Barna 2026-12-14, 0.1.14: higher start, was 120-840)
-  max: 1200,        // fastest speed, deg/s = 200 rpm (step 80 deg/s = 13.3 rpm, as before)
-  levels: 10,       // number of equally spaced speed levels
-  reps: 5,          // repetitions per level (levels*reps = trials)
+  // Interval protocol (Barna 2026-12-14, 0.1.17; js/trials.js IntervalSession). All speeds in DEGREES PER FRAME
+  // (Barna: primary measure); deg/s = deg/frame x the run's measured refresh rate. At 120 Hz 1 deg/frame = 20 rpm.
+  rampStart: 2,     // first ramp interval starts at 2 deg/frame
+  rampWidth: 1,     // ramp intervals 1 deg/frame wide, going up
+  rampWheels: 2,    // wheels per ramp interval (warm-up: few at low speeds)
+  rampConfirm: 2,   // extra wheels in an interval with some non-match; >= 3/4 matches -> move up, else tipping point
+  denseA: 15,       // wheels uniform in [tip interval - denseBelow, + denseAbove]
+  denseBelow: 1,
+  denseAbove: 1,
+  resumeShare: 0.8, // dense A share matched >= this -> the tip was a lapse: resume the ramp above it
+  maxResumes: 3,
+  denseB: 15,       // wheels uniform in interim v50 +- denseHalf
+  denseHalf: 0.75,
   dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
@@ -18,19 +27,12 @@ export const DEFAULTS = Object.freeze({
   maxGapMs: 12.5,   // a frame interval above this (1.5 x 8.33 ms) means a 120 Hz frame was missed
   maxRepeats: 2,    // per scheduled trial, repeats after timeout / dropped frames / interruption
   maxExtra: 25,     // repeats per session in total
-  adaptLevels: 11,  // Barna: while >= half the trials at the top speed match (0.1.15), add faster levels (one level step
-                    // each, `reps` trials) at the end, at most this many; 0 = off
-  refineLevels: 2,  // Barna 2026-12-14 (0.1.14): once the range is bracketed, add this many finer levels (`reps`
-                    // trials each) between the two neighbouring levels where the match share falls below 0.5
-                    // (step 80/3 deg/s = 4.4 rpm); 0 = off. Adaptive minimum: same as the maximum, downwards.
-  ruleHz: 120,      // Barna 2026-12-14: the half-spacing rule applies per 120 Hz frame: < 15 deg per frame,
-                    // i.e. < 1800 deg/s (300 rpm); added levels stop below this (highest 1760 = 293.3 rpm)
   seed: 0,          // 0 = random seed (the seed used is recorded)
 });
 
-// Barna's rule (2026-12-14, per 120 Hz frame since 0.1.13): the step per frame must be less than half the angle between
-// adjacent dots on a ring, so the display itself never makes the direction ambiguous.
-export const maxStepDeg = (speed, hz = DEFAULTS.ruleHz) => speed / hz;
+// Barna's rule (2026-12-14): the step per frame must be less than half the angle between adjacent dots on a ring, so the
+// display itself never makes the direction ambiguous. Since 0.1.17 it is the absolute ceiling of every run, applied per
+// frame of the refresh rate measured in that run (IntervalSession.setHz).
 export const halfSpacingDeg = dots => 180 / dots;
 
 export function readConfig(search = (typeof location !== 'undefined' ? location.search : '')) {
@@ -43,12 +45,14 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
       if (Number.isFinite(v)) { cfg[k] = v; overrides[k] = v; }
     }
   }
-  if (!(cfg.max > cfg.min) || cfg.levels < 2 || cfg.reps < 1 || cfg.dots < 2) {
+  const pos = ['rampStart', 'rampWidth', 'rampWheels', 'denseA', 'denseB', 'denseHalf'];
+  if (pos.some(k => !(cfg[k] > 0)) || cfg.rampConfirm < 0 || cfg.denseBelow < 0 || cfg.denseAbove < 0
+    || cfg.dots < 2) {
     throw new Error('invalid protocol parameters in URL');
   }
-  if (!(maxStepDeg(cfg.max, cfg.ruleHz) < halfSpacingDeg(cfg.dots))) {
-    throw new Error(`max speed ${cfg.max} deg/s moves ${maxStepDeg(cfg.max, cfg.ruleHz)} deg per ${cfg.ruleHz} Hz frame; `
-      + `it must stay below half the dot spacing (${halfSpacingDeg(cfg.dots)} deg)`);
+  if (!(cfg.rampStart < halfSpacingDeg(cfg.dots))) {
+    throw new Error(`start step ${cfg.rampStart} deg/frame must stay below half the dot spacing `
+      + `(${halfSpacingDeg(cfg.dots)} deg)`);
   }
   return { cfg, overrides };
 }

@@ -1,18 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, Session, mulberry32, speedLevels } from '../js/trials.js';
+import { buildSchedule, Session, IntervalSession, mulberry32, speedLevels } from '../js/trials.js';
 import { frameStats } from '../js/framestats.js';
 import { parseQrPayload, cleanId } from '../js/qrpayload.js';
 import { toCsv, trialRows, TRIAL_COLS } from '../js/csv.js';
 import { DEFAULTS, readConfig } from '../js/config.js';
 
-const cfg = { ...DEFAULTS };
+// fixed level schedule (protocol up to 0.1.16; buildSchedule kept for piloting / tests)
+const cfg = { ...DEFAULTS, min: 480, max: 1200, levels: 10, reps: 5 };
 
 test('schedule: 50 trials, 10 levels x 5, directions balanced per level', () => {
   for (let seed = 1; seed < 200; seed++) {
     const s = buildSchedule(cfg, mulberry32(seed));
     assert.equal(s.length, 50);
-    const lv = speedLevels(DEFAULTS.min, DEFAULTS.max, 10);
+    const lv = speedLevels(cfg.min, cfg.max, 10);
     assert.equal(lv[0], 480); assert.equal(lv[9], 1200);   // 80-200 rpm (0.1.14)
     for (const v of lv) {
       const at = s.filter(t => t.speed === v);
@@ -83,12 +84,17 @@ test('CSV quoting and columns', () => {
     response: 'ccw', match: 1, valid: true, reason: '', frames: { nFrames: 10 } }], { n: 1, warnings: ['w1', 'w2'] });
   assert.equal(rows[0].true_dir, 'ccw'); assert.equal(rows[0].fit_warnings, 'w1; w2');
   assert.equal(toCsv(TRIAL_COLS, rows).split('\r\n')[0].split(',').length, TRIAL_COLS.length);
+  // 0.1.17: fit in deg/frame, rpm secondary from the run's Hz
+  const r2 = trialRows({}, [{ dpf: 11, speed: 1320, intLo: 11, intHi: 12, valid: true }], { units: 'dpf', hz: 120, v50: 11.5, v50lo: 11, v50hi: NaN });
+  assert.equal(r2[0].speed_dpf, 11); assert.equal(r2[0].speed_rpm, 220); assert.equal(r2[0].v50_dpf, 11.5);
+  assert.equal(r2[0].v50_rpm, 230); assert.equal(r2[0].v50_lo_rpm, 220); assert.equal(r2[0].v50_hi_rpm, undefined);
 });
 
 test('config overrides from URL', () => {
-  const { cfg: c, overrides } = readConfig('?max=1350&levels=8&junk=1');
-  assert.equal(c.max, 1350); assert.equal(c.levels, 8); assert.deepEqual(overrides, { max: 1350, levels: 8 });
-  assert.throws(() => readConfig('?max=10'));
+  const { cfg: c, overrides } = readConfig('?rampStart=4&denseA=20&junk=1');
+  assert.equal(c.rampStart, 4); assert.equal(c.denseA, 20); assert.deepEqual(overrides, { rampStart: 4, denseA: 20 });
+  assert.throws(() => readConfig('?rampWidth=0'));
+  assert.throws(() => readConfig('?rampStart=15'));   // 15 deg per frame = half the dot spacing
 });
 
 test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
@@ -98,83 +104,77 @@ test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
   assert.equal(frameStats([0], 16.7, 25).maxGapFrame, null);
 });
 
-test('adaptive top speed: adds faster levels until a non-match at the top, up to the ceiling', () => {
-  const c = { ...DEFAULTS, min: 120, max: 840, refineLevels: 0 };   // 10 levels (step 80), 5 reps, adaptLevels 11
-  const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
-  const ok = { frameOk: true, rtMs: 500, frames: {} };
-  const answer = (t, matchBelow) => (t.speed < matchBelow) === (t.dir === 1) ? 'cw' : 'ccw';
-  // observer matches everything below 1050 deg/s, reverses above
-  while (!s.done) { const t = s.next(); s.record({ ...ok, response: answer(t, 1050) }); }
-  const speeds = [...new Set(s.attempts.map(a => a.speed))].sort((a, b) => a - b);
-  assert.deepEqual(speeds.slice(-3), [920, 1000, 1080]);   // 920 and 1000 all match, 1080 all non-match
-  assert.equal(s.addedLevels, 3);
-  assert.equal(s.attempts.filter(a => a.added).length, 15);
-  assert.ok(s.attempts.filter(a => a.added).every(a => a.attempt === 1));
-  // observer who never reverses: stops after adaptLevels added levels
-  const s2 = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
-  while (!s2.done) { const t = s2.next(); s2.record({ ...ok, response: answer(t, 1e9) }); }
-  assert.equal(s2.addedLevels, 11); assert.equal(Math.max(...s2.attempts.map(a => a.speed)), 1720);   // < 1800 ceiling
-  // ceiling: with a 60 Hz rule (< 900 deg/s) the next level, 920, does not fit, so nothing is added
-  const c60 = { ...c, ruleHz: 60 };
-  const s3 = new Session(buildSchedule(c60, mulberry32(3)), c60, mulberry32(4));
-  while (!s3.done) { const t = s3.next(); s3.record({ ...ok, response: answer(t, 1e9) }); }
-  assert.equal(s3.addedLevels, 0); assert.equal(Math.max(...s3.attempts.map(a => a.speed)), 840);
-  // a non-match at the scheduled top level: nothing added
-  const s4 = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
-  while (!s4.done) { const t = s4.next(); s4.record({ ...ok, response: answer(t, 800) }); }
-  assert.equal(s4.addedLevels, 0);
-});
+// 0.1.17 interval protocol (Barna 2026-12-14), all protocol values in deg/frame
+const ok = { frameOk: true, rtMs: 500, frames: {} };
+const runStep = (s, tipDpf) => { const t = s.next(); return s.record({ ...ok, response: (t.dpf < tipDpf) === (t.dir === 1) ? 'cw' : 'ccw' }); };
+const interimFit = async () => { const { firthLogit } = await import('../js/firth.js');
+  return (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 }); };
 
-test('0.1.14 defaults: 80-200 rpm start, adaptive minimum, fine levels near the reversal', () => {
-  const c = { ...DEFAULTS };
-  assert.equal(c.min / 6, 80); assert.equal(c.max / 6, 200);
-  const ok = { frameOk: true, rtMs: 500, frames: {} };
-  const answer = (t, matchBelow) => (t.speed < matchBelow) === (t.dir === 1) ? 'cw' : 'ccw';
-  const run = th => {
-    const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
-    while (!s.done) { const t = s.next(); s.record({ ...ok, response: answer(t, th) }); }
-    return s;
-  };
-  // Barna's S22 threshold (240 rpm = 1440 deg/s): up to 1440 by +80, reversal at 1520, then fine levels in 1440-1520
-  const s = run(1450);
-  const sp = v => s.attempts.filter(a => Math.abs(a.speed - v) < 1e-6);
-  assert.equal(s.addedLevels, 4);                      // 1280, 1360, 1440, 1520
-  assert.equal(s.addedLowLevels, 0);
-  assert.deepEqual(s.refineBracket, [1440, 1520]);
-  const fine = s.attempts.filter(a => a.phase === 'refine');
-  assert.equal(fine.length, 10);
-  assert.deepEqual([...new Set(fine.map(a => Math.round(a.speed * 1000) / 1000))].sort(), [1466.667, 1493.333]);
-  assert.equal(s.attempts.length, 50 + 20 + 10);
-  assert.equal(sp(1440).length, 5); assert.equal(sp(1520).length, 5);
-  // low threshold (50 rpm = 300 deg/s): adaptive minimum adds 400, 320, 240 (240 all reversed stops it)
-  const lo = run(310);
-  assert.equal(lo.addedLevels, 0);
-  assert.equal(lo.addedLowLevels, 3);
-  assert.deepEqual(lo.refineBracket, [240, 320]);
-  assert.ok(lo.attempts.filter(a => a.phase === 'down').every(a => a.added));
-  // never reverses: no bracket, no fine levels; top stays below the 1800 deg/s ceiling
-  const hi = run(1e9);
-  assert.equal(hi.refineBracket, undefined); assert.equal(Math.max(...hi.attempts.map(a => a.speed)), 1760);
-  // refineLevels 0 switches the fine levels off
-  const c0 = { ...c, refineLevels: 0 };
-  const s0 = new Session(buildSchedule(c0, mulberry32(3)), c0, mulberry32(4));
-  while (!s0.done) { const t = s0.next(); s0.record({ ...ok, response: answer(t, 1450) }); }
-  assert.equal(s0.attempts.length, 70);
-});
-
-test('0.1.15: adaptive maximum continues while the top level is mostly matched (S22 run 05-26: 3/5 at 206.7 rpm)', () => {
-  const c = { ...DEFAULTS, min: 120, max: 840, refineLevels: 2 };
-  const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
-  const ok = { frameOk: true, rtMs: 500, frames: {} };
-  let k = 0;
-  // matches below 1300 deg/s except every second trial at 1240 (3/5 or 2/5 there), reverses from 1300 on
-  while (!s.done) {
-    const t = s.next(); const m = t.speed < 1300 && !(t.speed === 1240 && (k++ % 2 === 1));
-    s.record({ ...ok, response: m === (t.dir === 1) ? 'cw' : 'ccw' });
+test('interval protocol: ramp 2 wheels per 1 deg/frame interval, steps uniform inside, directions balanced', async () => {
+  const s = new IntervalSession(DEFAULTS, mulberry32(3), await interimFit(), 120);
+  while (!s.done) runStep(s, 11);                        // deterministic observer: reverses from 11 deg/frame
+  const ramp = s.attempts.filter(a => a.phase === 'ramp');
+  const ints = [...new Set(ramp.map(a => a.intLo))];
+  assert.deepEqual(ints, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  for (const lo of ints.slice(0, -1)) {
+    const at = ramp.filter(a => a.intLo === lo);
+    assert.equal(at.length, 2); assert.equal(at.filter(a => a.dir === 1).length, 1);
+    assert.ok(at.every(a => a.dpf >= lo && a.dpf < lo + 1 && a.match === 1));
   }
-  const top = Math.max(...s.attempts.map(a => a.speed));
-  assert.ok(s.shareAt(top) < 0.5, 'stops only once the top level is mostly non-match');
-  assert.ok(s.refineBracket, 'v50 bracketed, fine levels added');
+  assert.ok(s.attempts.every(a => Math.abs(a.speed - a.dpf * 120) < 1e-9));   // deg/s = deg/frame x Hz
+  assert.deepEqual(s.tip, [11, 12]);                     // no wheel matches in 11-12
+  assert.deepEqual(s.windowA, [10, 13]);
+  const A = s.attempts.filter(a => a.phase === 'denseA'), B = s.attempts.filter(a => a.phase === 'denseB');
+  assert.equal(A.length, 15); assert.equal(B.length, 15);
+  assert.ok(A.every(a => a.dpf >= 10 && a.dpf <= 13));
+  assert.ok(Math.abs(s.interimV50 - 11) < 0.5, `interim ${s.interimV50}`);
+  assert.ok(B.every(a => Math.abs(a.dpf - (s.windowB[0] + 0.75)) <= 0.75 + 1e-9));
+  assert.equal(s.attempts.length, ramp.length + 30);
+  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid).map(a => a.dpf));
+  const s2 = new IntervalSession(DEFAULTS, mulberry32(3), await interimFit(), 120);
+  while (!s2.done) runStep(s2, 11);
+  assert.deepEqual(s2.attempts.map(a => a.dpf), s.attempts.map(a => a.dpf));   // reproducible from the seed
+});
+
+test('interval protocol: some non-match -> 2 confirm wheels (>= 3/4 moves on); none matched -> tipping interval', () => {
+  const s = new IntervalSession(DEFAULTS, mulberry32(5), null, 120);
+  let k = 0;
+  const step = (tip, lapseAt) => { const t = s.next(); const m = !(k++ === lapseAt) && t.dpf < tip;
+    return s.record({ ...ok, response: m === (t.dir === 1) ? 'cw' : 'ccw' }); };
+  step(1e9, 0); step(1e9, 0);
+  assert.equal(s.queue.length, 2); assert.equal(s.lo, 2);         // confirm wheels in the same interval
+  step(1e9, 0); step(1e9, 0);
+  assert.equal(s.lo, 3); assert.equal(s.stage, 'ramp');
+  step(0, -1); step(0, -1);                                       // 0/2 -> tip at once
+  assert.equal(s.stage, 'denseA'); assert.deepEqual(s.tip, [3, 4]); assert.deepEqual(s.windowA, [2, 5]);
+  while (s.stage === 'denseA') step(0, -1);
+  assert.equal(s.stage, 'denseB'); assert.deepEqual(s.windowB, [2.75, 4.25]);   // no interim fit: tip centre
+});
+
+test('interval protocol: absolute ceiling = half the dot spacing per frame at the measured refresh rate', () => {
+  for (const hz of [115.3, 120, 124.7]) {
+    const s = new IntervalSession(DEFAULTS, mulberry32(6), null, hz);
+    let lapses = 2;   // two non-matches in the first interval -> false tip at 2-3, then the observer matches everything
+    while (!s.done && s.attempts.length < 400) { const t = s.next(); const m = !(lapses-- > 0);
+      s.record({ ...ok, response: m === (t.dir === 1) ? 'cw' : 'ccw' }); }
+    assert.equal(s.resumes, 1);
+    assert.equal(s.ceiling, 15);                                 // 12 dots: 30 deg spacing
+    assert.ok(s.attempts.every(a => a.dpf < 15 && a.speed < 15 * hz), `hz ${hz}`);
+    assert.equal(s.tip[0], 14); assert.equal(s.tip[1], s.ceilingSpeed);
+  }
+  // a new refresh rate (re-check after a pause) re-scales the wheels not yet shown
+  const s = new IntervalSession(DEFAULTS, mulberry32(8), null, 120);
+  s.setHz(118); assert.ok(s.queue.every(t => Math.abs(t.speed - t.dpf * 118) < 1e-9));
+  assert.throws(() => s.setHz(0));
+});
+
+test('interval protocol: invalid wheels are re-queued inside the interval and do not count', () => {
+  const s = new IntervalSession(DEFAULTS, mulberry32(7), null, 120);
+  const t = s.next();
+  s.record({ ...ok, frameOk: false, response: t.dir === 1 ? 'cw' : 'ccw' });
+  assert.equal(s.queue.length, 2); assert.equal(s.queue[1].dpf, t.dpf); assert.equal(s.queue[1].attempt, 2);
+  runStep(s, 1e9); runStep(s, 1e9);
+  assert.equal(s.lo, 3);
 });
 
 test('Firth fit in rpm = fit in deg/s rescaled (b1 x 6, v50 / 6)', async () => {

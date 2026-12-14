@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { androidLookup, androidPxPerMm, iphoneKey, IPHONE_CSS_PPI } from '../js/screensize.js';
-import { readConfig, DEFAULTS, maxStepDeg, halfSpacingDeg } from '../js/config.js';
+import { readConfig, DEFAULTS, halfSpacingDeg } from '../js/config.js';
 
 test('Galaxy S22 lookup and scale', () => {
   for (const m of ['SM-S901B', 'SM-S901U1', 'SM-S901E/DS']) assert.equal(androidLookup(m).name, 'Galaxy S22');
@@ -19,11 +19,10 @@ test('iPhone keys', () => {
 });
 
 test('speed rule: step per 120 Hz frame below half the dot spacing', () => {
-  assert.ok(maxStepDeg(DEFAULTS.max) < halfSpacingDeg(DEFAULTS.dots)); // 7 < 15
-  assert.doesNotThrow(() => readConfig('?max=1799'));
-  assert.throws(() => readConfig('?max=1800'), /half the dot spacing/);
-  assert.throws(() => readConfig('?max=900&ruleHz=60'), /half the dot spacing/);
-  assert.throws(() => readConfig('?max=1000&dots=24'), /half the dot spacing/); // 8.3 > 7.5
+  assert.equal(halfSpacingDeg(DEFAULTS.dots), 15);   // absolute ceiling, deg/frame (IntervalSession.ceiling)
+  assert.doesNotThrow(() => readConfig('?rampStart=14.9'));
+  assert.throws(() => readConfig('?rampStart=15'), /half the dot spacing/);
+  assert.throws(() => readConfig('?rampStart=8&dots=24'), /half the dot spacing/); // 7.5 deg ceiling
 });
 
 test('stimulus geometry: 10 rings x 12 dots, 30 deg within ring, 15 deg between rings', async () => {

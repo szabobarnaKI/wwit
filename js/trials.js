@@ -38,7 +38,8 @@ export function buildSchedule({ min, max, levels, reps }, rng) {
 }
 
 /** Session queue. Trials that time out, drop frames or are interrupted are re-queued at the
- *  end (at most cfg.maxRepeats per trial and cfg.maxExtra per session). */
+ *  end (at most cfg.maxRepeats per trial and cfg.maxExtra per session). A fixed schedule runs as given;
+ *  IntervalSession (the default protocol since 0.1.17) adds its wheels as it goes. */
 export class Session {
   constructor(schedule, cfg, rng = Math.random) {
     this.cfg = cfg;
@@ -46,86 +47,13 @@ export class Session {
     this.queue = schedule.map(t => ({ ...t, attempt: 1 }));
     this.attempts = [];   // every presentation, in order
     this.extraUsed = 0;
-    // adaptive range and refinement (Barna 2026-12-14): see extend()
-    const speeds = schedule.map(t => t.speed);
-    this.topSpeed = speeds.length ? Math.max(...speeds) : NaN;
-    this.bottomSpeed = speeds.length ? Math.min(...speeds) : NaN;
-    this.step = cfg.levels > 1 ? (cfg.max - cfg.min) / (cfg.levels - 1) : NaN;
-    this.addedLevels = 0;       // faster levels added (adaptive maximum)
-    this.addedLowLevels = 0;    // slower levels added (adaptive minimum)
-    this.refined = false;       // fine levels near the reversal added
     this.nextIndex = schedule.length + 1;
   }
-  /** Fastest speed allowed: the step per display frame must stay below half the dot spacing. */
-  get ceiling() { return (180 / this.cfg.dots) * this.cfg.ruleHz; }
-  /** Push `reps` trials at speed v (directions balanced, random order) to the end of the queue. */
-  addLevel(v, phase) {
-    const c = this.cfg, dirs = [];
-    for (let r = 0; r < c.reps; r++) dirs.push(r % 2 === 0 ? 1 : -1);
-    if (c.reps % 2 === 1 && this.rng() < 0.5) dirs[dirs.length - 1] = -1;
-    shuffle(dirs, this.rng);
-    for (const dir of dirs) {
-      this.queue.push({ speed: v, dir, index: this.nextIndex++, startPhase: this.rng() * 360, attempt: 1,
-        added: true, phase });
-    }
-  }
-  validAt(v) { return this.attempts.filter(a => a.valid && Math.abs(a.speed - v) < 1e-6); }
-  /** Share of valid trials at speed v that matched (NaN if none). */
-  shareAt(v) { const t = this.validAt(v); return t.length ? t.reduce((n, a) => n + a.match, 0) / t.length : NaN; }
-  /** Adaptive maximum: while at least half of the valid trials at the current top speed matched, add one faster
-   *  level (top + one level step), at most cfg.adaptLevels times and only below the ceiling (0.1.15: was "until any
-   *  non-match", which stopped at 3/5 and left v50 unbracketed). Returns true if a level was added. */
-  extendIfNoReversal() {
-    const c = this.cfg;
-    if (!(c.adaptLevels > 0) || this.addedLevels >= c.adaptLevels) return false;
-    if (!(this.shareAt(this.topSpeed) >= 0.5)) return false;
-    const v = this.topSpeed + this.step;
-    if (!(v < this.ceiling)) return false;
-    this.addLevel(v, 'up');
-    this.topSpeed = v; this.addedLevels++;
-    return true;
-  }
-  /** Adaptive minimum (mirror of the maximum): while fewer than half of the valid trials at the current bottom speed
-   *  matched, add one slower level (bottom - one level step, must stay > 0), at most cfg.adaptLevels times. */
-  extendIfNoMatchAtBottom() {
-    const c = this.cfg;
-    if (!(c.adaptLevels > 0) || this.addedLowLevels >= c.adaptLevels) return false;
-    if (!(this.shareAt(this.bottomSpeed) < 0.5)) return false;
-    const v = this.bottomSpeed - this.step;
-    if (!(v > 1e-6)) return false;
-    this.addLevel(v, 'down');
-    this.bottomSpeed = v; this.addedLowLevels++;
-    return true;
-  }
-  /** Fine levels near the reversal (once per session): find the lowest pair of neighbouring tested levels L < H
-   *  (one level step apart) where the match share falls from >= 0.5 at L to < 0.5 at H, and add cfg.refineLevels
-   *  equally spaced levels strictly between them (step / (refineLevels + 1)), cfg.reps trials each. */
-  refineNearReversal() {
-    const c = this.cfg;
-    if (this.refined || !(c.refineLevels > 0)) return false;
-    this.refined = true;
-    const lv = [...new Set(this.attempts.filter(a => a.valid && a.phase !== 'refine').map(a => a.speed))]
-      .sort((x, y) => x - y);
-    const share = v => this.shareAt(v);
-    for (let i = 0; i + 1 < lv.length; i++) {
-      const L = lv[i], H = lv[i + 1];
-      if (Math.abs(H - L - this.step) > 1e-6) continue;
-      if (share(L) >= 0.5 && share(H) < 0.5) {
-        const d = (H - L) / (c.refineLevels + 1);
-        for (let k = 1; k <= c.refineLevels; k++) this.addLevel(L + k * d, 'refine');
-        this.refineBracket = [L, H];
-        return true;
-      }
-    }
-    return false;
-  }
-  /** Called when the queue runs empty: adaptive maximum first, then adaptive minimum, then (once) the fine
-   *  levels near the reversal. Returns true if trials were added. */
-  extend() {
-    return this.extendIfNoReversal() || this.extendIfNoMatchAtBottom() || this.refineNearReversal();
-  }
+  /** Theoretical maximum step per display frame (deg/frame): half the dot spacing (Barna 2026-12-14, 0.1.17). */
+  get ceiling() { return 180 / this.cfg.dots; }
+  /** Called when the queue runs empty; returns true if trials were added. */
+  extend() { return false; }
   get done() { return this.queue.length === 0; }
-  get scheduled() { return this.queue.length + this.attempts.filter(a => a.final).length; }
   next() { return this.queue[0] ?? null; }
   /** @param {object} outcome {response:'cw'|'ccw'|'timeout'|'aborted', rtMs, frames:{...}, frameOk:boolean} */
   record(outcome) {
@@ -149,5 +77,109 @@ export class Session {
   fitData() {
     const v = this.attempts.filter(a => a.valid);
     return { x: v.map(a => a.speed), y: v.map(a => a.match) };
+  }
+}
+
+/** Interval protocol (Barna 2026-12-14, 0.1.17): "Pick speed intervals increasingly, and take random direction and
+ *  speed within the actual speed interval, until you reach the tipping point. Take fewer samples at low speeds, so the
+ *  user gets accommodated, and more granular measurement in the interval of interest." Barna (0.1.17): the primary
+ *  measure is degrees per frame (dpf); all protocol values are in deg/frame. Each wheel keeps its step `dpf`; its speed
+ *  in deg/s (`speed`, what the wheel draws) = dpf x the refresh rate measured for this run (setHz, called at the start
+ *  and after every re-check), so no wheel exceeds the absolute ceiling of half the dot spacing per frame.
+ *  1. ramp: intervals [lo, lo + rampWidth) from rampStart upwards; rampWheels wheels each (directions balanced, random
+ *     order), speed uniform in the interval. All matched -> next interval. None matched -> tipping interval. Some
+ *     matched -> rampConfirm more wheels in the same interval; match share >= 0.75 -> next interval, else this interval is the tipping interval. Reaching
+ *     the ceiling also ends the ramp (the top interval is the tip).
+ *  2. dense A: denseA wheels uniform in [tipLo - denseBelow, tipHi + denseAbove] (clamped to (0, ceiling)).
+ *     If >= resumeShare of the dense A wheels matched, the tip was a lapse: resume the ramp above the tip interval
+ *     (at most maxResumes times; the dense A wheels stay in the fit).
+ *  3. dense B: interim Firth fit (estimates only) of all valid wheels; denseB wheels uniform in v50 +- denseHalf
+ *     (interim v50 clamped to the dense A window). Then stop. The final fit uses every valid wheel. */
+export class IntervalSession extends Session {
+  constructor(cfg, rng = Math.random, fit = null, hz = 120) {
+    super([], cfg, rng);
+    this.fit = fit;            // (x, y) -> {v50} in deg/frame, for dense B; injected to keep this module DOM- and fit-free
+    this.hz = hz;
+    this.stage = 'ramp';
+    this.lo = cfg.rampStart;
+    this.confirming = false;
+    this.resumes = 0;
+    this.addInterval(this.lo, this.hi, cfg.rampWheels, 'ramp');
+  }
+  get hi() { return Math.min(this.lo + this.cfg.rampWidth, this.ceilingSpeed); }
+  /** largest step actually drawn: just below the ceiling (deg/frame) */
+  get ceilingSpeed() { return this.ceiling * (1 - 1e-6); }
+  /** n wheels with speeds uniform in [a, b], directions balanced (odd one random), random order */
+  addInterval(a, b, n, phase) {
+    const dirs = [];
+    for (let r = 0; r < n; r++) dirs.push(r % 2 === 0 ? 1 : -1);
+    if (n % 2 === 1 && this.rng() < 0.5) dirs[n - 1] = -1;
+    shuffle(dirs, this.rng);
+    for (const dir of dirs) {
+      const dpf = a + (b - a) * this.rng();
+      this.queue.push({ dpf, speed: dpf * this.hz, dir, index: this.nextIndex++, startPhase: this.rng() * 360,
+        attempt: 1, added: true, phase, intLo: a, intHi: b });
+    }
+  }
+  /** refresh rate (Hz) measured for this run: sets deg/s of every wheel not yet shown */
+  setHz(hz) {
+    if (!(hz > 0)) throw new Error('refresh rate must be positive');
+    this.hz = hz;
+    for (const t of this.queue) t.speed = t.dpf * hz;
+  }
+  /** valid responses used for the fit, in deg/frame */
+  fitData() {
+    const v = this.attempts.filter(a => a.valid);
+    return { x: v.map(a => a.dpf), y: v.map(a => a.match) };
+  }
+  /** valid wheels of the current ramp interval */
+  rampValid() { return this.attempts.filter(t => t.valid && t.phase === 'ramp' && t.intLo === this.lo); }
+  extend() {
+    const c = this.cfg;
+    if (this.stage === 'ramp') {
+      const v = this.rampValid(), m = v.reduce((s, t) => s + t.match, 0);
+      if (v.length && m === v.length || this.confirming && v.length && m / v.length >= 0.75) {
+        if (this.hi < this.ceilingSpeed) {       // next interval
+          this.lo = this.hi; this.confirming = false;
+          this.addInterval(this.lo, this.hi, c.rampWheels, 'ramp');
+          return true;
+        }
+      } else if (!this.confirming && v.length && m > 0) {   // some but not all matched: confirm in the same interval
+        this.confirming = true;
+        this.addInterval(this.lo, this.hi, c.rampConfirm, 'ramp');
+        return true;
+      } else if (!v.length) {                     // every wheel of the interval invalid: try it again
+        if (this.attempts.length > 400) return false;
+        this.addInterval(this.lo, this.hi, c.rampWheels, 'ramp');
+        return true;
+      }
+      this.tip = [this.lo, this.hi];
+      this.windowA = [Math.max(this.lo - c.denseBelow, 1e-6), Math.min(this.hi + c.denseAbove, this.ceilingSpeed)];
+      this.stage = 'denseA';
+      this.addInterval(...this.windowA, c.denseA, 'denseA');
+      return true;
+    }
+    if (this.stage === 'denseA') {
+      // false tip (lapses in the ramp): dense A matched almost everywhere -> resume the ramp above the tip interval
+      const a = this.attempts.filter(t => t.valid && t.phase === 'denseA' && t.intLo === this.windowA[0]);
+      const share = a.length ? a.reduce((n, t) => n + t.match, 0) / a.length : NaN;
+      if (share >= c.resumeShare && this.tip[1] < this.ceilingSpeed && this.resumes < c.maxResumes) {
+        this.resumes++;
+        this.stage = 'ramp'; this.confirming = false; this.lo = this.tip[1];
+        this.addInterval(this.lo, this.hi, c.rampWheels, 'ramp');
+        return true;
+      }
+      this.stage = 'denseB';
+      const { x, y } = this.fitData();
+      let v50 = NaN;
+      try { if (this.fit) v50 = this.fit(x, y).v50; } catch { v50 = NaN; }
+      const [lo, hi] = this.windowA;
+      this.interimV50 = Number.isFinite(v50) ? v50 : NaN;
+      const centre = Number.isFinite(v50) ? Math.min(Math.max(v50, lo), hi) : (this.tip[0] + this.tip[1]) / 2;
+      this.windowB = [Math.max(centre - c.denseHalf, 1e-6), Math.min(centre + c.denseHalf, this.ceilingSpeed)];
+      this.addInterval(...this.windowB, c.denseB, 'denseB');
+      return true;
+    }
+    return false;
   }
 }

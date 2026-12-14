@@ -14,28 +14,35 @@ export function toCsv(cols, rows) {
 export const TRIAL_COLS = [
   'session_id', 'user_id', 'app_version', 'started_at', 'protocol', 'seed', 'calib_hz',
   'screen_w', 'screen_h', 'dpr', 'user_agent',
-  'order', 'trial', 'attempt', 'added_level', 'level_phase', 'speed_rpm', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
+  'order', 'trial', 'attempt', 'added_level', 'level_phase', 'interval_lo_dpf', 'interval_hi_dpf', 'speed_dpf', 'speed_rpm', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
   'stim_ms', 'n_frames', 'mean_hz', 'median_interval_ms', 'max_interval_ms', 'max_gap_frame',
   'dropped_frames', 'gaps_over_25ms', 'valid', 'invalid_reason', 'requeued',
-  'fit_n', 'b0', 'b1_per_rpm', 'se_b0', 'se_b1_per_rpm', 'v50_rpm', 'v50_se_rpm', 'v50_lo_rpm', 'v50_hi_rpm', 'v50_lo_wald_rpm', 'v50_hi_wald_rpm',
+  'fit_n', 'b0', 'b1_per_dpf', 'se_b0', 'se_b1_per_dpf', 'v50_dpf', 'v50_se_dpf', 'v50_lo_dpf', 'v50_hi_dpf',
+  'v50_lo_wald_dpf', 'v50_hi_wald_dpf', 'v50_rpm', 'v50_lo_rpm', 'v50_hi_rpm',
   'fit_converged', 'fit_valid', 'fit_warnings',
 ];
 
+/** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
 export function trialRows(meta, attempts, fit) {
   const f = fit ?? {};
+  const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
   return attempts.map(a => ({
     session_id: meta.sessionId, user_id: meta.userId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,
-    order: a.order, trial: a.index, attempt: a.attempt, added_level: !!a.added, level_phase: a.phase || 'base', speed_rpm: a.speed / 6, speed_dps: a.speed,
+    order: a.order, trial: a.index, attempt: a.attempt, added_level: !!a.added, level_phase: a.phase || 'base',
+    interval_lo_dpf: a.intLo, interval_hi_dpf: a.intHi, speed_dpf: a.dpf,
+    speed_rpm: a.speed / 6, speed_dps: a.speed,
     true_dir: a.dir === 1 ? 'cw' : 'ccw', response: a.response, match: a.match, rt_ms: a.rtMs,
     stim_ms: a.stimMs, n_frames: a.frames?.nFrames, mean_hz: a.frames?.meanHz,
     median_interval_ms: a.frames?.medianMs, max_interval_ms: a.frames?.maxMs,
     max_gap_frame: a.frames?.maxGapFrame,
     dropped_frames: a.frames?.dropped, gaps_over_25ms: a.frames?.gaps,
     valid: a.valid, invalid_reason: a.reason, requeued: a.requeued,
-    fit_n: f.n, b0: f.b0, b1_per_rpm: f.b1, se_b0: f.se0, se_b1_per_rpm: f.se1, v50_rpm: f.v50, v50_se_rpm: f.v50se,
-    v50_lo_rpm: f.v50lo, v50_hi_rpm: f.v50hi, v50_lo_wald_rpm: f.v50loWald, v50_hi_wald_rpm: f.v50hiWald, fit_converged: f.converged, fit_valid: f.validCurve,
+    fit_n: f.n, b0: f.b0, b1_per_dpf: f.b1, se_b0: f.se0, se_b1_per_dpf: f.se1, v50_dpf: f.v50, v50_se_dpf: f.v50se,
+    v50_lo_dpf: f.v50lo, v50_hi_dpf: f.v50hi, v50_lo_wald_dpf: f.v50loWald, v50_hi_wald_dpf: f.v50hiWald,
+    // secondary (Barna 0.1.17): rpm = deg/frame x the run's measured refresh rate / 6
+    v50_rpm: toRpm(f.v50), v50_lo_rpm: toRpm(f.v50lo), v50_hi_rpm: toRpm(f.v50hi), fit_converged: f.converged, fit_valid: f.validCurve,
     fit_warnings: (f.warnings ?? []).join('; '),
   }));
 }

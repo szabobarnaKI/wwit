@@ -1,6 +1,6 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
 import { APP_VERSION, readConfig } from './config.js';
-import { buildSchedule, mulberry32, Session } from './trials.js';
+import { mulberry32, IntervalSession } from './trials.js';
 import { frameStats } from './framestats.js';
 import { firthLogit } from './firth.js';
 import { parseQrPayload, cleanId } from './qrpayload.js';
@@ -10,7 +10,8 @@ import { detectScale } from './screensize.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
-// speeds are shown and exported in rpm (Barna); the protocol (cfg) stays in deg/s. 1 rpm = 6 deg/s
+// 0.1.17 (Barna): degrees per frame is the primary measure (protocol, fit, result); rpm is secondary
+// (rpm = deg/frame x Hz / 6). Results saved by 0.1.11-0.1.16 were fitted in rpm (fit.units 'rpm').
 const rpm = dps => dps / 6;
 const raf = () => new Promise(r => requestAnimationFrame(r));
 
@@ -129,8 +130,7 @@ async function runCheck(next) {
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    { const n = (cfg.levels + (cfg.refineLevels || 0)) * cfg.reps;
-      $('instr-n').textContent = `About ${n} wheels (more if needed), about ${Math.ceil(n * 5 / 60)} minutes.`; }
+    $('instr-n').textContent = 'About 40-60 wheels, about 5 minutes. Slow wheels first, then faster ones.';
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };
@@ -139,7 +139,9 @@ $('btn-check-ok').onclick = () => {
 $('btn-go').onclick = () => {
   const seed = cfg.seed || (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
   const rng = mulberry32(seed);
-  state.session = new Session(buildSchedule(cfg, rng), cfg, rng);
+  // interim fit for dense phase B: Firth estimate in deg/frame, no CI
+  const interim = (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 });
+  state.session = new IntervalSession(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
@@ -271,11 +273,14 @@ async function runTrials() {
   wheel = new Wheel($('stim'), {}); wheel.setScale(state.pxPerMm);
   drawArrows();
   const s = state.session;
+  // speeds in deg/s follow the refresh rate measured in the last check (also after a pause), so every wheel moves
+  // its planned deg/frame and none exceeds half the dot spacing per frame
+  s.setHz(state.calib.hz);
   while (!s.done) {
     const t = s.next();
-    // counts every wheel shown, so it moves on every trial; a re-queued wheel (dropped frames, timeout,
-    // interruption) adds one to the total (0.1.6 counted only finished trials and stood still on repeats)
-    $('progress').textContent = `${s.attempts.length + 1} / ${s.attempts.length + s.queue.length}`;
+    // counts every wheel shown, so it moves on every trial (0.1.17: no total, the interval protocol decides the
+    // length as it goes)
+    $('progress').textContent = `${s.attempts.length + 1}`;
     const { rec, rateOk } = await runOne(t);
     if (rec.reason === 'aborted' || !rateOk) {
       running = false;
@@ -293,8 +298,8 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 // ---------- results ----------
 function finish() {
   const { x, y } = state.session.fitData();
-  // fitted in rpm (Barna: CSV in rpm); Firth estimates are equivariant, so b1 per rpm = 6 x b1 per deg/s
-  try { state.fit = { ...firthLogit(x.map(rpm), y), units: 'rpm' }; }
+  // fitted in deg/frame (Barna 0.1.17: primary measure); rpm values in the CSV are converted with the run's Hz
+  try { state.fit = { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }
@@ -305,12 +310,15 @@ function finish() {
 const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
+  const ci = v => (Number.isFinite(v) ? f2(v, d) : 'open');
+  const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? '° per frame' : 'rpm';
   $('res-main').innerHTML = fit.validCurve
-    ? `<div class="small">50% reversal speed</div><div class="est">${f2(fit.v50)} rpm</div>`
-      + `<div class="ci">95% CI ${Number.isFinite(fit.v50lo) ? f2(fit.v50lo) : 'open'} to ${Number.isFinite(fit.v50hi) ? f2(fit.v50hi) : 'open'} rpm</div>`
+    ? `<div class="small">50% reversal step</div><div class="est">${f2(fit.v50, d)} ${u}</div>`
+      + `<div class="ci">95% CI ${ci(fit.v50lo)} to ${ci(fit.v50hi)} ${u}</div>`
+      + (dpf ? `<div class="small">= ${f2(fit.v50 * fit.hz / 6)} rpm at ${f2(fit.hz)} Hz</div>` : '')
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
-  plot(valid, fit);
+  plot(valid, fit, meta);
   const base = `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;
   const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
   $('btn-csv').onclick = () => download(`${base}_trials.csv`, trialsCsv());
@@ -323,31 +331,37 @@ function renderResult(meta, attempts, fit) {
   };
 }
 
-function plot(valid, fit) {
+function plot(valid, fit, meta) {
   const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr);
   const W = r.width, H = r.height, L = 40, B = 28, T = 10, Rm = 10;
-  const xs = [...new Set(valid.map(a => a.speed))].sort((a, b) => a - b);
-  const lo = Math.min(cfg.min, ...xs), hi = Math.max(cfg.max, ...xs);
+  // x axis in the fit's unit: deg/frame (0.1.17) or rpm (older results). Speeds are continuous since 0.1.17, so the
+  // points show the match share per bin (0.5 deg/frame or 10 rpm) at the bin's mean speed.
+  const dpf = fit.units === 'dpf', hz = fit.hz || meta.calibHz || 120;
+  const xOf = a => (dpf ? (a.dpf ?? a.speed / hz) : (fit.units === 'rpm' ? rpm(a.speed) : a.speed));
+  const bw = dpf ? 0.5 : 10, unit = dpf ? '°/frame' : 'rpm';
+  const bins = new Map();
+  for (const a of valid) { const k = Math.floor(xOf(a) / bw); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(a); }
+  const all = valid.map(xOf);
+  const lo = Math.max(0, Math.min(...all) - bw / 2), hi = Math.max(...all) + bw / 2;
   const X = v => L + (v - lo) / (hi - lo) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
   g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
   for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(String(p), 8, Y(p) + 4); }
-  g.fillText(`${f2(rpm(lo), 0)}`, L - 4, H - 8); g.fillText(`${f2(rpm(hi), 0)} rpm`, W - Rm - 44, H - 8);
+  g.fillText(`${f2(lo, dpf ? 1 : 0)}`, L - 4, H - 8); g.fillText(`${f2(hi, dpf ? 1 : 0)} ${unit}`, W - Rm - 60, H - 8);
   g.fillText('P(match)', L + 4, T + 12);
   if (fit.b1 !== undefined && Number.isFinite(fit.b1)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
-    for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * rpm(v))));
+    for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * v)));
       k ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p)); }
     g.stroke();
-    const v50d = fit.v50 * 6;
-    if (fit.validCurve && v50d >= lo && v50d <= hi) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
-      g.beginPath(); g.moveTo(X(v50d), Y(0)); g.lineTo(X(v50d), Y(1)); g.stroke(); g.setLineDash([]); }
+    if (fit.validCurve && fit.v50 >= lo && fit.v50 <= hi) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(X(fit.v50), Y(0)); g.lineTo(X(fit.v50), Y(1)); g.stroke(); g.setLineDash([]); }
   }
   g.fillStyle = '#000';
-  for (const v of xs) {
-    const at = valid.filter(a => a.speed === v), p = at.reduce((s, a) => s + a.match, 0) / at.length;
-    g.beginPath(); g.arc(X(v), Y(p), 2.5 + at.length, 0, 2 * Math.PI); g.fill();
+  for (const at of bins.values()) {
+    const v = at.reduce((s, a) => s + xOf(a), 0) / at.length, p = at.reduce((s, a) => s + a.match, 0) / at.length;
+    g.beginPath(); g.arc(X(v), Y(p), 2 + 1.5 * Math.sqrt(at.length), 0, 2 * Math.PI); g.fill();
   }
 }
 
@@ -373,7 +387,7 @@ $('btn-history').onclick = () => {
   if (!h.length) ul.innerHTML = '<li>No sessions stored.</li>';
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} rpm`;
+    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)}°/frame` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} rpm`}`;
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);
