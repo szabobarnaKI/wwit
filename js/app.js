@@ -32,7 +32,10 @@ function sizeStatus() {
     ? `Screen scale: ${sc.method} (${sc.model || 'model unknown'}), accuracy ${sc.accuracy}.`
     : 'Detecting the screen…';
 }
-detectScale().then(sc => { state.scale = sc; state.pxPerMm = sc.pxPerMm; sizeStatus(); });
+detectScale().then(sc => {
+  state.scale = sc; state.pxPerMm = sc.pxPerMm; sizeStatus();
+  document.documentElement.style.setProperty('--wheel-px', `${WHEEL_DEFAULTS.diameterMm * sc.pxPerMm + 16}px`);
+});
 sizeStatus();
 
 $('btn-begin').onclick = () => {
@@ -86,6 +89,7 @@ $('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
 let wakeLock = null;
 async function requestFullscreenAndWakeLock() {
   try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch { /* iPhone Safari has none */ }
+  try { await screen.orientation?.lock?.('landscape'); } catch { /* Android needs fullscreen; iPhone cannot lock */ }
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
 }
 
@@ -145,7 +149,39 @@ $('btn-go').onclick = () => {
   show('scr-test'); runTrials();
 };
 
-let wheel = null, respond = null, running = false;
+let wheel = null, respond = null, running = false, layoutChanged = false;
+
+// Bent-arrow button shape (SVG): a thick 230 deg arc with an arrow head, drawn clockwise; mirrored for
+// counter-clockwise. Arc over the top from lower left to lower right = clockwise on screen.
+function bentArrowSvg(cw) {
+  const cx = 50, cy = 56, R = 30, w = 15, rad = a => a * Math.PI / 180;
+  const pt = (a, r) => [cx + r * Math.cos(rad(a)), cy - r * Math.sin(rad(a))];
+  const a0 = 215, a1 = -15;                    // math angles (y up); clockwise from a0 down to a1
+  const [o0x, o0y] = pt(a0, R + w / 2), [o1x, o1y] = pt(a1, R + w / 2);
+  const [i1x, i1y] = pt(a1, R - w / 2), [i0x, i0y] = pt(a0, R - w / 2);
+  const [ex, ey] = pt(a1, R);
+  const dir = [Math.sin(rad(a1)), Math.cos(rad(a1))];      // clockwise tangent at the end
+  const nrm = [Math.cos(rad(a1)), -Math.sin(rad(a1))];     // outward normal at the end
+  const tip = [ex + 22 * dir[0], ey + 22 * dir[1]];
+  const h1 = [ex + 19 * nrm[0], ey + 19 * nrm[1]], h2 = [ex - 19 * nrm[0], ey - 19 * nrm[1]];
+  const f = v => v.toFixed(2);
+  const d = `M${f(o0x)},${f(o0y)} A${R + w / 2},${R + w / 2} 0 1 1 ${f(o1x)},${f(o1y)} `
+    + `L${f(h1[0])},${f(h1[1])} L${f(tip[0])},${f(tip[1])} L${f(h2[0])},${f(h2[1])} L${f(i1x)},${f(i1y)} `
+    + `A${R - w / 2},${R - w / 2} 0 1 0 ${f(i0x)},${f(i0y)} Z`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`
+    + `<path d="${d}"${cw ? '' : ' transform="translate(100,0) scale(-1,1)"'}/></svg>`;
+}
+$('btn-cw').innerHTML = bentArrowSvg(true);
+$('btn-ccw').innerHTML = bentArrowSvg(false);
+
+const isPortrait = () => window.innerHeight > window.innerWidth;
+async function waitLandscape() {
+  if (!isPortrait()) return;
+  $('rotate-msg').hidden = false;
+  while (isPortrait() && !state.aborted) await raf();
+  $('rotate-msg').hidden = true;
+  await wait(300);
+}
 function setButtons(on) {
   $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on;
   $('progress').style.visibility = on ? 'hidden' : 'visible';   // no text on screen while the wheel turns
@@ -154,19 +190,23 @@ for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (respond) respond(resp, e.timeStamp); });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) state.aborted = true; });
-window.addEventListener('resize', () => wheel?.resize());
+window.addEventListener('resize', () => { wheel?.resize(); layoutChanged = true; });
 
 async function wait(ms) { const t0 = await raf(); for (;;) { const t = await raf(); if (t - t0 >= ms) return; } }
 
 async function runOne(t) {
-  wheel.clear(true); setButtons(false);
+  setButtons(false);
+  await waitLandscape();
+  wheel.clear(true);
   await wait(cfg.fixation);
+  layoutChanged = false;
   const ts = []; let t0 = null, resp = null, respAt = null;
   respond = (r, at) => { if (t0 !== null && resp === null) { resp = r; respAt = at; } };
   setButtons(true);
   for (;;) {
     const now = await raf();
     if (state.aborted) { resp = 'aborted'; break; }
+    if (layoutChanged) { resp = 'interrupted'; break; }   // rotated / resized mid-trial: shown again later
     if (resp) break;
     if (t0 === null) t0 = now;
     const el = now - t0;

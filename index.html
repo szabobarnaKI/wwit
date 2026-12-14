@@ -45,7 +45,7 @@
 <section id="scr-instr" class="screen" hidden>
   <h2>Instructions</h2>
   <p>A wheel of dots will turn. Look at the middle of the wheel.</p>
-  <p>Tap <b>&#8634;</b> (left button) if the wheel seems to turn <b>counter-clockwise</b>, or <b>&#8635;</b> (right button) if it seems to turn <b>clockwise</b>.</p>
+  <p>Hold the phone sideways. Tap the <b>left arrow</b> if the wheel seems to turn <b>counter-clockwise</b>, or the <b>right arrow</b> if it seems to turn <b>clockwise</b>.</p>
   <p>Answer as soon as you are sure. Each wheel disappears after 10 seconds.</p>
   <p id="instr-n" class="small"></p>
   <button id="btn-go" class="primary">Start</button>
@@ -54,9 +54,13 @@
 <section id="scr-test" class="screen test" hidden>
   <canvas id="stim"></canvas>
   <div class="resp">
-    <button id="btn-ccw" class="arrow" aria-label="counter-clockwise">&#8634;</button>
-    <span id="progress" class="small"></span>
-    <button id="btn-cw" class="arrow" aria-label="clockwise">&#8635;</button>
+    <button id="btn-ccw" class="arrow" aria-label="counter-clockwise"></button>
+    <button id="btn-cw" class="arrow" aria-label="clockwise"></button>
+  </div>
+  <span id="progress" class="small"></span>
+  <div id="rotate-msg" hidden>
+    <svg viewBox="0 0 100 100" width="90" height="90" aria-hidden="true"><rect x="30" y="12" width="40" height="70" rx="6" fill="none" stroke="#111" stroke-width="5"/><path d="M78 70 A 34 34 0 0 1 40 92" fill="none" stroke="#111" stroke-width="5"/><path d="M44 84 L36 93 L47 97 Z" fill="#111"/></svg>
+    <p>Turn the phone sideways (landscape).</p>
   </div>
 </section>
 
