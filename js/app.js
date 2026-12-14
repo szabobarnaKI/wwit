@@ -146,7 +146,10 @@ $('btn-go').onclick = () => {
 };
 
 let wheel = null, respond = null, running = false;
-function setButtons(on) { $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on; }
+function setButtons(on) {
+  $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on;
+  $('progress').style.visibility = on ? 'hidden' : 'visible';   // no text on screen while the wheel turns
+}
 for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (respond) respond(resp, e.timeStamp); });
 }
@@ -230,6 +233,7 @@ function renderResult(meta, attempts, fit) {
     + `Matches: ${f2(pct)}% · presentations: ${attempts.length} · repeated: ${attempts.filter(a => a.requeued).length}`
     + ` · display ${f2(meta.calibHz)} Hz`
     + (fit.warnings?.length ? `<br><span class="bad">${fit.warnings.join('<br>')}</span>` : '');
+  show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit);
   const base = `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;
   const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
@@ -241,7 +245,6 @@ function renderResult(meta, attempts, fit) {
     try { await navigator.share({ files: [new File([trialsCsv()], `${base}_trials.csv`, { type: 'text/csv' })], title: base }); }
     catch { /* cancelled */ }
   };
-  show('scr-result');
 }
 
 function plot(valid, fit) {

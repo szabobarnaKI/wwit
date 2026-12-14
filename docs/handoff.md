@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Build wagon wheel web app" (branch web-app)
-Versions: app 0.1.0
+Versions: app 0.1.1
 Tests: `npm test` 23/23 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
 
 ## Goal of this phase
@@ -11,8 +11,10 @@ Left/Right response, 10 s cap, Firth logit match~speed, v50=-b0/b1, QR/typed ID,
 Confirmed (container):
 - js/firth.js matches tools/firth_ref.py on 9 fixtures (rel 1e-6), incl. separation and all-match cases.
 - Trial schedule balanced (10 levels x 5, cw/ccw 2-3 per level), seeded, reproducible.
-Not yet confirmed on real phones:
-- Refresh-rate check, frame logging, screen-scale detection, QR camera, CSV download/share on iOS Safari.
+Confirmed on Galaxy S22 (uploads/wwit_BARNA_2026-12-14T01-49-24-738Z_trials.csv, v0.1.0, 6 trials, landscape):
+- Model detected (SM-S901B, android_table, 5.577 px/mm), 59.9 Hz, 0 dropped frames, max interval 16.9 ms, CSV download works.
+Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in landscape; blank result plot.
+Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps
 1. First real-phone test: Galaxy S22 (Barna, 2026-12-14). Confirm the wheel look and the 5 cm size with a ruler.
