@@ -1,5 +1,5 @@
 # wwit web app handoff
-Updated 2026-12-14 by thread "Analyse wagon wheel test run" (branch web-app, mirrored to main)
+Updated 2026-12-14 05:50 UTC by thread "Analyse wagon wheel test run" (handed off at gauge yellow before a large task) (branch web-app, mirrored to main)
 Versions: app 0.1.16
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
@@ -19,6 +19,23 @@ Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in l
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
+0. FIRST ACTION for the successor: new speed protocol (Barna 2026-12-14 05:45, verbatim): "Change the random speeds
+   protocol. Pick speed intervals increasingly, and take random direction and speed within the actual speed interval,
+   until you reach the tipping point. Take fewer samples at low speeds, so the user gets accomodated, and more granular
+   measurement in the interval of interest."
+   Coordinator's reading: intervals in increasing order; per wheel a random speed (continuous, uniform within the
+   interval) and random direction; few wheels per interval at low speeds (warm-up); once the reversal shows, sample
+   densely and finer around it. Keep: 300 rpm cap (half-spacing rule per 120 Hz frame), 120 Hz requirement, missed
+   frame -> invalid + re-queue, Firth fit, profile-likelihood CI (D24), CSV speed_rpm + speed_dps, level_phase.
+   Propose concrete rules to Barna (interval width, wheels per interval, tipping-point detection, stop rule), then
+   implement in js/trials.js (Session; replaces buildSchedule levels + extend()/refine, D20/D22/D23), and VALIDATE BY
+   SIMULATION (Node script in tools/, simulated observers with logistic P(match), v50 e.g. 80-290 rpm, slopes like
+   Barna's, lapse 2%): v50 bias ~0, CI coverage ~95%, mean wheel count vs 0.1.16 (Barna's runs: 70-92 wheels).
+   Data for realistic observers: Barna's S22 runs in uploads/ (v50 224-240 rpm; fits in tests/fixtures, names s22_*).
+   Sketch, not agreed: warm-up intervals 20 rpm wide from 40 rpm, 2 wheels each, move up while both match; tipping =
+   first interval with a non-match (or share < 0.5); then dense phase: e.g. 30 wheels uniform in [tip-40, tip+20] rpm
+   (clamped < 300), possibly re-centred on an interim Firth v50 after 15; stop on wheel count. Fit uses all valid
+   wheels (continuous speeds are fine for the logit). Beware selection bias from adaptive stopping -> simulation.
 1. RESOLVED dropped frames: S22 run on 0.1.10 (uploads/wwit_B_2026-12-14T02-31-59-175Z_trials.csv) at 120 Hz:
    50/50 valid, 0 gaps > 25 ms, 6 trials with one missed 120 Hz frame (16.7 ms) mid-trial (max_gap_frame 5-71).
    Same S22: v50 639 deg/s at 60 Hz (0.1.4) vs 1121 (extrapolated, 49/50 match) at 120 Hz -> D19.
