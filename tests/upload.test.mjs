@@ -73,3 +73,12 @@ test('postRun reports ok / error / no connection', async () => {
   const off = await postRun('u', {}, async () => { throw new TypeError('fail'); });
   assert.deepEqual(off, { ok: false, error: 'no connection' });
 });
+
+test('old rpm fits are exported in deg/frame', async () => {
+  const { fitInDpf } = await import('../js/csv.js');
+  const f = fitInDpf({ units: 'rpm', v50: 240, v50lo: 230, v50hi: 250, b0: 3, b1: -0.0125, se1: 0.001, hz: 120 }, meta);
+  assert.equal(f.v50, 12); assert.equal(f.v50lo, 11.5); assert.equal(f.b1, -0.25); assert.equal(f.b0, 3);
+  const g = fitInDpf({ v50: 1440, b1: -0.001 }, { calibHz: 120 });   // deg/s, before 0.1.11
+  assert.equal(g.v50, 12); assert.equal(g.b1, -0.12);
+  assert.equal(fitInDpf({ units: 'dpf', v50: 11 }, meta).v50, 11);
+});

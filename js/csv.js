@@ -23,8 +23,22 @@ export const TRIAL_COLS = [
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
+// Fits stored by older versions are in rpm (0.1.11-0.1.16, units 'rpm') or deg/s (before 0.1.11, no units). Re-exports
+// (Download / Upload of a past session) convert them to deg/frame with the run's refresh rate, so the _dpf columns
+// always hold deg/frame (0.1.22 fix: a 0.1.15 run uploaded with rpm values in the _dpf columns).
+export function fitInDpf(fit, meta) {
+  const f = { ...(fit ?? {}) };
+  if (!fit || fit.units === 'dpf') return f;
+  const hz = f.hz || meta?.calibHz, k = fit.units === 'rpm' ? hz / 6 : hz;   // old units per deg/frame
+  const ok = k > 0;   // refresh rate unknown: speed-scaled fit values left blank, the rest kept
+  for (const n of ['v50', 'v50se', 'v50lo', 'v50hi', 'v50loWald', 'v50hiWald']) f[n] = ok && Number.isFinite(f[n]) ? f[n] / k : undefined;
+  for (const n of ['b1', 'se1']) f[n] = ok && Number.isFinite(f[n]) ? f[n] * k : undefined;
+  f.hz = hz; f.units = 'dpf';
+  return f;
+}
+
 export function trialRows(meta, attempts, fit) {
-  const f = fit ?? {};
+  const f = fitInDpf(fit, meta);
   const hi = attempts.filter(a => a.valid && a.phase === 'high');
   const highN = hi.length, highShare = highN ? hi.reduce((n, a) => n + a.match, 0) / highN : undefined;
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
