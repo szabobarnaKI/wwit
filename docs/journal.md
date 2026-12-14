@@ -16,3 +16,4 @@ S22 0.1.10 run: 120 Hz, no stalls, 50/50 valid; v50 1121 vs 639 at 60 Hz -> refr
 0.1.13: adaptive top speed (added levels until a non-match at the top), rule per 120 Hz frame (<1800 deg/s), CSV + fit in rpm.
 S22 0.1.13 run analysed: 90/92 valid, adaptive max +8 levels, v50 240.0 rpm (233.8-246.2); fit verified vs Python. Stray root CSV moved to uploads/.
 0.1.14: start range 80-200 rpm, adaptive minimum, two fine levels (4.4 rpm) near the reversal, CSV level_phase (Barna: yes to both).
+0.1.15: adaptive max/min stop on majority (share < 0.5 / >= 0.5) instead of first non-match; S22 run 05-26 had stopped at 3/5. Reproducibility review: only one bracketed 120 Hz run.

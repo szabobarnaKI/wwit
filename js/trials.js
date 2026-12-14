@@ -70,25 +70,27 @@ export class Session {
     }
   }
   validAt(v) { return this.attempts.filter(a => a.valid && Math.abs(a.speed - v) < 1e-6); }
-  /** Adaptive maximum: if no valid trial at the current top speed was a non-match, add one faster level (top + one
-   *  level step), at most cfg.adaptLevels times and only below the ceiling. Returns true if a level was added. */
+  /** Share of valid trials at speed v that matched (NaN if none). */
+  shareAt(v) { const t = this.validAt(v); return t.length ? t.reduce((n, a) => n + a.match, 0) / t.length : NaN; }
+  /** Adaptive maximum: while at least half of the valid trials at the current top speed matched, add one faster
+   *  level (top + one level step), at most cfg.adaptLevels times and only below the ceiling (0.1.15: was "until any
+   *  non-match", which stopped at 3/5 and left v50 unbracketed). Returns true if a level was added. */
   extendIfNoReversal() {
     const c = this.cfg;
     if (!(c.adaptLevels > 0) || this.addedLevels >= c.adaptLevels) return false;
-    if (this.validAt(this.topSpeed).some(a => a.match === 0)) return false;
+    if (!(this.shareAt(this.topSpeed) >= 0.5)) return false;
     const v = this.topSpeed + this.step;
     if (!(v < this.ceiling)) return false;
     this.addLevel(v, 'up');
     this.topSpeed = v; this.addedLevels++;
     return true;
   }
-  /** Adaptive minimum (mirror of the maximum): if no valid trial at the current bottom speed was a match, add one
-   *  slower level (bottom - one level step, must stay > 0), at most cfg.adaptLevels times. */
+  /** Adaptive minimum (mirror of the maximum): while fewer than half of the valid trials at the current bottom speed
+   *  matched, add one slower level (bottom - one level step, must stay > 0), at most cfg.adaptLevels times. */
   extendIfNoMatchAtBottom() {
     const c = this.cfg;
     if (!(c.adaptLevels > 0) || this.addedLowLevels >= c.adaptLevels) return false;
-    const at = this.validAt(this.bottomSpeed);
-    if (at.length === 0 || at.some(a => a.match === 1)) return false;
+    if (!(this.shareAt(this.bottomSpeed) < 0.5)) return false;
     const v = this.bottomSpeed - this.step;
     if (!(v > 1e-6)) return false;
     this.addLevel(v, 'down');
@@ -104,7 +106,7 @@ export class Session {
     this.refined = true;
     const lv = [...new Set(this.attempts.filter(a => a.valid && a.phase !== 'refine').map(a => a.speed))]
       .sort((x, y) => x - y);
-    const share = v => { const t = this.validAt(v); return t.reduce((n, a) => n + a.match, 0) / t.length; };
+    const share = v => this.shareAt(v);
     for (let i = 0; i + 1 < lv.length; i++) {
       const L = lv[i], H = lv[i + 1];
       if (Math.abs(H - L - this.step) > 1e-6) continue;

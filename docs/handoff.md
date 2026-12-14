@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Analyse wagon wheel test run" (branch web-app, mirrored to main)
-Versions: app 0.1.14
+Versions: app 0.1.15
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -29,10 +29,17 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    to 1e-5; profile penalized-likelihood CI 233.9-245.8 (computed in container, not in app). CI width = level step.
    -> Barna said yes to both: done in 0.1.14 (D22). Next: Barna runs 0.1.14 on the S22 and uploads the CSV.
    Check: level_phase column, refine levels in the right bracket, total wheels (expected about 80 for him).
+   S22 run 05-26 (still 0.1.13): 75/77 valid, 4/5 at 46.7, 3/5 at 206.7 -> extension stopped (any non-match),
+   v50 unbracketed (fit 389 rpm, CI -54..831, meaningless) -> D23.
+   Reproducibility (Barna asked), 120 Hz runs: 0.1.10 49/50 unbracketed; 0.1.13 #1 240 (234-246); #2 unbracketed.
+   Only one bracketed 120 Hz run -> reproducibility not assessable yet; need >= 3 bracketed runs on 0.1.15.
+   Runs at 0.1.6 (120 Hz calib, heavy stalls, 3-4 valid) unusable; 60 Hz: one full run, 106.5 rpm (99-113).
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions
+- D23 2026-12-14 (0.1.15, Claude; card to Barna): adaptive max continues while match share at top >= 0.5 (was: stop at
+  first non-match); adaptive min while share at bottom < 0.5. Guarantees a crossing pair for the refinement.
 - D22 2026-12-14 (Barna "yes, both", 0.1.14): start range 80-200 rpm (480-1200 deg/s, 10 levels, step 13.3 rpm).
   Adaptive minimum mirrors the maximum (add slower level if no valid match at the bottom, > 0). Once the queue is
   empty and no range extension applies, ONE refinement: lowest neighbouring tested pair L<H (one step apart) with

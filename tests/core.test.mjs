@@ -162,6 +162,21 @@ test('0.1.14 defaults: 80-200 rpm start, adaptive minimum, fine levels near the 
   assert.equal(s0.attempts.length, 70);
 });
 
+test('0.1.15: adaptive maximum continues while the top level is mostly matched (S22 run 05-26: 3/5 at 206.7 rpm)', () => {
+  const c = { ...DEFAULTS, min: 120, max: 840, refineLevels: 2 };
+  const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
+  const ok = { frameOk: true, rtMs: 500, frames: {} };
+  let k = 0;
+  // matches below 1300 deg/s except every second trial at 1240 (3/5 or 2/5 there), reverses from 1300 on
+  while (!s.done) {
+    const t = s.next(); const m = t.speed < 1300 && !(t.speed === 1240 && (k++ % 2 === 1));
+    s.record({ ...ok, response: m === (t.dir === 1) ? 'cw' : 'ccw' });
+  }
+  const top = Math.max(...s.attempts.map(a => a.speed));
+  assert.ok(s.shareAt(top) < 0.5, 'stops only once the top level is mostly non-match');
+  assert.ok(s.refineBracket, 'v50 bracketed, fine levels added');
+});
+
 test('Firth fit in rpm = fit in deg/s rescaled (b1 x 6, v50 / 6)', async () => {
   const { firthLogit } = await import('../js/firth.js');
   const x = [120, 120, 280, 280, 440, 440, 600, 600, 760, 760, 840, 840], y = [1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0];
