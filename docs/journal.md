@@ -23,3 +23,4 @@ Reversal vs guessing analysis (Barna's question): S22 runs show perceived revers
 0.1.18: 6 high wheels (v50+1 to <15 deg/frame) after dense B, out of the v50 fit, CSV high_n/high_match_share (Barna chose on a card). Thread handed off at gauge red.
 Thread "Start validation study question journal": docs/study_questions.md started (groups A-H, development observations O1-O6, checked references).
 Same thread: Barna answered D1 (grading severity of neural effects of heart disease, no reference standard) and H3 (research first, MDR later possible); D revised (D5 dropped, D7 convergent/discriminant, D8 responsiveness, D9 clinical value), H5 MDR preparation added.
+Same thread: B7 added (dark display: bright dots on black vs standard, Barna).

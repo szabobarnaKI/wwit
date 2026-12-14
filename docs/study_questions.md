@@ -89,6 +89,16 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
   (interval_ms) with the measured screen updates.
 - Analysis: share of frames shown late or twice that the log missed; per-model pass/fail rule.
 
+### B7. Does a dark display (bright dots on black) give the same v50 as the standard dark dots on white? (open; added 2026-12-14)
+- Motivated by: Barna's request; many phones run dark mode, and patients may find a dark screen more comfortable. The
+  polarity changes mean luminance and contrast polarity, and on OLED panels black pixels are switched off, so pixel
+  response and smear for moving bright dots can differ from dark dots on white (relevant to B2, B5).
+- Design: within-subject, same phone and brightness, standard (black dots on white) vs inverted (white dots on black,
+  same geometry), randomised order, 2 runs each; repeat on one OLED and one LCD phone. Measure screen luminance of both
+  versions with a photometer if available; check with B6's high-speed camera that bright dots do not leave trails.
+- Analysis: mixed model v50 ~ polarity (+ panel type) + (1|subject); equivalence test (TOST) with margin = SDC from
+  A1. If not equivalent, fix one polarity for all studies and record it in the CSV protocol field.
+
 ## C. Learning, fatigue and order effects
 
 ### C1. Does v50 change with practice across sessions? (open)
