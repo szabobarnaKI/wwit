@@ -88,10 +88,11 @@
     <div id="res-main"></div>
     <button id="btn-upload" class="primary" hidden>Upload to GitHub</button>
     <p id="up-status" class="small" hidden></p>
-    <div class="row">
+    <!-- 0.1.24 (Barna): manual fallback, hidden from testers; long-press the result (1 s) or open with ?admin=1 -->
+    <div id="fallback" class="row" hidden>
       <button id="btn-csv" class="secondary">Trials CSV</button>
       <button id="btn-frames" class="secondary">Frame log</button>
-      <button id="btn-share" class="secondary" hidden>Share</button>
+      <button id="btn-share" class="secondary icon" hidden aria-label="Share files" title="Share files"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="#111" stroke-width="2" fill="none"/></svg></button>
     </div>
     <button id="btn-new" class="secondary">Back to start</button>
   </div>

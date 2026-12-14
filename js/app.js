@@ -345,9 +345,24 @@ function renderResult(meta, attempts, fit) {
   const canShare = navigator.canShare?.({ files: [new File(['x'], 'x.csv', { type: 'text/csv' })] });
   $('btn-share').hidden = !canShare;
   $('btn-share').onclick = async () => {
-    try { await navigator.share({ files: [new File([trialsCsv()], `${base}_trials.csv`, { type: 'text/csv' })], title: base }); }
+    try { await navigator.share({ files: [new File([trialsCsv()], `${base}_trials.csv`, { type: 'text/csv' }),
+      new File([toCsv(FRAME_COLS, frameRows(meta, attempts))], `${base}_frames.csv`, { type: 'text/csv' })], title: base }); }
     catch { /* cancelled */ }
   };
+}
+
+// 0.1.24 (Barna): download / share buttons are a manual fallback, hidden from testers. Shown with ?admin=1, or by
+// pressing the result text for 1 s (press again for 1 s to hide). Without an upload URL they are always shown.
+const ADMIN = new URLSearchParams(location.search).has('admin');
+$('fallback').hidden = !(ADMIN || !UPLOAD.url);
+{
+  let t = null;
+  const start = () => { clearTimeout(t); t = setTimeout(() => { $('fallback').hidden = !$('fallback').hidden; navigator.vibrate?.(30); }, 1000); };
+  const stop = () => clearTimeout(t);
+  const el = $('res-main');
+  el.addEventListener('pointerdown', start);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 function plot(valid, fit, meta) {

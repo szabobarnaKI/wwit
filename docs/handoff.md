@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
-Versions: app 0.1.23 (0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Versions: app 0.1.24 (0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
 Tests: `npm test` 40/40 (0.1.23, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
@@ -28,6 +28,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D32 2026-12-14 (Barna: yes to hiding the download buttons behind a long-press/admin setting; "hide the Share button
+  as well, or change to a not so dominant share-icon"; 0.1.24): row #fallback (Trials CSV, Frame log, small share
+  icon that shares both files) hidden; 1 s press on #res-main toggles it, ?admin=1 shows it; always shown if
+  UPLOAD.url is ''.
 - D31 2026-12-14 (Barna: users type any name, so IDs may repeat across phones but not on one phone; each person may
   run and upload many times; 0.1.21): random 8-char PHONE ID per phone (localStorage 'wwit.deviceId', alphabet
   without I O 0 1), shown on the start screen. CSV column device_id (trials + frames). File names

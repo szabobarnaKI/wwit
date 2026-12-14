@@ -59,3 +59,6 @@ button.arrow.chosen svg path { fill: #0057d9; }
 #pid-known[hidden], #pid-entry[hidden] { display: none; }
 .known-id { font-size: 1.6rem; font-weight: 700; padding: 6px 10px; border: 2px solid #1b4f9c; border-radius: 8px;
   background: #f2f6fc; overflow-wrap: anywhere; }
+#fallback[hidden] { display: none; }
+.row > button.icon { flex: 0 0 auto; padding: 8px 12px; display: flex; align-items: center; justify-content: center; }
+button.icon svg circle { fill: #111; }
