@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Build wagon wheel web app" (branch web-app)
-Versions: app 0.1.5
+Versions: app 0.1.6
 Tests: `npm test` 23/23 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
 
 ## Goal of this phase
@@ -53,6 +53,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - D11 2026-12-14 (Barna: robust for elderly patients): solid black thick arcs hugging the wheel, big heads; tap
   target = whole left/right half of the screen except the wheel disc; first tap per trial only, then both arrows
   grey until the next wheel (double taps cannot answer the next trial); chosen arrow turns blue + 40 ms vibration.
+- D13 2026-12-14 (Barna): speed range 120-720 deg/s (10 levels, step 66.7). Earlier S22 runs used 60-720.
 - D12 2026-12-14 (Barna): every screen fits landscape without scrolling (two-column grid); result screen shows only
   plot + v50 + 95% CI (+ export buttons); b0/b1/SEs/warnings only in the CSV. Wheel canvas re-sizes its backing
   store every frame if its on-screen size changed (fixed oval check image after rotation).
