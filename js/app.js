@@ -151,28 +151,37 @@ $('btn-go').onclick = () => {
 
 let wheel = null, respond = null, running = false, layoutChanged = false;
 
-// Bent-arrow button shape (SVG): a thick 230 deg arc with an arrow head, drawn clockwise; mirrored for
-// counter-clockwise. Arc over the top from lower left to lower right = clockwise on screen.
-function bentArrowSvg(cw) {
-  const cx = 50, cy = 56, R = 30, w = 15, rad = a => a * Math.PI / 180;
+// Bent-arrow buttons: each arrow is an arc of a circle centred on the wheel centre (radius = its distance
+// from the centre), drawn in the strip beside the wheel. Left = clockwise (arc on the left side moving up),
+// right = counter-clockwise (arc on the right side moving up). Redrawn on every resize.
+function arcArrowPath(cx, cy, R, w, a0, a1, head) {
+  const rad = a => a * Math.PI / 180, cwTravel = a1 < a0;
   const pt = (a, r) => [cx + r * Math.cos(rad(a)), cy - r * Math.sin(rad(a))];
-  const a0 = 215, a1 = -15;                    // math angles (y up); clockwise from a0 down to a1
-  const [o0x, o0y] = pt(a0, R + w / 2), [o1x, o1y] = pt(a1, R + w / 2);
-  const [i1x, i1y] = pt(a1, R - w / 2), [i0x, i0y] = pt(a0, R - w / 2);
-  const [ex, ey] = pt(a1, R);
-  const dir = [Math.sin(rad(a1)), Math.cos(rad(a1))];      // clockwise tangent at the end
-  const nrm = [Math.cos(rad(a1)), -Math.sin(rad(a1))];     // outward normal at the end
-  const tip = [ex + 22 * dir[0], ey + 22 * dir[1]];
-  const h1 = [ex + 19 * nrm[0], ey + 19 * nrm[1]], h2 = [ex - 19 * nrm[0], ey - 19 * nrm[1]];
-  const f = v => v.toFixed(2);
-  const d = `M${f(o0x)},${f(o0y)} A${R + w / 2},${R + w / 2} 0 1 1 ${f(o1x)},${f(o1y)} `
-    + `L${f(h1[0])},${f(h1[1])} L${f(tip[0])},${f(tip[1])} L${f(h2[0])},${f(h2[1])} L${f(i1x)},${f(i1y)} `
-    + `A${R - w / 2},${R - w / 2} 0 1 0 ${f(i0x)},${f(i0y)} Z`;
-  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`
-    + `<path d="${d}"${cw ? '' : ' transform="translate(100,0) scale(-1,1)"'}/></svg>`;
+  const dir = cwTravel ? [Math.sin(rad(a1)), Math.cos(rad(a1))] : [-Math.sin(rad(a1)), -Math.cos(rad(a1))];
+  const nrm = [Math.cos(rad(a1)), -Math.sin(rad(a1))];
+  const [ex, ey] = pt(a1, R), Ro = R + w / 2, Ri = R - w / 2;
+  const o0 = pt(a0, Ro), o1 = pt(a1, Ro), i1 = pt(a1, Ri), i0 = pt(a0, Ri);
+  const hw = w * 1.25;
+  const tip = [ex + head * dir[0], ey + head * dir[1]];
+  const h1 = [ex + hw * nrm[0], ey + hw * nrm[1]], h2 = [ex - hw * nrm[0], ey - hw * nrm[1]];
+  const f = v => v.toFixed(1), sw = cwTravel ? 1 : 0;
+  return `M${f(o0[0])},${f(o0[1])} A${f(Ro)},${f(Ro)} 0 0 ${sw} ${f(o1[0])},${f(o1[1])} `
+    + `L${f(h1[0])},${f(h1[1])} L${f(tip[0])},${f(tip[1])} L${f(h2[0])},${f(h2[1])} L${f(i1[0])},${f(i1[1])} `
+    + `A${f(Ri)},${f(Ri)} 0 0 ${1 - sw} ${f(i0[0])},${f(i0[1])} Z`;
 }
-$('btn-cw').innerHTML = bentArrowSvg(true);
-$('btn-ccw').innerHTML = bentArrowSvg(false);
+function drawArrows() {
+  const W = window.innerWidth, H = window.innerHeight, cx = W / 2, cy = H / 2;
+  const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
+  const strip = Math.max(40, W / 2 - wheelR);              // room between wheel edge and screen edge
+  const w = Math.min(44, strip * 0.32), head = w * 1.6;
+  const R = wheelR + strip * 0.5;                           // arc runs through the middle of the strip
+  const half = Math.min(55, Math.asin(Math.min(1, (H / 2 - head - 10) / R)) * 180 / Math.PI);
+  for (const [id, a0, a1] of [['btn-cw', 180 + half, 180 - half], ['btn-ccw', -half, half]]) {
+    const b = $(id), r = b.getBoundingClientRect();
+    b.innerHTML = `<svg width="${r.width}" height="${r.height}" aria-hidden="true">`
+      + `<path d="${arcArrowPath(cx - r.left, cy - r.top, R, w, a0, a1, head)}"/></svg>`;
+  }
+}
 
 const isPortrait = () => window.innerHeight > window.innerWidth;
 async function waitLandscape() {
@@ -181,6 +190,7 @@ async function waitLandscape() {
   while (isPortrait() && !state.aborted) await raf();
   $('rotate-msg').hidden = true;
   await wait(300);
+  drawArrows();
 }
 function setButtons(on) {
   $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on;
@@ -190,7 +200,7 @@ for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (respond) respond(resp, e.timeStamp); });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) state.aborted = true; });
-window.addEventListener('resize', () => { wheel?.resize(); layoutChanged = true; });
+window.addEventListener('resize', () => { wheel?.resize(); layoutChanged = true; if (!$('scr-test').hidden) drawArrows(); });
 
 async function wait(ms) { const t0 = await raf(); for (;;) { const t = await raf(); if (t - t0 >= ms) return; } }
 
@@ -231,6 +241,7 @@ async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
   wheel = new Wheel($('stim'), {}); wheel.setScale(state.pxPerMm);
+  drawArrows();
   const s = state.session, total = cfg.levels * cfg.reps;
   while (!s.done) {
     const t = s.next();

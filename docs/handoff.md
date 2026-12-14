@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Build wagon wheel web app" (branch web-app)
-Versions: app 0.1.2
+Versions: app 0.1.3
 Tests: `npm test` 23/23 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
 
 ## Goal of this phase
@@ -35,10 +35,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - D7 2026-12-14 (Barna): at 60 Hz the per-frame step must be < half the dot spacing (15 deg for 12 dots),
   i.e. max speed < 900 deg/s; enforced in js/config.js. Default 60-720 deg/s (12 deg/frame) complies.
 - D8 2026-12-14: Galaxy S22 (SM-S901*) in ANDROID_PPI: 425 ppi, 1080 px short side (GSMArena spec).
-- D6 2026-12-14: response mapping left button = counter-clockwise, right = clockwise.
+- D6 (superseded by D10) left = counter-clockwise.
 - D9 2026-12-14 (Barna): landscape only during trials, big bent-arrow buttons filling the strips beside the wheel
   (SVG in js/app.js bentArrowSvg). Portrait shows "turn the phone sideways" before the next trial; Android also
   locks landscape in fullscreen. Rotation/resize mid-trial -> response "interrupted", trial re-queued.
+- D10 2026-12-14 (Barna: "swap the direction arrows; radius = distance from image centre"): LEFT button = CLOCKWISE,
+  RIGHT = COUNTER-CLOCKWISE. Each arrow is an arc concentric with the wheel, through the middle of its side strip,
+  both pointing up (the way that side of the wheel moves). js/app.js drawArrows/arcArrowPath.
 
 ## Definitions
 - match: response direction equals physical direction (1/0). v50: speed where P(match)=0.5.
