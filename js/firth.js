@@ -101,9 +101,10 @@ export function firthLogit(x, y, opt = {}) {
   // Profile penalized-likelihood CI for v50 (Heinze & Schemper 2002; Barna 2026-12-14, 0.1.16). The Wald CI above
   // is too narrow when the data are (nearly) separated; it is kept as v50loWald/v50hiWald.
   const v50loWald = v50lo, v50hiWald = v50hi;
+  let lrAt = NaN;
   if (validCurve && Number.isFinite(v50) && opt.ci !== false) {
     const w50 = (v50 - mx) / sx;
-    const crit = 3.841458820694124;                       // chi2(1) 0.95
+    const crit = opt.crit ?? 3.841458820694124;           // chi2(1) 0.95 unless calibrated (opt.crit)
     const top = cur.pll;
     const prof = w => {                                    // max over slope s>0 of pll(b0 = s*w, b1 = -s)
       const f = ls => { const t = Math.exp(ls); return evaluate(t * w, -t, z, yy).pll; };
@@ -131,15 +132,17 @@ export function firthLogit(x, y, opt = {}) {
       for (let k = 0; k < 60; k++) { const m = (inner + outer) / 2; if (dev(m) > 0) outer = m; else inner = m; }
       return mx + sx * (inner + outer) / 2;
     };
-    v50lo = bound(-1); v50hi = bound(1);
-    if (!Number.isFinite(v50lo) || !Number.isFinite(v50hi)) warnings.push('95% CI is open on one side (profile likelihood)');
+    if (Number.isFinite(opt.lrAt)) lrAt = 2 * (top - prof((opt.lrAt - mx) / sx));   // LR statistic at a given v50
+    if (opt.bounds === false) { v50lo = NaN; v50hi = NaN; }
+    else { v50lo = bound(-1); v50hi = bound(1); }
+    if (opt.bounds !== false && !Number.isFinite(v50lo) || !Number.isFinite(v50hi)) warnings.push('95% CI is open on one side (profile likelihood)');
   } else { v50lo = NaN; v50hi = NaN; }
   const xmin = Math.min(...x), xmax = Math.max(...x);
   if (validCurve && (v50 < xmin || v50 > xmax)) warnings.push('50% point lies outside the tested speed range (extrapolated)');
 
   return {
     b0: B0, b1: B1, se0: Math.sqrt(v00), se1: Math.sqrt(v11), cov01: v01,
-    v50, v50se, v50lo, v50hi, v50loWald, v50hiWald, converged, iterations: it,
+    v50, v50se, v50lo, v50hi, v50loWald, v50hiWald, lrAt, converged, iterations: it,
     logLik: cur.ll, penLogLik: cur.pll + Math.log(sx), n, validCurve, warnings,
   };
 }

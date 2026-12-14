@@ -44,3 +44,13 @@ test('input errors', () => {
   assert.throws(() => firthLogit([1, 1, 1], [0, 1, 0]));
   assert.throws(() => firthLogit([1, 2], [0, 1]));
 });
+
+test('profile CI: opt.crit widens the CI; lrAt equals the cut-off at each bound (0.1.28)', async () => {
+  const { firthLogit } = await import('../js/firth.js');
+  const x = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14], y = [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+  const a = firthLogit(x, y), b = firthLogit(x, y, { crit: 4.5 });
+  assert.ok(b.v50lo < a.v50lo && b.v50hi > a.v50hi);
+  assert.ok(Math.abs(b.v50 - a.v50) < 1e-12);
+  for (const v of [b.v50lo, b.v50hi]) assert.ok(Math.abs(firthLogit(x, y, { lrAt: v, bounds: false }).lrAt - 4.5) < 1e-6);
+  assert.ok(Math.abs(firthLogit(x, y, { lrAt: a.v50, bounds: false }).lrAt) < 1e-9);
+});

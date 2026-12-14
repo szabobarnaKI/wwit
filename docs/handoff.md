@@ -1,7 +1,7 @@
 # wwit web app handoff
-Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
-Versions: app 0.1.27 (Bayesian placement, D35; on web-app = main); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
-Tests: `npm test` 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
+Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (branch ci-calibration = 0.1.28; web-app = main = 0.1.27)
+Versions: app 0.1.28 on branch ci-calibration (calibrated CI cut-off 4.5, D36; web-app = main = 0.1.27); 0.1.27 (Bayesian placement, D35); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Tests: `npm test` 46/46 (0.1.28); 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -19,8 +19,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 00. DONE: 0.1.27 Bayesian placement (D35) deployed to web-app + main 2026-12-14 16:01 UTC (Barna chose on a card
    "Deploy 0.1.27 now"). Next: Barna runs 0.1.27 on the S22 (60 Hz); check: CSV level_phase ramp/psi/high,
    psi wheels cluster near v50, psi_v50_mean_dpf converges to v50_dpf, CI width vs 0.1.26 runs.
-   Open: CI coverage 90-94% in some sim cells (docs/sim_0.1.27.md); if Barna cares, options: bootstrap/calibrated CI,
-   or a few wheels spread (e.g. every 5th Psi wheel at v50 +- 2 SD).
+   Coverage fixed in 0.1.28 (D36, branch ci-calibration until Barna approves deploying it). Remaining: steep observer
+   + v50 near the ceiling + many lapses gives wide/open CIs (docs/sim_0.1.28.md section 3). Further narrowing would
+   need more wheels or a fixed slope (Barna's other options).
 0. Barna runs 0.1.18 on the S22 (start screen must show 0.1.18) and uploads the CSV; check: ramp intervals, tip,
    dense windows, v50_dpf vs earlier runs (~11.2-12.0 deg/frame = 224-240 rpm at 120 Hz), wheel count (sim: ~53 + 6 high),
    high_match_share (expected ~0 for Barna = reversal).
@@ -33,6 +34,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D36 2026-12-14 (Barna: "fix coverage if incorrect"; 0.1.28): with Bayesian placement the profile CI (cut-off 3.84)
+  covered ~93.5% without lapses (14,400 simulated runs, tools/sim_lr.mjs). Cut-off calibrated by simulation: cfg.ciCrit
+  4.5 when bayes = 1 (pooled 95.7-97.2%); CSV column ci_crit. Wald and posterior intervals were worse. At valid 95% the
+  CI is about as wide as 0.1.26 for typical observers, ~25-30% narrower for steep ones (docs/sim_0.1.28.md).
 - D35 2026-12-14 (Barna: "Do the bayesian placement"; 0.1.27, deployed after Barna's card choice "Deploy 0.1.27 now"): after the ramp's tipping interval,
   psiWheels 30 wheels (= dense A + B) each at the step with the smallest expected entropy of the v50 posterior
   (Psi-marginal, Prins 2013; psiTarget 1; joint Psi = 0) on a grid (v50 0.5-16 step 0.1, slope 0.3-30 log x16, lapse

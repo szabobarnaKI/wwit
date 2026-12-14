@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.27';
+export const APP_VERSION = '0.1.28';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -35,6 +35,10 @@ export const DEFAULTS = Object.freeze({
   psiBetaMin: 0.3,  // slope grid (per deg/frame), log-spaced; prior log-uniform
   psiBetaMax: 30,
   psiBetaN: 16,
+  // 0.1.28 (Barna 2026-12-14: "fix coverage if incorrect"): with adaptive placement the chi2(1) cut-off 3.84 covered
+  // only ~93.5% (no lapses); the cut-off that gives 95% was found by simulation (tools/sim_lr.mjs, docs/sim_0.1.28.md).
+  // Used for the profile CI when bayes = 1; bayes = 0 keeps 3.84.
+  ciCrit: 4.5,
   high: 6,          // Barna 2026-12-14 (0.1.18): wheels uniform in [v50 + highAbove, ceiling) after dense B, to tell
   highAbove: 1,     // reversal (match -> 0) from guessing (-> 0.5); not in the v50 fit; 0 = off
   highMinWidth: 1,  // the high window is at least this wide (deg/frame) below the ceiling
@@ -78,7 +82,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
   }
   if (cfg.bayes && (!(cfg.psiWheels >= 1 && cfg.psiStep > 0 && cfg.psiAlphaStep > 0 && cfg.psiBetaMin > 0
     && cfg.psiBetaMax > cfg.psiBetaMin && cfg.psiBetaN >= 2 && cfg.psiLapse >= 0 && cfg.psiLapse < 1
-    && cfg.psiAlphaMax > cfg.psiAlphaMin && cfg.psiMinX > 0 && cfg.psiMinX < halfSpacingDeg(cfg.dots)))) {
+    && cfg.psiAlphaMax > cfg.psiAlphaMin && cfg.ciCrit > 0 && cfg.psiMinX > 0 && cfg.psiMinX < halfSpacingDeg(cfg.dots)))) {
     throw new Error('invalid Bayesian placement parameters in URL');
   }
   if (!(cfg.rampStart < halfSpacingDeg(cfg.dots))) {

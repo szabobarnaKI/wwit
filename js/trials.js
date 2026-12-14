@@ -227,6 +227,8 @@ export class BayesSession extends IntervalSession {
   }
   addPsiWheel() {
     this.syncPsi();
+    // psiTarget 2: alternate the entropy target, (v50, slope) jointly on even wheels, v50 alone on odd ones
+    if (this.cfg.psiTarget === 2) this.psi.target = this.psiAdded % 2 ? 'alpha' : 'joint';
     const { x } = this.psi.next();
     const dpf = Math.min(x, this.ceilingSpeed);
     const { alphaMean, alphaSd } = this.psi.summary();    // posterior of v50 when this wheel was placed (CSV)

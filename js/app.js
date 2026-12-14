@@ -324,7 +324,9 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 function finish() {
   const { x, y } = state.session.fitData();
   // fitted in deg/frame (Barna 0.1.17: primary measure); rpm values in the CSV are converted with the run's Hz
-  try { state.fit = { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
+  // 0.1.28: with Bayesian placement the profile CI uses the simulation-calibrated cut-off cfg.ciCrit (docs/sim_0.1.28.md)
+  const ciCrit = cfg.bayes ? cfg.ciCrit : 3.841458820694124;
+  try { state.fit = { ...firthLogit(x, y, { crit: ciCrit }), ciCrit, units: 'dpf', hz: state.calib.hz }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }

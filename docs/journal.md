@@ -39,3 +39,9 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   evidence yet that deg/frame differs between 60 and 120 Hz. The 0.1.4 60 Hz run (10.7, CI 10.0-11.3) used an old protocol.
 - Placement: the ramp matched up to 13.3, tip interval 13-14, so dense A (12-15) and dense B (12.3-13.5) put 30 wheels
   where 27 were non-match; below v50 only ramp wheels -> lopsided CI (-0.96 / +0.46). This is what 0.1.27 Psi addresses.
+
+## 2026-12-14 CI coverage fix (0.1.28, thread "Add Bayesian wheel placement")
+- 0.1.27 coverage confirmed low without lapses (93.3% pooled, 2400 runs); spreading wheels did not fix it.
+- tools/sim_lr.mjs: LR at the true v50, 14,400 runs per protocol -> cut-off 4.5 (cfg.ciCrit). firth.js opt.crit/lrAt/bounds.
+- Python firth_ref profile_ci(level_chi2=4.5) on the S22 15:43 run = js (11.158-12.723). npm test 46/46.
+- Honest net effect at valid 95%: typical observers ~same CI width as 0.1.26, steep -25-30%; RMSE of v50 15-20% lower.

@@ -18,6 +18,7 @@ const all = {
   interval: rng => new IntervalSession(BASE, rng, interim, HZ),
   psi: rng => new BayesSession({ ...BASE, psiTarget: 0 }, rng, interim, HZ),
   'psi-marg': rng => new BayesSession({ ...BASE, psiTarget: 1 }, rng, interim, HZ),
+  'psi-alt': rng => new BayesSession({ ...BASE, psiTarget: 2 }, rng, interim, HZ),
 };
 const names = (process.env.SIM_PROT || 'interval,psi,psi-marg').split(',');
 
@@ -30,17 +31,18 @@ function run(make, v50, slope, lapse, rng) {
     s.record({ response: match === (t.dir === 1) ? 'cw' : 'ccw', frameOk: true, rtMs: 500, frames: {} });
   }
   const { x, y } = s.fitData();
-  const f = firthLogit(x, y);
-  return { n: s.attempts.length, v50: f.v50, lo: f.v50lo, hi: f.v50hi };
+  const f = firthLogit(x, y, { crit: s instanceof BayesSession ? BASE.ciCrit : 3.841458820694124 });   // as js/app.js
+  return { n: s.attempts.length, v50: f.v50, lo: f.v50lo, hi: f.v50hi, ps: s.psiSummary };
 }
 
 const lapse = Number(process.env.SIM_LAPSE || 0.04);
 const conds = [];
 for (const v50 of [4, 7, 10.7, 13.5]) for (const slope of [1, 3, 8]) conds.push({ v50, slope, lapse });
+if (process.env.SIM_CONDS) conds.splice(0, conds.length, ...JSON.parse(process.env.SIM_CONDS).map(([v50, slope]) => ({ v50, slope, lapse })));
 if (process.env.SIM_ONLY) { const [v, sl] = process.env.SIM_ONLY.split(',').map(Number);
   conds.splice(0, conds.length, ...conds.filter(c => c.v50 === v && c.slope === sl)); }
 const med = a => { const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };
-console.log('protocol v50 slope lapse | wheels | bias(mean) bias(median) | SD | RMSE | CI coverage | open CI | median CI width');
+console.log('protocol v50 slope lapse | wheels | bias(mean) bias(median) | SD | RMSE | CI coverage | open CI | median CI width | miss low/high');
 for (const name of names) {
   for (const c of conds) {
     const rng = mulberry32(1234 + Math.round(c.v50 * 70) + Math.round(c.slope * 1000));
@@ -55,6 +57,6 @@ for (const name of names) {
     const w = med(R.filter(r => Number.isFinite(r.lo) && Number.isFinite(r.hi)).map(r => r.hi - r.lo));
     console.log(`${name} ${c.v50} ${c.slope} ${c.lapse} | ${(R.reduce((a, r) => a + r.n, 0) / R.length).toFixed(1)} | `
       + `${mean.toFixed(3)} ${med(e).toFixed(3)} | ${sd.toFixed(3)} | ${rmse.toFixed(3)} | ${(100 * cov).toFixed(1)}% | `
-      + `${(100 * open).toFixed(1)}% | ${w?.toFixed(3)}`);
+      + `${(100 * open).toFixed(1)}% | ${w?.toFixed(3)} | ${R.filter(r => r.hi < c.v50).length}/${R.filter(r => r.lo > c.v50).length}`);
   }
 }
