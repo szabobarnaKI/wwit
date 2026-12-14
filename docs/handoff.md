@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Fix dropped frames in wagon wheel test" (branch web-app, mirrored to main)
-Versions: app 0.1.10
+Versions: app 0.1.11 (main); branch fixed-60hz = 0.1.12 candidate (60 Hz updates, awaiting Barna)
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -55,6 +55,8 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - D13 2026-12-14 (Barna): speed range 120-720 deg/s (10 levels, step 66.7). Earlier S22 runs used 60-720.
 - D14 2026-12-14: 0.1.7 wrongly set 240-720 (Barna's "twice as high minimum" had already been applied in 0.1.6:
   60 -> 120). 0.1.8 restores 120-720; D13 stands.
+- D18 2026-12-14 (Barna): speeds SHOWN in rpm (result, plot axis, history; 1 rpm = 6 deg/s). Internals and CSV
+  stay deg/s (speed_dps, v50) unless Barna asks otherwise.
 - D17 2026-12-14 (Barna: "upper limit somewhat higher"): speed range 120-840 deg/s (10 levels, step 80;
   max = 14 deg per 60 Hz frame, rule < 15). Supersedes D13/D14.
 - D16 2026-12-14 (Barna: counter stood still for 6+ trials): counter = wheels shown so far + 1 / (wheels shown +

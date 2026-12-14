@@ -298,11 +298,13 @@ function finish() {
 }
 
 const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+// speeds are shown in rpm (Barna); internally and in the CSV they stay in deg/s. 1 rpm = 6 deg/s
+const rpm = dps => dps / 6;
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
   $('res-main').innerHTML = fit.validCurve
-    ? `<div class="small">50% reversal speed</div><div class="est">${f2(fit.v50)} °/s</div>`
-      + `<div class="ci">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} °/s</div>`
+    ? `<div class="small">50% reversal speed</div><div class="est">${f2(rpm(fit.v50))} rpm</div>`
+      + `<div class="ci">95% CI ${f2(rpm(fit.v50lo))} to ${f2(rpm(fit.v50hi))} rpm</div>`
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit);
@@ -328,7 +330,7 @@ function plot(valid, fit) {
   const X = v => L + (v - lo) / (hi - lo) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
   g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
   for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(String(p), 8, Y(p) + 4); }
-  g.fillText(`${lo}`, L - 4, H - 8); g.fillText(`${hi} °/s`, W - Rm - 44, H - 8);
+  g.fillText(`${f2(rpm(lo), 0)}`, L - 4, H - 8); g.fillText(`${f2(rpm(hi), 0)} rpm`, W - Rm - 44, H - 8);
   g.fillText('P(match)', L + 4, T + 12);
   if (fit.b1 !== undefined && Number.isFinite(fit.b1)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
@@ -367,7 +369,7 @@ $('btn-history').onclick = () => {
   if (!h.length) ul.innerHTML = '<li>No sessions stored.</li>';
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(s.fit?.v50)} °/s`;
+    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(rpm(s.fit?.v50))} rpm`;
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);

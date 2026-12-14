@@ -11,3 +11,4 @@ max_gap_frame column; awaiting Barna's S22 run with frame log to confirm.
 0.1.9: Barna's two S22 CSVs were 0.1.6 at 120 Hz, one 75-85 ms stall per trial; blank also redrawn per frame; counter counts every wheel.
 0.1.10: speed range 120-840 (Barna).
 S22 0.1.10 run: 120 Hz, no stalls, 50/50 valid; v50 1121 vs 639 at 60 Hz -> refresh-rate dependence raised with Barna.
+0.1.11: speeds shown in rpm (CSV unchanged). Branch fixed-60hz holds the 60 Hz update option.
