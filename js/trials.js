@@ -65,9 +65,10 @@ export class Session {
     if (!responded) reason = outcome.response;              // timeout | aborted | interrupted | refresh_drop
     else if (!outcome.frameOk) reason = 'dropped_frames';
     const valid = reason === '';
-    const match = responded ? ((outcome.response === 'cw') === (t.dir === 1) ? 1 : 0) : null;
+    // this.flipped (0.1.29): the person uses the arrows the opposite way round, so every answer is read reversed
+    const match = responded ? (((outcome.response === 'cw') === (t.dir === 1)) !== !!this.flipped ? 1 : 0) : null;
     const canRepeat = !valid && t.attempt <= this.cfg.maxRepeats && this.extraUsed < this.cfg.maxExtra;
-    const rec = { ...t, ...outcome, match, valid, reason, order: this.attempts.length + 1,
+    const rec = { ...t, ...outcome, match, flipped: !!this.flipped, valid, reason, order: this.attempts.length + 1,
       requeued: canRepeat, final: !canRepeat };
     this.attempts.push(rec);
     if (canRepeat) { this.extraUsed++; this.queue.push({ ...t, attempt: t.attempt + 1 }); }
@@ -164,7 +165,32 @@ export class IntervalSession extends Session {
         this.addInterval(this.lo, this.hi, c.rampWheels, 'ramp');
         return true;
       }
+      // 0.1.29 (Barna 2026-12-14: "Identify when arrows are used in the opposite way and correct for it
+      // automatically"): a tip in the very first interval with <= flipTrigger matched is checked at very slow steps,
+      // where nobody sees a reversal; mostly non-match there too -> the arrows are swapped: re-read every answer and
+      // restart the ramp.
+      if (c.flipCheck > 0 && !this.flipChecked && this.lo === c.rampStart && v.length && m / v.length <= c.flipTrigger) {
+        this.flipChecked = true;
+        this.stage = 'flipcheck';
+        this.addInterval(c.flipLo, c.flipHi, c.flipCheck, 'flipcheck');
+        return true;
+      }
       this.tip = [this.lo, this.hi];
+      return this.afterRamp();
+    }
+    if (this.stage === 'flipcheck') {
+      const v = this.attempts.filter(t => t.valid && t.phase === 'flipcheck');
+      if (!v.length && this.attempts.length < 400) { this.addInterval(c.flipLo, c.flipHi, c.flipCheck, 'flipcheck'); return true; }
+      const m = v.reduce((s, t) => s + t.match, 0);
+      this.stage = 'ramp';
+      if (v.length && m / v.length <= c.flipShare) {           // swapped: re-read all answers, start the ramp again
+        this.flipped = true;
+        for (const a of this.attempts) if (a.match !== null) { a.match = 1 - a.match; a.flipped = true; }
+        this.confirming = false; this.lo = c.rampStart;
+        this.addInterval(this.lo, this.hi, c.rampWheels, 'ramp');
+        return true;
+      }
+      this.tip = [this.lo, this.hi];                          // genuine: the first interval is the tipping interval
       return this.afterRamp();
     }
     if (this.stage === 'denseA') {

@@ -39,3 +39,8 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   evidence yet that deg/frame differs between 60 and 120 Hz. The 0.1.4 60 Hz run (10.7, CI 10.0-11.3) used an old protocol.
 - Placement: the ramp matched up to 13.3, tip interval 13-14, so dense A (12-15) and dense B (12.3-13.5) put 30 wheels
   where 27 were non-match; below v50 only ramp wheels -> lopsided CI (-0.96 / +0.46). This is what 0.1.27 Psi addresses.
+
+## 2026-12-14 Second tester SZABO (iPhone 375x667, 0.1.27) and swapped-arrow detection (0.1.29)
+- Runs 18:56 / 19:39: v50 11.93 [11.87, 11.97] / 11.97 [11.91, 12.05] deg/frame, slope -24 / -16, 0/6 high matched.
+- Run 18:52: every answer non-match (0.6-2.6 deg/frame): arrows swapped; Psi then put 26 wheels at 0.6. -> D37, 0.1.29.
+- Barna chose to keep 0.1.27 live (not 0.1.28 calibrated CI, branch ci-calibration).

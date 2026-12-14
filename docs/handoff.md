@@ -33,6 +33,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D37 2026-12-14 (Barna: "Do not add a practice wheel. Identify when arrows are used in the opposite way and correct
+  for it automatically"; 0.1.29, branch arrow-flip on top of 0.1.27): slow check (4 wheels 0.5-1 deg/frame) after a
+  first ramp interval with <= 50% matched; <= 25% matched there -> all answers read reversed, ramp restarted; CSV
+  response_flipped. Sim docs/sim_0.1.29.md: swapped caught 97-100% (v50 >= 4), no false flips for v50 >= 1.5.
+  Not deployed until Barna says go. 0.1.28 (calibrated CI, D36) is NOT in this branch: Barna kept 0.1.27's CI.
+  The i18n thread takes 0.1.30.
 - D35 2026-12-14 (Barna: "Do the bayesian placement"; 0.1.27, deployed after Barna's card choice "Deploy 0.1.27 now"): after the ramp's tipping interval,
   psiWheels 30 wheels (= dense A + B) each at the step with the smallest expected entropy of the v50 posterior
   (Psi-marginal, Prins 2013; psiTarget 1; joint Psi = 0) on a grid (v50 0.5-16 step 0.1, slope 0.3-30 log x16, lapse

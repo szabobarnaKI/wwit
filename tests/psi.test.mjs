@@ -56,3 +56,32 @@ test('Bayesian protocol: an invalid Psi wheel is shown again and not counted in 
   s.record({ frameOk: true, frames: {}, response: ans(s.next()) });
   assert.equal(s.psi.nObs, seen + 1);
 });
+
+// 0.1.29 (Barna 2026-12-14): swapped arrows detected and corrected automatically
+const answer = (s, pMatch, rng, swapped) => { const t = s.next(); const m = rng() < pMatch(t.dpf);
+  const cw = (m === (t.dir === 1)) !== swapped; return s.record({ frameOk: true, frames: {}, response: cw ? 'cw' : 'ccw' }); };
+
+test('swapped arrows: detected at the slow check, all answers re-read, ramp restarted, v50 recovered', () => {
+  const s = new BayesSession(DEFAULTS, mulberry32(11), null, 60), rng = mulberry32(12);
+  while (!s.done) answer(s, x => (x < 11 ? 1 : 0), rng, true);
+  assert.equal(s.flipped, true);
+  const fc = s.attempts.filter(a => a.phase === 'flipcheck');
+  assert.equal(fc.length, 4); assert.ok(fc.every(a => a.dpf >= 0.5 && a.dpf < 1 && a.match === 1));
+  assert.ok(s.attempts.every(a => a.flipped && a.match === (a.dpf < 11 ? 1 : 0)));
+  assert.ok(Math.abs(s.psiSummary.alphaMean - 11) < 0.3);
+  assert.equal(s.attempts.filter(a => a.phase === 'ramp' && a.intLo === 2).length, 4);   // first interval shown twice
+});
+
+test('not swapped: a genuine very low v50 (1.5 deg/frame) passes the slow check and is not flipped', () => {
+  const s = new BayesSession(DEFAULTS, mulberry32(13), null, 60), rng = mulberry32(14);
+  while (!s.done) answer(s, x => 0.02 + 0.96 / (1 + Math.exp(6 * (x - 1.5))), rng, false);
+  assert.ok(!s.flipped); assert.equal(s.attempts.filter(a => a.phase === 'flipcheck').length, 4);
+  assert.ok(s.attempts.every(a => !a.flipped));
+  assert.ok(Math.abs(s.psiSummary.alphaMean - 1.5) < 0.4, `${s.psiSummary.alphaMean}`);
+});
+
+test('normal observer: no slow check at all', () => {
+  const s = new BayesSession(DEFAULTS, mulberry32(15), null, 60), rng = mulberry32(16);
+  while (!s.done) answer(s, x => (x < 9 ? 1 : 0), rng, false);
+  assert.equal(s.attempts.filter(a => a.phase === 'flipcheck').length, 0); assert.ok(!s.flipped);
+});

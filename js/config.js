@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.27';
+export const APP_VERSION = '0.1.29';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -35,6 +35,14 @@ export const DEFAULTS = Object.freeze({
   psiBetaMin: 0.3,  // slope grid (per deg/frame), log-spaced; prior log-uniform
   psiBetaMax: 30,
   psiBetaN: 16,
+  // 0.1.29 (Barna 2026-12-14): swapped arrows detected and corrected automatically (no practice wheel). If the first
+  // ramp interval ends with <= flipTrigger matched, flipCheck wheels at flipLo-flipHi deg/frame (far below any reversal);
+  // <= flipShare matched there too -> answers are read reversed for the whole run (CSV response_flipped). 0 = off.
+  flipCheck: 4,
+  flipLo: 0.5,
+  flipHi: 1,
+  flipTrigger: 0.5, // first-interval match share at or below which the slow check runs
+  flipShare: 0.25,  // slow-check match share at or below which the arrows count as swapped
   high: 6,          // Barna 2026-12-14 (0.1.18): wheels uniform in [v50 + highAbove, ceiling) after dense B, to tell
   highAbove: 1,     // reversal (match -> 0) from guessing (-> 0.5); not in the v50 fit; 0 = off
   highMinWidth: 1,  // the high window is at least this wide (deg/frame) below the ceiling
