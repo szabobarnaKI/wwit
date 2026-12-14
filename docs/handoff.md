@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Analyse wagon wheel test run" (branch web-app, mirrored to main)
-Versions: app 0.1.15
+Versions: app 0.1.16
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -32,12 +32,17 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    S22 run 05-26 (still 0.1.13): 75/77 valid, 4/5 at 46.7, 3/5 at 206.7 -> extension stopped (any non-match),
    v50 unbracketed (fit 389 rpm, CI -54..831, meaningless) -> D23.
    Reproducibility (Barna asked), 120 Hz runs: 0.1.10 49/50 unbracketed; 0.1.13 #1 240 (234-246); #2 unbracketed.
-   Only one bracketed 120 Hz run -> reproducibility not assessable yet; need >= 3 bracketed runs on 0.1.15.
+   Update after runs 05-34 and 05-37 (0.1.15, 70/72 and 75/77 valid): bracketed v50 240.0 / 226.2 / 223.7 rpm,
+   mean 230, SD 8.8 (95% CI of SD 4.6-55), CV 3.8%, repeatability coeff ~24 rpm; downward drift (fatigue?).
+   Barna asked for 3-5 more runs on separate days. 05-37 confirmed D23 (3/5 at 226.7 -> continued to 240).
    Runs at 0.1.6 (120 Hz calib, heavy stalls, 3-4 valid) unusable; 60 Hz: one full run, 106.5 rpm (99-113).
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions
+- D24 2026-12-14 (Barna chose on a card, 0.1.16): app CI for v50 = profile penalized-likelihood (chi2(1) 3.84; slope
+  profiled out; open side -> NaN, shown "open"). Wald kept in CSV v50_lo_wald_rpm/v50_hi_wald_rpm. Validated against
+  tools/firth_ref.py profile_ci (scipy) on 13 fixtures incl. the four S22 05-xx runs (rel 1e-5). ~0.2 s per fit.
 - D23 2026-12-14 (0.1.15, Barna chose on a card): adaptive max continues while match share at top >= 0.5 (was: stop at
   first non-match); adaptive min while share at bottom < 0.5. Guarantees a crossing pair for the refinement.
 - D22 2026-12-14 (Barna "yes, both", 0.1.14): start range 80-200 rpm (480-1200 deg/s, 10 levels, step 13.3 rpm).

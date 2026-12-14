@@ -53,8 +53,32 @@ def fit(x, y):
     v50 = -B0 / B1
     g = np.array([-1 / B1, B0 / B1**2])
     v50se = float(np.sqrt(g @ V @ g))
+    lo, hi = profile_ci(x, y, v50, pll) if B1 < 0 else (None, None)
     return dict(b0=B0, b1=B1, se0=float(np.sqrt(V[0, 0])), se1=float(np.sqrt(V[1, 1])),
-                v50=v50, v50se=v50se, logLik=ll, penLogLik=pll)
+                v50=v50, v50se=v50se, logLik=ll, penLogLik=pll, v50lo_profile=lo, v50hi_profile=hi)
+
+def profile_ci(x, y, v50, pll, level_chi2=3.841458820694124):
+    """Profile penalized-likelihood CI for v50 (Heinze & Schemper 2002): eta = s*(v - x), s > 0 profiled out by a
+    log-grid plus bounded Brent search; bounds by Brent root finding. None if the bound is not reached within
+    +-50 SD of x. Independent of js/firth.js (different optimizer and root finder)."""
+    from scipy.optimize import minimize_scalar, brentq
+    m, s = x.mean(), x.std(); z = (x - m) / s; w50 = (v50 - m) / s
+    def prof(w):
+        f = lambda ls: -pen_ll(np.array([np.exp(ls) * w, -np.exp(ls)]), z, y)[0]
+        grid = np.linspace(-12, 8, 401); vals = [f(g) for g in grid]; k = int(np.argmin(vals))
+        r = minimize_scalar(f, bounds=(grid[max(k - 1, 0)], grid[min(k + 1, 400)]), method='bounded',
+                            options=dict(xatol=1e-10))
+        return -min(r.fun, vals[k])
+    top = prof(w50)          # = the maximum of the penalized log-likelihood (v50 is the estimate)
+    g = lambda w: 2 * (top - prof(w)) - level_chi2
+    out = []
+    for d in (-1, 1):
+        inner, step, outer = w50, 0.02, None
+        while abs(inner - w50) < 50:
+            if g(inner + d * step) > 0: outer = inner + d * step; break
+            inner += d * step; step *= 1.15
+        out.append(None if outer is None else float(m + s * brentq(g, min(inner, outer), max(inner, outer), xtol=1e-12)))
+    return out
 
 def psychometric(rng, speeds, reps, v50, slope):
     x, y = [], []
@@ -85,6 +109,12 @@ cases.append(dict(name='all_match', x=x, y=[1] * len(x)))
 xx, yy = psychometric(rng, speeds, 5, 400, -0.02)
 cases.append(dict(name='positive_slope', x=xx, y=yy))
 
+# Barna's S22 runs at 120 Hz (speeds in rpm), uploads/ 2026-12-14
+import csv as _csv, glob as _glob
+for f in sorted(_glob.glob(os.path.join(os.path.dirname(__file__), '..', 'uploads', 'wwit_B_2026-12-14T05-*_trials.csv'))):
+    rows = [r for r in _csv.DictReader(open(f)) if r['valid'] == '1']
+    cases.append(dict(name='s22_' + f.split('T05-')[1][:5], x=[float(r['speed_rpm']) for r in rows],
+                      y=[int(r['match']) for r in rows]))
 for c in cases:
     c['expected'] = fit(c['x'], c['y'])
     c['source'] = 'tools/firth_ref.py (direct maximization of Firth 1993 penalized likelihood)'

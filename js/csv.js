@@ -17,7 +17,7 @@ export const TRIAL_COLS = [
   'order', 'trial', 'attempt', 'added_level', 'level_phase', 'speed_rpm', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
   'stim_ms', 'n_frames', 'mean_hz', 'median_interval_ms', 'max_interval_ms', 'max_gap_frame',
   'dropped_frames', 'gaps_over_25ms', 'valid', 'invalid_reason', 'requeued',
-  'fit_n', 'b0', 'b1_per_rpm', 'se_b0', 'se_b1_per_rpm', 'v50_rpm', 'v50_se_rpm', 'v50_lo_rpm', 'v50_hi_rpm',
+  'fit_n', 'b0', 'b1_per_rpm', 'se_b0', 'se_b1_per_rpm', 'v50_rpm', 'v50_se_rpm', 'v50_lo_rpm', 'v50_hi_rpm', 'v50_lo_wald_rpm', 'v50_hi_wald_rpm',
   'fit_converged', 'fit_valid', 'fit_warnings',
 ];
 
@@ -35,7 +35,7 @@ export function trialRows(meta, attempts, fit) {
     dropped_frames: a.frames?.dropped, gaps_over_25ms: a.frames?.gaps,
     valid: a.valid, invalid_reason: a.reason, requeued: a.requeued,
     fit_n: f.n, b0: f.b0, b1_per_rpm: f.b1, se_b0: f.se0, se_b1_per_rpm: f.se1, v50_rpm: f.v50, v50_se_rpm: f.v50se,
-    v50_lo_rpm: f.v50lo, v50_hi_rpm: f.v50hi, fit_converged: f.converged, fit_valid: f.validCurve,
+    v50_lo_rpm: f.v50lo, v50_hi_rpm: f.v50hi, v50_lo_wald_rpm: f.v50loWald, v50_hi_wald_rpm: f.v50hiWald, fit_converged: f.converged, fit_valid: f.validCurve,
     fit_warnings: (f.warnings ?? []).join('; '),
   }));
 }

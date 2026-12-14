@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?max=1350&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.15';
+export const APP_VERSION = '0.1.16';
 
 export const DEFAULTS = Object.freeze({
   min: 480,         // slowest speed, deg/s = 80 rpm (Barna 2026-12-14, 0.1.14: higher start, was 120-840)

@@ -37,7 +37,7 @@ function evaluate(b0, b1, z, y) {
  * @param {number[]} x covariate (e.g. speed in deg/s)
  * @param {number[]} y outcome 0/1
  * @param {object} [opt] {tol=1e-10, maxIter=200, maxHalf=30, maxStep=5}
- * @returns {{b0,b1,se0,se1,cov01,v50,v50se,v50lo,v50hi,converged,iterations,logLik,penLogLik,n,validCurve,warnings:string[]}}
+ * @returns {{b0,b1,se0,se1,cov01,v50,v50se,v50lo,v50hi (profile likelihood),v50loWald,v50hiWald,converged,iterations,logLik,penLogLik,n,validCurve,warnings:string[]}}
  */
 export function firthLogit(x, y, opt = {}) {
   const tol = opt.tol ?? 1e-10, maxIter = opt.maxIter ?? 200, maxHalf = opt.maxHalf ?? 30;
@@ -98,12 +98,48 @@ export function firthLogit(x, y, opt = {}) {
     v50lo = v50 - 1.959963984540054 * v50se;
     v50hi = v50 + 1.959963984540054 * v50se;
   }
+  // Profile penalized-likelihood CI for v50 (Heinze & Schemper 2002; Barna 2026-12-14, 0.1.16). The Wald CI above
+  // is too narrow when the data are (nearly) separated; it is kept as v50loWald/v50hiWald.
+  const v50loWald = v50lo, v50hiWald = v50hi;
+  if (validCurve && Number.isFinite(v50)) {
+    const w50 = (v50 - mx) / sx;
+    const crit = 3.841458820694124;                       // chi2(1) 0.95
+    const top = cur.pll;
+    const prof = w => {                                    // max over slope s>0 of pll(b0 = s*w, b1 = -s)
+      const f = ls => { const t = Math.exp(ls); return evaluate(t * w, -t, z, yy).pll; };
+      let best = -Infinity, bi = 0; const lo = -12, hi = 8, N = 160;
+      for (let k = 0; k <= N; k++) { const v = f(lo + (hi - lo) * k / N); if (v > best) { best = v; bi = k; } }
+      let a = lo + (hi - lo) * Math.max(0, bi - 1) / N, b = lo + (hi - lo) * Math.min(N, bi + 1) / N;
+      const g = (Math.sqrt(5) - 1) / 2;
+      let c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d);
+      for (let k = 0; k < 80; k++) {
+        if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); }
+        else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); }
+      }
+      return Math.max(best, fc, fd);
+    };
+    const dev = w => 2 * (top - prof(w)) - crit;
+    const bound = dir => {                                 // walk outward, then bisect
+      let inner = w50, step = 0.02, outer = NaN;
+      for (let k = 0; k < 400; k++) {
+        const w = inner + dir * step;
+        if (dev(w) > 0) { outer = w; break; }
+        inner = w; step *= 1.15;
+        if (Math.abs(inner - w50) > 50) break;
+      }
+      if (!Number.isFinite(outer)) return NaN;
+      for (let k = 0; k < 60; k++) { const m = (inner + outer) / 2; if (dev(m) > 0) outer = m; else inner = m; }
+      return mx + sx * (inner + outer) / 2;
+    };
+    v50lo = bound(-1); v50hi = bound(1);
+    if (!Number.isFinite(v50lo) || !Number.isFinite(v50hi)) warnings.push('95% CI is open on one side (profile likelihood)');
+  } else { v50lo = NaN; v50hi = NaN; }
   const xmin = Math.min(...x), xmax = Math.max(...x);
   if (validCurve && (v50 < xmin || v50 > xmax)) warnings.push('50% point lies outside the tested speed range (extrapolated)');
 
   return {
     b0: B0, b1: B1, se0: Math.sqrt(v00), se1: Math.sqrt(v11), cov01: v01,
-    v50, v50se, v50lo, v50hi, converged, iterations: it,
+    v50, v50se, v50lo, v50hi, v50loWald, v50hiWald, converged, iterations: it,
     logLik: cur.ll, penLogLik: cur.pll + Math.log(sx), n, validCurve, warnings,
   };
 }

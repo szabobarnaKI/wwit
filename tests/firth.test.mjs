@@ -16,11 +16,17 @@ for (const c of cases) {
     close(r.b1, e.b1, 1e-6, 1e-9, 'b1');
     close(r.se0, e.se0, 1e-6, 1e-9, 'se0');
     close(r.se1, e.se1, 1e-6, 1e-11, 'se1');
-    close(r.logLik, e.logLik, 1e-8, 1e-8, 'logLik');
-    close(r.penLogLik, e.penLogLik, 1e-8, 1e-8, 'penLogLik');
+    close(r.logLik, e.logLik, 1e-8, 1e-6, 'logLik');   // 1e-6: near-separated S22 run, reference optimizer precision
+    close(r.penLogLik, e.penLogLik, 1e-8, 1e-6, 'penLogLik');
     if (c.name !== 'all_match') {
       close(r.v50, e.v50, 1e-6, 1e-6, 'v50');
       close(r.v50se, e.v50se, 1e-5, 1e-6, 'v50se');
+    }
+    if (r.validCurve) {   // profile penalized-likelihood CI (0.1.16); null in the reference = open side
+      for (const [got, exp, nm] of [[r.v50lo, e.v50lo_profile, 'v50lo'], [r.v50hi, e.v50hi_profile, 'v50hi']]) {
+        if (exp === null) assert.ok(Number.isNaN(got), `${nm} should be open, got ${got}`);
+        else close(got, exp, 1e-5, 1e-4, nm);
+      }
     }
   });
 }

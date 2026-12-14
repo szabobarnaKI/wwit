@@ -307,7 +307,7 @@ function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
   $('res-main').innerHTML = fit.validCurve
     ? `<div class="small">50% reversal speed</div><div class="est">${f2(fit.v50)} rpm</div>`
-      + `<div class="ci">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} rpm</div>`
+      + `<div class="ci">95% CI ${Number.isFinite(fit.v50lo) ? f2(fit.v50lo) : 'open'} to ${Number.isFinite(fit.v50hi) ? f2(fit.v50hi) : 'open'} rpm</div>`
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit);
