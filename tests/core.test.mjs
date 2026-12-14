@@ -13,7 +13,7 @@ test('schedule: 50 trials, 10 levels x 5, directions balanced per level', () => 
     const s = buildSchedule(cfg, mulberry32(seed));
     assert.equal(s.length, 50);
     const lv = speedLevels(DEFAULTS.min, DEFAULTS.max, 10);
-    assert.equal(lv[0], 120); assert.equal(lv[9], 840);
+    assert.equal(lv[0], 480); assert.equal(lv[9], 1200);   // 80-200 rpm (0.1.14)
     for (const v of lv) {
       const at = s.filter(t => t.speed === v);
       assert.equal(at.length, 5);
@@ -86,8 +86,8 @@ test('CSV quoting and columns', () => {
 });
 
 test('config overrides from URL', () => {
-  const { cfg: c, overrides } = readConfig('?max=450&levels=8&junk=1');
-  assert.equal(c.max, 450); assert.equal(c.levels, 8); assert.deepEqual(overrides, { max: 450, levels: 8 });
+  const { cfg: c, overrides } = readConfig('?max=1350&levels=8&junk=1');
+  assert.equal(c.max, 1350); assert.equal(c.levels, 8); assert.deepEqual(overrides, { max: 1350, levels: 8 });
   assert.throws(() => readConfig('?max=10'));
 });
 
@@ -99,7 +99,7 @@ test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
 });
 
 test('adaptive top speed: adds faster levels until a non-match at the top, up to the ceiling', () => {
-  const c = { ...DEFAULTS };   // 120-840, 10 levels (step 80), 5 reps, adaptLevels 6, ruleHz 120
+  const c = { ...DEFAULTS, min: 120, max: 840, refineLevels: 0 };   // 10 levels (step 80), 5 reps, adaptLevels 11
   const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
   const ok = { frameOk: true, rtMs: 500, frames: {} };
   const answer = (t, matchBelow) => (t.speed < matchBelow) === (t.dir === 1) ? 'cw' : 'ccw';
@@ -123,6 +123,43 @@ test('adaptive top speed: adds faster levels until a non-match at the top, up to
   const s4 = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
   while (!s4.done) { const t = s4.next(); s4.record({ ...ok, response: answer(t, 800) }); }
   assert.equal(s4.addedLevels, 0);
+});
+
+test('0.1.14 defaults: 80-200 rpm start, adaptive minimum, fine levels near the reversal', () => {
+  const c = { ...DEFAULTS };
+  assert.equal(c.min / 6, 80); assert.equal(c.max / 6, 200);
+  const ok = { frameOk: true, rtMs: 500, frames: {} };
+  const answer = (t, matchBelow) => (t.speed < matchBelow) === (t.dir === 1) ? 'cw' : 'ccw';
+  const run = th => {
+    const s = new Session(buildSchedule(c, mulberry32(3)), c, mulberry32(4));
+    while (!s.done) { const t = s.next(); s.record({ ...ok, response: answer(t, th) }); }
+    return s;
+  };
+  // Barna's S22 threshold (240 rpm = 1440 deg/s): up to 1440 by +80, reversal at 1520, then fine levels in 1440-1520
+  const s = run(1450);
+  const sp = v => s.attempts.filter(a => Math.abs(a.speed - v) < 1e-6);
+  assert.equal(s.addedLevels, 4);                      // 1280, 1360, 1440, 1520
+  assert.equal(s.addedLowLevels, 0);
+  assert.deepEqual(s.refineBracket, [1440, 1520]);
+  const fine = s.attempts.filter(a => a.phase === 'refine');
+  assert.equal(fine.length, 10);
+  assert.deepEqual([...new Set(fine.map(a => Math.round(a.speed * 1000) / 1000))].sort(), [1466.667, 1493.333]);
+  assert.equal(s.attempts.length, 50 + 20 + 10);
+  assert.equal(sp(1440).length, 5); assert.equal(sp(1520).length, 5);
+  // low threshold (50 rpm = 300 deg/s): adaptive minimum adds 400, 320, 240 (240 all reversed stops it)
+  const lo = run(310);
+  assert.equal(lo.addedLevels, 0);
+  assert.equal(lo.addedLowLevels, 3);
+  assert.deepEqual(lo.refineBracket, [240, 320]);
+  assert.ok(lo.attempts.filter(a => a.phase === 'down').every(a => a.added));
+  // never reverses: no bracket, no fine levels; top stays below the 1800 deg/s ceiling
+  const hi = run(1e9);
+  assert.equal(hi.refineBracket, undefined); assert.equal(Math.max(...hi.attempts.map(a => a.speed)), 1760);
+  // refineLevels 0 switches the fine levels off
+  const c0 = { ...c, refineLevels: 0 };
+  const s0 = new Session(buildSchedule(c0, mulberry32(3)), c0, mulberry32(4));
+  while (!s0.done) { const t = s0.next(); s0.record({ ...ok, response: answer(t, 1450) }); }
+  assert.equal(s0.attempts.length, 70);
 });
 
 test('Firth fit in rpm = fit in deg/s rescaled (b1 x 6, v50 / 6)', async () => {

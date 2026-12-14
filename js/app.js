@@ -129,7 +129,8 @@ async function runCheck(next) {
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    $('instr-n').textContent = `${cfg.levels * cfg.reps} wheels, about ${Math.ceil(cfg.levels * cfg.reps * 5 / 60)} minutes.`;
+    { const n = (cfg.levels + (cfg.refineLevels || 0)) * cfg.reps;
+      $('instr-n').textContent = `About ${n} wheels (more if needed), about ${Math.ceil(n * 5 / 60)} minutes.`; }
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };

@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Analyse wagon wheel test run" (branch web-app, mirrored to main)
-Versions: app 0.1.13
+Versions: app 0.1.14
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -27,12 +27,17 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    trials 84 and 87, both repeated and then valid). Adaptive max added 8 levels (153.3-246.7 rpm); 5/5 match up to
    233.3, 0/5 at 246.7 (complete separation). v50 240.0 rpm (95% CI 233.8-246.2, Wald); matches tools/firth_ref.py
    to 1e-5; profile penalized-likelihood CI 233.9-245.8 (computed in container, not in app). CI width = level step.
-   Open for Barna: 50 base wheels (20-140 rpm) all matched for him -> start range / step / refinement near the
-   reversal (decision pending, nothing changed).
+   -> Barna said yes to both: done in 0.1.14 (D22). Next: Barna runs 0.1.14 on the S22 and uploads the CSV.
+   Check: level_phase column, refine levels in the right bracket, total wheels (expected about 80 for him).
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions
+- D22 2026-12-14 (Barna "yes, both", 0.1.14): start range 80-200 rpm (480-1200 deg/s, 10 levels, step 13.3 rpm).
+  Adaptive minimum mirrors the maximum (add slower level if no valid match at the bottom, > 0). Once the queue is
+  empty and no range extension applies, ONE refinement: lowest neighbouring tested pair L<H (one step apart) with
+  match share >= 0.5 at L and < 0.5 at H gets refineLevels (2) levels at L+step/3, L+2step/3 (4.4 rpm), reps each.
+  Session.extend() in js/trials.js; CSV column level_phase (base|up|down|refine). Ceiling 300 rpm unchanged.
 - D1 2026-12-14: web app instead of KMP; 60 Hz is enough. Validity per trial: any frame interval > 25 ms
   (a missed 60 Hz frame) or median rate < 57 Hz -> trial invalid and re-queued (max 2 repeats/trial, 25/session).
 - D2 2026-12-14: start refused if measured rate < 57 Hz (59.94 Hz panels pass).

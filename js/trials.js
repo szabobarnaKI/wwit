@@ -46,34 +46,81 @@ export class Session {
     this.queue = schedule.map(t => ({ ...t, attempt: 1 }));
     this.attempts = [];   // every presentation, in order
     this.extraUsed = 0;
-    // adaptive top speed (Barna 2026-12-14): see extendIfNoReversal()
-    this.topSpeed = schedule.length ? Math.max(...schedule.map(t => t.speed)) : NaN;
+    // adaptive range and refinement (Barna 2026-12-14): see extend()
+    const speeds = schedule.map(t => t.speed);
+    this.topSpeed = speeds.length ? Math.max(...speeds) : NaN;
+    this.bottomSpeed = speeds.length ? Math.min(...speeds) : NaN;
     this.step = cfg.levels > 1 ? (cfg.max - cfg.min) / (cfg.levels - 1) : NaN;
-    this.addedLevels = 0;
+    this.addedLevels = 0;       // faster levels added (adaptive maximum)
+    this.addedLowLevels = 0;    // slower levels added (adaptive minimum)
+    this.refined = false;       // fine levels near the reversal added
     this.nextIndex = schedule.length + 1;
   }
   /** Fastest speed allowed: the step per display frame must stay below half the dot spacing. */
   get ceiling() { return (180 / this.cfg.dots) * this.cfg.ruleHz; }
-  /** Called when the queue runs empty. If no valid trial at the current top speed was a non-match, add one
-   *  more level (top + one level step, cfg.reps trials, directions balanced) so that v50 is bracketed;
-   *  stops after cfg.adaptLevels added levels or at the ceiling. Returns true if a level was added. */
-  extendIfNoReversal() {
-    const c = this.cfg;
-    if (!(c.adaptLevels > 0) || this.addedLevels >= c.adaptLevels) return false;
-    const top = this.attempts.filter(a => a.valid && a.speed === this.topSpeed);
-    if (top.some(a => a.match === 0)) return false;
-    const v = this.topSpeed + this.step;
-    if (!(v < this.ceiling)) return false;
-    const dirs = [];
+  /** Push `reps` trials at speed v (directions balanced, random order) to the end of the queue. */
+  addLevel(v, phase) {
+    const c = this.cfg, dirs = [];
     for (let r = 0; r < c.reps; r++) dirs.push(r % 2 === 0 ? 1 : -1);
     if (c.reps % 2 === 1 && this.rng() < 0.5) dirs[dirs.length - 1] = -1;
     shuffle(dirs, this.rng);
     for (const dir of dirs) {
       this.queue.push({ speed: v, dir, index: this.nextIndex++, startPhase: this.rng() * 360, attempt: 1,
-        added: true });
+        added: true, phase });
     }
+  }
+  validAt(v) { return this.attempts.filter(a => a.valid && Math.abs(a.speed - v) < 1e-6); }
+  /** Adaptive maximum: if no valid trial at the current top speed was a non-match, add one faster level (top + one
+   *  level step), at most cfg.adaptLevels times and only below the ceiling. Returns true if a level was added. */
+  extendIfNoReversal() {
+    const c = this.cfg;
+    if (!(c.adaptLevels > 0) || this.addedLevels >= c.adaptLevels) return false;
+    if (this.validAt(this.topSpeed).some(a => a.match === 0)) return false;
+    const v = this.topSpeed + this.step;
+    if (!(v < this.ceiling)) return false;
+    this.addLevel(v, 'up');
     this.topSpeed = v; this.addedLevels++;
     return true;
+  }
+  /** Adaptive minimum (mirror of the maximum): if no valid trial at the current bottom speed was a match, add one
+   *  slower level (bottom - one level step, must stay > 0), at most cfg.adaptLevels times. */
+  extendIfNoMatchAtBottom() {
+    const c = this.cfg;
+    if (!(c.adaptLevels > 0) || this.addedLowLevels >= c.adaptLevels) return false;
+    const at = this.validAt(this.bottomSpeed);
+    if (at.length === 0 || at.some(a => a.match === 1)) return false;
+    const v = this.bottomSpeed - this.step;
+    if (!(v > 1e-6)) return false;
+    this.addLevel(v, 'down');
+    this.bottomSpeed = v; this.addedLowLevels++;
+    return true;
+  }
+  /** Fine levels near the reversal (once per session): find the lowest pair of neighbouring tested levels L < H
+   *  (one level step apart) where the match share falls from >= 0.5 at L to < 0.5 at H, and add cfg.refineLevels
+   *  equally spaced levels strictly between them (step / (refineLevels + 1)), cfg.reps trials each. */
+  refineNearReversal() {
+    const c = this.cfg;
+    if (this.refined || !(c.refineLevels > 0)) return false;
+    this.refined = true;
+    const lv = [...new Set(this.attempts.filter(a => a.valid && a.phase !== 'refine').map(a => a.speed))]
+      .sort((x, y) => x - y);
+    const share = v => { const t = this.validAt(v); return t.reduce((n, a) => n + a.match, 0) / t.length; };
+    for (let i = 0; i + 1 < lv.length; i++) {
+      const L = lv[i], H = lv[i + 1];
+      if (Math.abs(H - L - this.step) > 1e-6) continue;
+      if (share(L) >= 0.5 && share(H) < 0.5) {
+        const d = (H - L) / (c.refineLevels + 1);
+        for (let k = 1; k <= c.refineLevels; k++) this.addLevel(L + k * d, 'refine');
+        this.refineBracket = [L, H];
+        return true;
+      }
+    }
+    return false;
+  }
+  /** Called when the queue runs empty: adaptive maximum first, then adaptive minimum, then (once) the fine
+   *  levels near the reversal. Returns true if trials were added. */
+  extend() {
+    return this.extendIfNoReversal() || this.extendIfNoMatchAtBottom() || this.refineNearReversal();
   }
   get done() { return this.queue.length === 0; }
   get scheduled() { return this.queue.length + this.attempts.filter(a => a.final).length; }
@@ -93,7 +140,7 @@ export class Session {
       requeued: canRepeat, final: !canRepeat };
     this.attempts.push(rec);
     if (canRepeat) { this.extraUsed++; this.queue.push({ ...t, attempt: t.attempt + 1 }); }
-    if (this.queue.length === 0) this.extendIfNoReversal();
+    if (this.queue.length === 0) this.extend();
     return rec;
   }
   /** valid responses used for the fit */

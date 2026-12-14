@@ -1,10 +1,10 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
-// with URL query parameters, e.g. index.html?max=450&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.13';
+// with URL query parameters, e.g. index.html?max=1350&levels=8 ; overrides are written to the CSV.
+export const APP_VERSION = '0.1.14';
 
 export const DEFAULTS = Object.freeze({
-  min: 120,         // slowest speed, deg/s (Barna 2026-12-14: 120-840)
-  max: 840,         // fastest speed, deg/s (14 deg per 60 Hz frame, rule: < 15)
+  min: 480,         // slowest speed, deg/s = 80 rpm (Barna 2026-12-14, 0.1.14: higher start, was 120-840)
+  max: 1200,        // fastest speed, deg/s = 200 rpm (step 80 deg/s = 13.3 rpm, as before)
   levels: 10,       // number of equally spaced speed levels
   reps: 5,          // repetitions per level (levels*reps = trials)
   dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
@@ -20,8 +20,11 @@ export const DEFAULTS = Object.freeze({
   maxExtra: 25,     // repeats per session in total
   adaptLevels: 11,  // Barna: if no trial at the top speed is a non-match, add faster levels (one level step
                     // each, `reps` trials) at the end, at most this many; 0 = off
+  refineLevels: 2,  // Barna 2026-12-14 (0.1.14): once the range is bracketed, add this many finer levels (`reps`
+                    // trials each) between the two neighbouring levels where the match share falls below 0.5
+                    // (step 80/3 deg/s = 4.4 rpm); 0 = off. Adaptive minimum: same as the maximum, downwards.
   ruleHz: 120,      // Barna 2026-12-14: the half-spacing rule applies per 120 Hz frame: < 15 deg per frame,
-                    // i.e. < 1800 deg/s (300 rpm); added levels stop below this (highest 1720 = 286.7 rpm)
+                    // i.e. < 1800 deg/s (300 rpm); added levels stop below this (highest 1760 = 293.3 rpm)
   seed: 0,          // 0 = random seed (the seed used is recorded)
 });
 
