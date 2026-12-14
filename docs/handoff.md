@@ -92,6 +92,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 
 ## Files
+- docs/study_questions.md: living list of questions a validation study must answer (Barna's S22 runs = development only).
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.
 - js/trials.js IntervalSession (protocol) + base Session, tools/sim_protocol.mjs (simulation), js/framestats.js, js/firth.js, js/csv.js, js/qrpayload.js, js/config.js.
 - tests/*.test.mjs, tests/fixtures/firth_cases.json; tools/firth_ref.py (reference: Firth 1993 penalized likelihood),
