@@ -26,3 +26,10 @@ export function frameStats(ts, nominal, maxGapMs) {
   return { nFrames: ts.length, meanMs: mean, medianMs: med, maxMs: max,
     meanHz: 1000 / mean, medianHz: 1000 / med, dropped, gaps, maxGapFrame, intervals: iv };
 }
+
+/** 0.1.25: number of frame intervals at the end of `ts` (frame times, ms) that are longer than gapMs, in a row. */
+export function missedInARow(ts, gapMs, max = 10) {
+  let k = 0;
+  for (let i = ts.length - 1; i > 0 && k < max; i--) { if (ts[i] - ts[i - 1] > gapMs) k++; else break; }
+  return k;
+}

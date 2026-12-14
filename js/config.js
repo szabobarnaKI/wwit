@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.24';
+export const APP_VERSION = '0.1.25';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -32,6 +32,7 @@ export const DEFAULTS = Object.freeze({
   minHz: 115,       // calibration outside minHz..maxHz refuses to start
   maxHz: 125,
   maxGapMs: 12.5,   // a frame interval above this (1.5 x 8.33 ms) means a 120 Hz frame was missed
+  dropStop: 3,      // 0.1.25: this many missed 120 Hz frames in a row end the wheel (refresh_drop, shown again); 0 = off
   maxRepeats: 2,    // per scheduled trial, repeats after timeout / dropped frames / interruption
   maxExtra: 25,     // repeats per session in total
   seed: 0,          // 0 = random seed (the seed used is recorded)

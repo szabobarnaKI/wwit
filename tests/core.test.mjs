@@ -191,3 +191,13 @@ test('Firth fit in rpm = fit in deg/s rescaled (b1 x 6, v50 / 6)', async () => {
   assert.ok(Math.abs(r.b0 - d.b0) < 1e-6 && Math.abs(r.b1 - 6 * d.b1) < 1e-6);
   assert.ok(Math.abs(r.v50 - d.v50 / 6) < 1e-6 && Math.abs(r.v50lo - d.v50lo / 6) < 1e-6);
 });
+
+test('missedInARow counts trailing missed frames (0.1.25 refresh_drop)', async () => {
+  const { missedInARow } = await import('../js/framestats.js');
+  const t120 = Array.from({ length: 10 }, (_, i) => i * 8.33);
+  assert.equal(missedInARow(t120, 12.5), 0);
+  const drop = [...t120, 91.6, 108.3, 125];   // three 16.7 ms intervals
+  assert.equal(missedInARow(drop, 12.5), 3);
+  assert.equal(missedInARow([...drop, 133.3], 12.5), 0);
+  assert.equal(missedInARow([0], 12.5), 0); assert.equal(missedInARow([], 12.5), 0);
+});

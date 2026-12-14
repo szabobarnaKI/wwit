@@ -61,7 +61,7 @@ export class Session {
     if (!t) throw new Error('no trial pending');
     const responded = outcome.response === 'cw' || outcome.response === 'ccw';
     let reason = '';
-    if (!responded) reason = outcome.response;              // timeout | aborted
+    if (!responded) reason = outcome.response;              // timeout | aborted | interrupted | refresh_drop
     else if (!outcome.frameOk) reason = 'dropped_frames';
     const valid = reason === '';
     const match = responded ? ((outcome.response === 'cw') === (t.dir === 1) ? 1 : 0) : null;

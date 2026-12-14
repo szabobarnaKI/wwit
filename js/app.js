@@ -2,7 +2,7 @@
 import { APP_VERSION, UPLOAD, readConfig } from './config.js';
 import { buildPayload, postRun, runBase, getDeviceId } from './upload.js';
 import { mulberry32, IntervalSession } from './trials.js';
-import { frameStats } from './framestats.js';
+import { frameStats, missedInARow } from './framestats.js';
 import { firthLogit } from './firth.js';
 import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
@@ -266,6 +266,10 @@ async function runOne(t) {
     if (t0 === null) t0 = now;
     const el = now - t0;
     if (el >= cfg.timeout) { resp = 'timeout'; break; }
+    // 0.1.25 (Barna's S22 run 10:14: ~3 s after the last touch the Samsung panel falls to 60 Hz, the wheel then
+    // moves twice its planned step per frame and looks clearly different): after `dropStop` missed frames in a row
+    // the wheel is taken away and shown again later (reason refresh_drop), instead of showing a wrong stimulus.
+    if (cfg.dropStop > 0 && missedInARow([...ts, now], cfg.maxGapMs) >= cfg.dropStop) { resp = 'refresh_drop'; break; }
     wheel.draw(t.startPhase + t.dir * t.speed * el / 1000);
     ts.push(now);
   }

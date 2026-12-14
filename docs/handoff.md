@@ -1,7 +1,7 @@
 # wwit web app handoff
 Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
-Versions: app 0.1.24 (0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
-Tests: `npm test` 40/40 (0.1.23, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
+Versions: app 0.1.25 (0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Tests: `npm test` 41/41 (0.1.25, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -28,6 +28,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D33 2026-12-14 (Barna's S22 run 10:14, 0.1.24, wwit-data runs/BARNA/5PABFPWX: wheels he watched > 2 s changed look):
+  the S22 falls from 120 to 60 Hz about 1.9-2.0 s after wheel onset (~3 s after the last touch: response, 500 ms ITI,
+  500 ms fixation), although rAF keeps drawing. Time-based drawing then doubles the step per frame (9 -> 18 deg, past
+  the 15 deg ceiling). All 8 such wheels were already invalid (dropped_frames). 0.1.25: cfg.dropStop (3) missed
+  frames in a row end the wheel, response/reason 'refresh_drop', re-queued like other invalid wheels; replay on the
+  run: stops at 2.0-2.15 s, no valid wheel lost. OPEN (card to Barna): keep 10 s timeout with this guard, cap all
+  wheels at ~1.8 s, or test ways to hold 120 Hz (no web API known).
 - D32 2026-12-14 (Barna: yes to hiding the download buttons behind a long-press/admin setting; "hide the Share button
   as well, or change to a not so dominant share-icon"; 0.1.24): row #fallback (Trials CSV, Frame log, small share
   icon that shares both files) hidden; 1 s press on #res-main toggles it, ?admin=1 shows it; always shown if
