@@ -18,6 +18,11 @@ export const DEFAULTS = Object.freeze({
   seed: 0,          // 0 = random seed (the seed used is recorded)
 });
 
+// Barna's rule (2026-12-14): at 60 Hz the step per frame must be less than half the angle between
+// adjacent dots on a ring, so the display itself never makes the direction ambiguous.
+export const maxStepDeg = speed => speed / 60;
+export const halfSpacingDeg = dots => 180 / dots;
+
 export function readConfig(search = (typeof location !== 'undefined' ? location.search : '')) {
   const cfg = { ...DEFAULTS };
   const overrides = {};
@@ -30,6 +35,10 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
   }
   if (!(cfg.max > cfg.min) || cfg.levels < 2 || cfg.reps < 1 || cfg.dots < 2) {
     throw new Error('invalid protocol parameters in URL');
+  }
+  if (!(maxStepDeg(cfg.max) < halfSpacingDeg(cfg.dots))) {
+    throw new Error(`max speed ${cfg.max} deg/s moves ${maxStepDeg(cfg.max)} deg per 60 Hz frame; `
+      + `it must stay below half the dot spacing (${halfSpacingDeg(cfg.dots)} deg)`);
   }
   return { cfg, overrides };
 }

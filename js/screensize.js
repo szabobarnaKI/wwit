@@ -22,11 +22,23 @@ export const IPHONE_CSS_PPI = {
   '440x956@3': 153.3,    // 16 Pro Max, 17 Pro Max
 };
 
-// Android model code (navigator.userAgentData model) -> physical ppi and default dpr.
-// CSS px per inch = ppi / dpr. Add the study phones here (from the maker's spec sheet).
+// Android model-code prefix (navigator.userAgentData model) -> native panel ppi and native short side in px
+// (maker's spec sheet). CSS px per inch = cssShort * ppi / panelShort, which stays right under Samsung's
+// screen-zoom and resolution settings because it uses the CSS width actually reported.
 export const ANDROID_PPI = {
-  // 'SM-S911B': { ppi: 425 },   // example entry format
+  'SM-S901': { ppi: 425, panelShort: 1080, name: 'Galaxy S22' },   // 6.1" 2340x1080, Samsung spec 425 ppi
 };
+
+export function androidLookup(model) {
+  let best = null;
+  for (const k of Object.keys(ANDROID_PPI)) if (model.startsWith(k) && (!best || k.length > best.length)) best = k;
+  return best ? ANDROID_PPI[best] : null;
+}
+
+/** CSS px per mm for a table entry given the CSS screen size reported by the browser */
+export function androidPxPerMm(entry, cssW, cssH) {
+  return Math.min(cssW, cssH) * entry.ppi / entry.panelShort / MM_PER_IN;
+}
 
 function isIOS() {
   return /iPhone|iPod/.test(navigator.userAgent) ||
@@ -53,10 +65,8 @@ export async function detectScale() {
     model = h?.model ?? '';
   } catch { /* not available */ }
   if (!model) model = (navigator.userAgent.match(/Android [^;]+; ([^)]+)\)/) || [])[1] ?? '';
-  const hit = ANDROID_PPI[model];
-  if (hit) {
-    // CSS px per physical px is 1/dpr; physical px per inch = ppi
-    return { pxPerMm: hit.ppi / dpr / MM_PER_IN, method: 'android_table', model, accuracy: '+-2%' };
-  }
+  const hit = androidLookup(model);
+  if (hit) return { pxPerMm: androidPxPerMm(hit, screen.width, screen.height), method: 'android_table',
+    model: `${model} (${hit.name})`, accuracy: '+-2%' };
   return { pxPerMm: 160 / MM_PER_IN, method: 'android_nominal_160dpi', model, accuracy: '+-15% (model not in table)' };
 }

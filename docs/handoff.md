@@ -1,7 +1,7 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Build wagon wheel web app" (branch web-app)
 Versions: app 0.1.0
-Tests: `npm test` 19/19 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
+Tests: `npm test` 22/22 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
 
 ## Goal of this phase
 Static web app (no backend) implementing the Gemini design's test logic: 50 trials, rotating dot wheel,
@@ -15,7 +15,7 @@ Not yet confirmed on real phones:
 - Refresh-rate check, frame logging, screen-scale detection, QR camera, CSV download/share on iOS Safari.
 
 ## Next steps
-1. Barna: tell which phone models will be used (Android ppi table) and confirm the wheel look.
+1. First real-phone test: Galaxy S22 (Barna, 2026-12-14). Confirm the wheel look and the 5 cm size with a ruler.
 2. Hosting: Barna chose "keep private, no Pages yet" (2026-12-14). Phone testing needs a host.
 3. Slow-motion video check of timing on a real phone.
 
@@ -29,6 +29,9 @@ Not yet confirmed on real phones:
 - D4 2026-12-14: NO user screen-size calibration (Barna rejected it). Scale from device: iPhone table by CSS size+dpr
   (js/screensize.js), Android model via UA Client Hints + ANDROID_PPI table, fallback 160 CSS px/in (+-15%).
 - D5 2026-12-14: timeouts / dropped frames / interruptions re-queued at end (design 5.3 recommendation).
+- D7 2026-12-14 (Barna): at 60 Hz the per-frame step must be < half the dot spacing (15 deg for 12 dots),
+  i.e. max speed < 900 deg/s; enforced in js/config.js. Default 60-720 deg/s (12 deg/frame) complies.
+- D8 2026-12-14: Galaxy S22 (SM-S901*) in ANDROID_PPI: 425 ppi, 1080 px short side (GSMArena spec).
 - D6 2026-12-14: response mapping left button = counter-clockwise, right = clockwise.
 
 ## Definitions
@@ -39,9 +42,8 @@ Not yet confirmed on real phones:
 - Credit-card size calibration: rejected by Barna.
 
 ## Open questions for Barna
-- Speed range: at 60 Hz, 720 deg/s = 12 deg per frame vs 30 deg dot spacing (aliasing limit 15 deg), so the
-  display itself becomes direction-ambiguous near the top speeds. Keep 60-720 or cap lower (e.g. 450)?
-- Study phone models (for exact 5 cm on Android).
+- Further study phone models after the S22 (add to ANDROID_PPI).
+- Hosting for the phone link (repo private, no Pages yet).
 
 ## Files
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.
