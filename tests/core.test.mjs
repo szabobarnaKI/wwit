@@ -13,7 +13,7 @@ test('schedule: 50 trials, 10 levels x 5, directions balanced per level', () => 
     const s = buildSchedule(cfg, mulberry32(seed));
     assert.equal(s.length, 50);
     const lv = speedLevels(DEFAULTS.min, DEFAULTS.max, 10);
-    assert.equal(lv[0], 120); assert.equal(lv[9], 720);
+    assert.equal(lv[0], 240); assert.equal(lv[9], 720);
     for (const v of lv) {
       const at = s.filter(t => t.speed === v);
       assert.equal(at.length, 5);
@@ -89,4 +89,11 @@ test('config overrides from URL', () => {
   const { cfg: c, overrides } = readConfig('?max=450&levels=8&junk=1');
   assert.equal(c.max, 450); assert.equal(c.levels, 8); assert.deepEqual(overrides, { max: 450, levels: 8 });
   assert.throws(() => readConfig('?max=10'));
+});
+
+test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
+  const ts = [0, 16.7, 33.4, 66.8, 83.5];          // frame 4 comes one frame late
+  assert.equal(frameStats(ts, 16.7, 25).maxGapFrame, 4);
+  assert.equal(frameStats([0, 33.4, 50.1], 16.7, 25).maxGapFrame, 2);   // drop at stimulus onset
+  assert.equal(frameStats([0], 16.7, 25).maxGapFrame, null);
 });

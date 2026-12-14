@@ -216,17 +216,25 @@ for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) state.aborted = true; });
 window.addEventListener('resize', () => { wheel?.resize(); layoutChanged = true; if (!$('scr-test').hidden) drawArrows(); });
 
-async function wait(ms) { const t0 = await raf(); for (;;) { const t = await raf(); if (t - t0 >= ms) return; } }
+async function wait(ms, each) {
+  const t0 = await raf(); each?.();
+  for (;;) { const t = await raf(); if (t - t0 >= ms) return; each?.(); }
+}
 
 async function runOne(t) {
   setButtons(false);
   await waitLandscape();
   wheel.clear(true);
-  await wait(cfg.fixation);
+  // Every DOM/style change happens at fixation onset, not with the first wheel frame (v0.1.4 lost one frame in
+  // 11 of 61 S22 presentations). During the fixation the cross is redrawn every frame, so the canvas is already
+  // producing a frame per vsync when the wheel starts.
+  setButtons(true);
   layoutChanged = false;
+  await wait(cfg.fixation, () => wheel.clear(true));
+  wheel.draw(t.startPhase);   // warm-up: the first wheel draw of the trial is done once, hidden by the clear below
+  wheel.clear(true);
   const ts = []; let t0 = null, resp = null, respAt = null;
   respond = (r, at) => { if (t0 !== null && resp === null) { resp = r; respAt = at; } };
-  setButtons(true);
   for (;;) {
     const now = await raf();
     if (state.aborted) { resp = 'aborted'; break; }

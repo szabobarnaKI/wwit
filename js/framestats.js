@@ -15,11 +15,14 @@ export function frameStats(ts, nominal, maxGapMs) {
   const mean = n ? iv.reduce((s, v) => s + v, 0) / n : NaN;
   const med = median(iv);
   const max = n ? Math.max(...iv) : NaN;
-  let dropped = 0, gaps = 0;
+  let dropped = 0, gaps = 0, maxGapFrame = null;
+  // maxGapFrame: 1-based number of the frame that ENDS the longest interval (2 = the first interval),
+  // so a drop at stimulus onset shows as 2 and one just before the response as nFrames
+  if (n) maxGapFrame = iv.indexOf(max) + 2;
   for (const v of iv) {
     if (nominal > 0 && v > 1.5 * nominal) dropped += Math.max(1, Math.round(v / nominal) - 1);
     if (v > maxGapMs) gaps++;
   }
   return { nFrames: ts.length, meanMs: mean, medianMs: med, maxMs: max,
-    meanHz: 1000 / mean, medianHz: 1000 / med, dropped, gaps, intervals: iv };
+    meanHz: 1000 / mean, medianHz: 1000 / med, dropped, gaps, maxGapFrame, intervals: iv };
 }

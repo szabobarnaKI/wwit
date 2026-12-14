@@ -34,6 +34,11 @@ export class Wheel {
     this.o = { ...WHEEL_DEFAULTS, ...opts };
     this.geom = wheelGeometry();
     this.resize();
+    // layout is read only after a resize, never on every frame (a forced layout read in a frame can cost the frame)
+    this.dirty = false;
+    const mark = () => { this.dirty = true; };
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(mark).observe(canvas);
+    window.addEventListener('resize', mark);
   }
   resize() {
     const dpr = window.devicePixelRatio || 1, r = this.c.getBoundingClientRect();
@@ -44,6 +49,8 @@ export class Wheel {
   setScale(pxPerMm) { this.pxPerMm = pxPerMm; }
   /** keep the backing store matched to the on-screen size, so the wheel never stretches (e.g. after rotation) */
   fit() {
+    if (!this.dirty) return;
+    this.dirty = false;
     const r = this.c.getBoundingClientRect();
     if (Math.abs(r.width - this.cssW) > 0.5 || Math.abs(r.height - this.cssH) > 0.5 || (window.devicePixelRatio || 1) !== this.dpr) this.resize();
   }
