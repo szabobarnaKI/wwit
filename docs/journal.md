@@ -14,3 +14,4 @@ S22 0.1.10 run: 120 Hz, no stalls, 50/50 valid; v50 1121 vs 639 at 60 Hz -> refr
 0.1.11: speeds shown in rpm (CSV unchanged). Branch fixed-60hz holds the 60 Hz update option.
 0.1.12: 120 Hz required (Barna), gap threshold 12.5 ms.
 0.1.13: adaptive top speed (added levels until a non-match at the top), rule per 120 Hz frame (<1800 deg/s), CSV + fit in rpm.
+S22 0.1.13 run analysed: 90/92 valid, adaptive max +8 levels, v50 240.0 rpm (233.8-246.2); fit verified vs Python. Stray root CSV moved to uploads/.

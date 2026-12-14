@@ -1,5 +1,5 @@
 # wwit web app handoff
-Updated 2026-12-14 by thread "Fix dropped frames in wagon wheel test" (branch web-app, mirrored to main)
+Updated 2026-12-14 by thread "Analyse wagon wheel test run" (branch web-app, mirrored to main)
 Versions: app 0.1.13
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
@@ -22,8 +22,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 1. RESOLVED dropped frames: S22 run on 0.1.10 (uploads/wwit_B_2026-12-14T02-31-59-175Z_trials.csv) at 120 Hz:
    50/50 valid, 0 gaps > 25 ms, 6 trials with one missed 120 Hz frame (16.7 ms) mid-trial (max_gap_frame 5-71).
    Same S22: v50 639 deg/s at 60 Hz (0.1.4) vs 1121 (extrapolated, 49/50 match) at 120 Hz -> D19.
-   Next: Barna runs 0.1.13 on the S22 (Motion smoothness Adaptive/High) and uploads both CSVs. Check: valid share
-   with the 12.5 ms gap rule, added_level rows, whether v50_rpm is now inside the tested range.
+   0.1.13 S22 run DONE (uploads/wwit_B_2026-12-14T05-17-13-870Z_trials.csv; no frame log uploaded):
+   119.0 Hz calib, mean 119.5-119.7 Hz; 92 wheels, 90 valid; 2 invalid (one missed 120 Hz frame each, 16.7 ms,
+   trials 84 and 87, both repeated and then valid). Adaptive max added 8 levels (153.3-246.7 rpm); 5/5 match up to
+   233.3, 0/5 at 246.7 (complete separation). v50 240.0 rpm (95% CI 233.8-246.2, Wald); matches tools/firth_ref.py
+   to 1e-5; profile penalized-likelihood CI 233.9-245.8 (computed in container, not in app). CI width = level step.
+   Open for Barna: 50 base wheels (20-140 rpm) all matched for him -> start range / step / refinement near the
+   reversal (decision pending, nothing changed).
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
