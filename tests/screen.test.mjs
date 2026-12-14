@@ -24,3 +24,16 @@ test('speed rule: step per 60 Hz frame below half the dot spacing', () => {
   assert.throws(() => readConfig('?max=900'), /half the dot spacing/);
   assert.throws(() => readConfig('?dots=24'), /half the dot spacing/); // 12 > 7.5
 });
+
+test('stimulus geometry: 10 rings x 12 dots, 30 deg within ring, 15 deg between rings', async () => {
+  globalThis.window ??= {};
+  const { wheelGeometry, RINGS, DOTS_PER_RING } = await import('../js/wheel.js');
+  const g = wheelGeometry();
+  assert.equal(g.length, 120); assert.equal(DOTS_PER_RING, DEFAULTS.dots);
+  const ang = p => (Math.atan2(p.y, p.x) * 180 / Math.PI + 360) % 360;
+  assert.ok(Math.abs(((ang(g[1]) - ang(g[0]) + 360) % 360) - 30) < 1e-9);
+  assert.ok(Math.abs(((ang(g[12]) - ang(g[0]) + 360) % 360) - 15) < 1e-9);
+  const outer = Math.max(...g.map(p => Math.hypot(p.x, p.y) + p.r));
+  assert.ok(Math.abs(outer - 1) < 1e-12);
+  for (let k = 1; k < RINGS.length; k++) assert.ok(RINGS[k][0] > RINGS[k - 1][0] && RINGS[k][1] > RINGS[k - 1][1]);
+});

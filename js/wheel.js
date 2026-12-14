@@ -1,23 +1,28 @@
-// Dot wheel after the "standard" view of the Color Wagon Wheel (Shapiro & Kistler, Illusion
-// of the Year 2012 finalist): concentric rings of dots at 30 degree intervals on a disc.
-// Geometry is computed once; draw() only rotates.
+// Stimulus: vector redraw of Barna's image "variante-s.png" (standard view of the Shapiro & Kistler
+// Color Wagon Wheel, 250x250 px): 10 rings x 12 black dots on white, 30 deg apart within a ring,
+// successive rings offset by 15 deg (which gives the spiral look), radii and dot sizes growing outwards.
+// Values measured from the image with scipy.ndimage (centre of mass and area of each dot), in image px;
+// diameters scaled by 1.0081 so the total ink matches the image (threshold area under-counts edges).
+export const RINGS = [
+  // [ring radius, dot diameter, angular phase of first dot in deg (clockwise from 3 o'clock)]
+  [9.95, 1.74, 9], [13.67, 2.45, 24], [18.18, 3.35, 9], [23.50, 4.87, 24], [30.09, 6.28, 9],
+  [38.18, 8.66, 24], [48.43, 11.67, 9], [61.43, 15.82, 24], [78.22, 21.10, 9], [100.01, 28.30, 24],
+];
+export const DOTS_PER_RING = 12;
+// outer edge of the outermost dots = 100.01 + 28.07/2; this extent is drawn at diameterMm
+const EXTENT = RINGS[RINGS.length - 1][0] + RINGS[RINGS.length - 1][1] / 2;
 
 export const WHEEL_DEFAULTS = Object.freeze({
-  rings: 10, dots: 12, diameterMm: 50,
-  disc: '#ffffff', dot: '#000000', background: '#808080', fixation: '#d00000',
+  diameterMm: 50, dot: '#000000', background: '#ffffff', fixation: '#000000',
 });
 
-/** dot centres and radii in units of the disc radius (disc radius = 1) */
-export function wheelGeometry(rings, dots) {
-  const pitch = 1 / (rings + 0.5);
+/** dot centres and radii in units of the pattern radius (outer edge = 1) */
+export function wheelGeometry() {
   const out = [];
-  for (let k = 1; k <= rings; k++) {
-    const r = k * pitch;
-    const arc = 2 * Math.PI * r / dots;
-    const rad = Math.min(0.22 * pitch, 0.35 * arc);
-    for (let j = 0; j < dots; j++) {
-      const a = 2 * Math.PI * j / dots;
-      out.push({ x: r * Math.cos(a), y: r * Math.sin(a), r: rad });
+  for (const [r, d, ph] of RINGS) {
+    for (let j = 0; j < DOTS_PER_RING; j++) {
+      const a = (ph + 360 * j / DOTS_PER_RING) * Math.PI / 180;
+      out.push({ x: r / EXTENT * Math.cos(a), y: r / EXTENT * Math.sin(a), r: d / 2 / EXTENT });
     }
   }
   return out;
@@ -27,7 +32,7 @@ export class Wheel {
   constructor(canvas, opts) {
     this.c = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
     this.o = { ...WHEEL_DEFAULTS, ...opts };
-    this.geom = wheelGeometry(this.o.rings, this.o.dots);
+    this.geom = wheelGeometry();
     this.resize();
   }
   resize() {
@@ -57,11 +62,9 @@ export class Wheel {
     const cx = this.c.width / 2, cy = this.c.height / 2;
     ctx.setTransform(R, 0, 0, R, cx, cy);
     ctx.rotate(angleDeg * Math.PI / 180);
-    ctx.fillStyle = this.o.disc; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 2 * Math.PI); ctx.fill();
     ctx.fillStyle = this.o.dot; ctx.beginPath();
     for (const d of this.geom) { ctx.moveTo(d.x + d.r, d.y); ctx.arc(d.x, d.y, d.r, 0, 2 * Math.PI); }
     ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = this.o.fixation; ctx.beginPath(); ctx.arc(cx, cy, 2.5 * dpr, 0, 2 * Math.PI); ctx.fill();
   }
 }

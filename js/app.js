@@ -136,7 +136,7 @@ $('btn-go').onclick = () => {
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
-    protocol: JSON.stringify({ ...cfg, rings: WHEEL_DEFAULTS.rings, diameterMm: WHEEL_DEFAULTS.diameterMm,
+    protocol: JSON.stringify({ ...cfg, stimulus: 'variante-s', diameterMm: WHEEL_DEFAULTS.diameterMm,
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
       scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,

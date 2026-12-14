@@ -7,7 +7,7 @@ export const DEFAULTS = Object.freeze({
   max: 720,         // fastest speed, deg/s
   levels: 10,       // number of equally spaced speed levels
   reps: 5,          // repetitions per level (levels*reps = trials)
-  dots: 12,         // dots on the ring
+  dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response

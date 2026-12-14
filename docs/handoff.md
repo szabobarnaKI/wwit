@@ -1,7 +1,7 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Build wagon wheel web app" (branch web-app)
 Versions: app 0.1.0
-Tests: `npm test` 22/22 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
+Tests: `npm test` 23/23 passed in container; headless Chrome smoke run (iPhone 390x844@3 emulation, 8 trials) completed with CSV + frame log.
 
 ## Goal of this phase
 Static web app (no backend) implementing the Gemini design's test logic: 50 trials, rotating dot wheel,
@@ -16,16 +16,17 @@ Not yet confirmed on real phones:
 
 ## Next steps
 1. First real-phone test: Galaxy S22 (Barna, 2026-12-14). Confirm the wheel look and the 5 cm size with a ruler.
-2. Hosting: Barna chose "keep private, no Pages yet" (2026-12-14). Phone testing needs a host.
+2. Hosting: repo made public, GitHub Pages from main (2026-12-14): https://szabobarnaki.github.io/wwit/
 3. Slow-motion video check of timing on a real phone.
 
 ## Decisions
 - D1 2026-12-14: web app instead of KMP; 60 Hz is enough. Validity per trial: any frame interval > 25 ms
   (a missed 60 Hz frame) or median rate < 57 Hz -> trial invalid and re-queued (max 2 repeats/trial, 25/session).
 - D2 2026-12-14: start refused if measured rate < 57 Hz (59.94 Hz panels pass).
-- D3 2026-12-14: stimulus = "standard" view of Shapiro & Kistler Color Wagon Wheel (Barna's link): 10 rings x 12
-  black dots at 30 deg on a white disc, grey background, red fixation dot, 5 cm diameter. Built from the page's text
-  description (the page is a Snap! animation; image not retrieved).
+- D3 2026-12-14 (Barna's image variante-s.png, 250 px): vector redraw in js/wheel.js RINGS: 10 rings x 12 black dots
+  on white, 30 deg apart within a ring, successive rings offset 15 deg (spiral look), radii/dot sizes measured from the
+  image (scipy.ndimage). Mean abs pixel difference vs image 3.3/255. Outer dot edge diameter = 50 mm. No fixation dot
+  during the stimulus; black cross only in the 500 ms before it. tools/render_stimulus.html renders it at image size.
 - D4 2026-12-14: NO user screen-size calibration (Barna rejected it). Scale from device: iPhone table by CSS size+dpr
   (js/screensize.js), Android model via UA Client Hints + ANDROID_PPI table, fallback 160 CSS px/in (+-15%).
 - D5 2026-12-14: timeouts / dropped frames / interruptions re-queued at end (design 5.3 recommendation).
@@ -43,7 +44,7 @@ Not yet confirmed on real phones:
 
 ## Open questions for Barna
 - Further study phone models after the S22 (add to ANDROID_PPI).
-- Hosting for the phone link (repo private, no Pages yet).
+
 
 ## Files
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.
