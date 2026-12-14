@@ -1,6 +1,6 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
 import { APP_VERSION, UPLOAD, readConfig } from './config.js';
-import { buildPayload, postRun, runBase } from './upload.js';
+import { buildPayload, postRun, runBase, getDeviceId } from './upload.js';
 import { mulberry32, IntervalSession } from './trials.js';
 import { frameStats } from './framestats.js';
 import { firthLogit } from './firth.js';
@@ -11,7 +11,8 @@ import { detectScale } from './screensize.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
-const LS_USER = 'wwit.lastUser';   // 0.1.19 (Barna): the phone remembers the last participant ID
+const LS_USER = 'wwit.lastUser';
+const DEVICE_ID = getDeviceId();   // 0.1.21: random phone ID, in file names and CSV (device_id)   // 0.1.19 (Barna): the phone remembers the last participant ID
 // 0.1.17 (Barna): degrees per frame is the primary measure (protocol, fit, result); rpm is secondary
 // (rpm = deg/frame x Hz / 6). Results saved by 0.1.11-0.1.16 were fitted in rpm (fit.units 'rpm').
 const rpm = dps => dps / 6;
@@ -29,7 +30,7 @@ function show(id) {
 }
 
 // ---------- start screen ----------
-$('version').textContent = `Version ${APP_VERSION}` +
+$('version').textContent = `Version ${APP_VERSION} · phone ID ${DEVICE_ID}` +
   (Object.keys(overrides).length ? ` · protocol overrides: ${JSON.stringify(overrides)}` : '');
 function sizeStatus() {
   const sc = state.scale;
@@ -160,7 +161,7 @@ $('btn-go').onclick = () => {
   state.session = new IntervalSession(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
-    userId: state.userId, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
+    userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
     protocol: JSON.stringify({ ...cfg, stimulus: 'variante-s', diameterMm: WHEEL_DEFAULTS.diameterMm,
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
       scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy }),
@@ -335,6 +336,7 @@ function renderResult(meta, attempts, fit) {
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit, meta);
+  meta = { ...meta, deviceId: meta.deviceId ?? DEVICE_ID };   // runs saved before 0.1.21 were made on this phone
   const base = runBase(meta);
   showUpload(meta);
   const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
@@ -421,7 +423,7 @@ async function uploadRun(startedAt) {
   if (!s) { if (shownRun === startedAt) $('up-status').textContent = 'This run is no longer stored on the phone; use Download.'; return; }
   sendingNow.add(startedAt);
   if (shownRun === startedAt) { $('up-status').textContent = upText({ status: 'sending' }); $('btn-upload').disabled = true; }
-  const res = await postRun(UPLOAD.url, buildPayload(UPLOAD.key, s.meta, s.attempts, s.fit));
+  const res = await postRun(UPLOAD.url, buildPayload(UPLOAD.key, s.meta, s.attempts, s.fit, DEVICE_ID));
   sendingNow.delete(startedAt);
   setUploadState(startedAt, res.ok ? { status: 'done', at: new Date().toISOString() }
     : { status: 'pending', error: res.error, at: new Date().toISOString() });

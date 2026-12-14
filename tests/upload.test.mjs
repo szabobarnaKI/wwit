@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPayload, postRun, runBase } from '../js/upload.js';
+import { buildPayload as bp, postRun, runBase, getDeviceId, newDeviceId } from '../js/upload.js';
+const buildPayload = (k, m, a, f) => bp(k, m, a, f, 'K7M2QX9A');
 import worker from '../tools/upload-worker/worker.js';
 
 const meta = { userId: 'SUBJ-0042', startedAt: '2026-12-14T09:00:00.123Z', appVersion: '0.1.20', sessionId: 's1' };
@@ -8,13 +9,23 @@ const attempts = [{ index: 0, order: 0, attempt: 1, valid: true, match: 1, frame
 const env = { GITHUB_TOKEN: 't', REPO: 'o/wwit-data', BRANCH: 'main', DIR: 'runs', UPLOAD_KEY: 'k',
   ALLOWED_ORIGIN: 'https://szabobarnaki.github.io' };
 
-test('payload: two files under the participant folder', () => {
+test('payload: files under ID / phone ID, phone ID in names and CSVs', () => {
   const p = buildPayload('k', meta, attempts, {});
-  assert.equal(runBase(meta), 'wwit_SUBJ-0042_2026-12-14T09-00-00-123Z');
   assert.deepEqual(p.files.map(f => f.path), [
-    'SUBJ-0042/wwit_SUBJ-0042_2026-12-14T09-00-00-123Z_trials.csv',
-    'SUBJ-0042/wwit_SUBJ-0042_2026-12-14T09-00-00-123Z_frames.csv']);
-  assert.match(p.files[1].content, /interval_ms/);
+    'SUBJ-0042/K7M2QX9A/wwit_SUBJ-0042_K7M2QX9A_2026-12-14T09-00-00-123Z_trials.csv',
+    'SUBJ-0042/K7M2QX9A/wwit_SUBJ-0042_K7M2QX9A_2026-12-14T09-00-00-123Z_frames.csv']);
+  for (const f of p.files) assert.match(f.content.split('\r\n')[1], /^s1,SUBJ-0042,K7M2QX9A,/);
+  // a run's own phone ID wins over the current phone's
+  assert.match(bp('k', { ...meta, deviceId: 'AAAA2222' }, attempts, {}, 'K7M2QX9A').files[0].path, /^SUBJ-0042\/AAAA2222\/wwit_SUBJ-0042_AAAA2222_/);
+  assert.equal(runBase({ ...meta, deviceId: 'K7M2QX9A' }), 'wwit_SUBJ-0042_K7M2QX9A_2026-12-14T09-00-00-123Z');
+});
+
+test('phone ID: 8 unambiguous characters, made once and kept', () => {
+  const store = new Map(), st = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const a = getDeviceId(st), b = getDeviceId(st);
+  assert.match(a, /^[A-HJ-NP-Z2-9]{8}$/); assert.equal(a, b);
+  const ids = new Set(Array.from({ length: 2000 }, () => newDeviceId())); assert.equal(ids.size, 2000);
+  store.set('wwit.deviceId', 'bad'); assert.notEqual(getDeviceId(st), 'bad');
 });
 
 // worker with GitHub mocked; returns the PUTs it made
@@ -32,7 +43,7 @@ test('worker commits both files with base64 content', async () => {
   const { status, body, calls, cors } = await runWorker(p);
   assert.equal(status, 200); assert.ok(body.ok); assert.equal(cors, env.ALLOWED_ORIGIN);
   assert.equal(calls.length, 2);
-  assert.equal(calls[0].url, 'https://api.github.com/repos/o/wwit-data/contents/runs/SUBJ-0042/wwit_SUBJ-0042_2026-12-14T09-00-00-123Z_trials.csv');
+  assert.equal(calls[0].url, 'https://api.github.com/repos/o/wwit-data/contents/runs/SUBJ-0042/K7M2QX9A/wwit_SUBJ-0042_K7M2QX9A_2026-12-14T09-00-00-123Z_trials.csv');
   const sent = JSON.parse(calls[0].init.body);
   assert.equal(Buffer.from(sent.content, 'base64').toString('utf8'), p.files[0].content);
   assert.equal(sent.branch, 'main'); assert.equal(calls[0].init.method, 'PUT');
@@ -45,9 +56,11 @@ test('worker: existing file (422) counts as done, never overwritten', async () =
 
 test('worker refuses wrong key, bad paths and GitHub errors', async () => {
   assert.equal((await runWorker(buildPayload('x', meta, attempts, {}))).status, 403);
-  const p = buildPayload('k', meta, attempts, {}); p.files[0].path = '../x/wwit_a_trials.csv';
+  const p = buildPayload('k', meta, attempts, {}); p.files[0].path = '../K7M2QX9A/wwit_a_trials.csv';
   const r = await runWorker(p); assert.equal(r.status, 400); assert.equal(r.calls.length, 0);
-  const p2 = buildPayload('k', meta, attempts, {}); p2.files[0].path = 'A/evil.js';
+  const p2 = buildPayload('k', meta, attempts, {}); p2.files[0].path = 'A/K7M2QX9A/evil.js';
+  assert.equal((await runWorker(p2)).status, 400);
+  p2.files[0].path = 'A/wwit_A_x_trials.csv';   // no phone folder
   assert.equal((await runWorker(p2)).status, 400);
   assert.equal((await runWorker(buildPayload('k', meta, attempts, {}), [500])).status, 502);
 });

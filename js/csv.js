@@ -12,7 +12,7 @@ export function toCsv(cols, rows) {
 }
 
 export const TRIAL_COLS = [
-  'session_id', 'user_id', 'app_version', 'started_at', 'protocol', 'seed', 'calib_hz',
+  'session_id', 'user_id', 'device_id', 'app_version', 'started_at', 'protocol', 'seed', 'calib_hz',
   'screen_w', 'screen_h', 'dpr', 'user_agent',
   'order', 'trial', 'attempt', 'added_level', 'level_phase', 'interval_lo_dpf', 'interval_hi_dpf', 'speed_dpf', 'speed_rpm', 'speed_dps', 'true_dir', 'response', 'match', 'rt_ms',
   'stim_ms', 'n_frames', 'mean_hz', 'median_interval_ms', 'max_interval_ms', 'max_gap_frame',
@@ -29,7 +29,7 @@ export function trialRows(meta, attempts, fit) {
   const highN = hi.length, highShare = highN ? hi.reduce((n, a) => n + a.match, 0) / highN : undefined;
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
   return attempts.map(a => ({
-    session_id: meta.sessionId, user_id: meta.userId, app_version: meta.appVersion,
+    session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,
     order: a.order, trial: a.index, attempt: a.attempt, added_level: !!a.added, level_phase: a.phase || 'base',
@@ -49,13 +49,13 @@ export function trialRows(meta, attempts, fit) {
   }));
 }
 
-export const FRAME_COLS = ['session_id', 'user_id', 'order', 'trial', 'attempt', 'frame', 't_ms', 'interval_ms'];
+export const FRAME_COLS = ['session_id', 'user_id', 'device_id', 'order', 'trial', 'attempt', 'frame', 't_ms', 'interval_ms'];
 
 export function frameRows(meta, attempts) {
   const rows = [];
   for (const a of attempts) {
     const ts = a.frameTimes ?? [];
-    ts.forEach((t, k) => rows.push({ session_id: meta.sessionId, user_id: meta.userId, order: a.order,
+    ts.forEach((t, k) => rows.push({ session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, order: a.order,
       trial: a.index, attempt: a.attempt, frame: k + 1, t_ms: t - ts[0],
       interval_ms: k ? t - ts[k - 1] : null }));
   }

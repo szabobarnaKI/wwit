@@ -3,16 +3,37 @@
 // The app is public, so it holds no GitHub token; UPLOAD.key only filters junk, it is not a secret.
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 
-export const runBase = meta => `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;
+// 0.1.21 (Barna): testers type any name, so two people may use the same ID, but never on the same phone; each
+// person may run and upload many times. So every phone gets a random PHONE ID (kept in localStorage, made once) and
+// files are named by ID + phone ID + start time (ms): runs/<ID>/<phone>/wwit_<ID>_<phone>_<time>_trials.csv.
+// Clearing the browser's site data makes a new phone ID.
+const LS_DEVICE = 'wwit.deviceId';
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no I O 0 1
+export function newDeviceId(rand = n => crypto.getRandomValues(new Uint8Array(n))) {
+  return Array.from(rand(8), b => ALPHABET[b % 32]).join('');
+}
+export function getDeviceId(storage = globalThis.localStorage) {
+  let id = null;
+  try { id = storage.getItem(LS_DEVICE); } catch { /* no storage */ }
+  if (!/^[A-Z2-9]{8}$/.test(id ?? '')) {
+    id = newDeviceId();
+    try { storage.setItem(LS_DEVICE, id); } catch { /* private mode: new ID each time */ }
+  }
+  return id;
+}
 
-// files to commit: <userId>/<base>_trials.csv and <userId>/<base>_frames.csv (the worker adds its folder)
-export function buildPayload(key, meta, attempts, fit) {
-  const base = runBase(meta);
+export const runBase = meta => `wwit_${meta.userId}_${meta.deviceId ?? 'NODEVICE'}_${meta.startedAt.replace(/[:.]/g, '-')}`;
+
+// files to commit (the worker adds its folder). Runs saved before 0.1.21 have no deviceId: they were made on this
+// phone, so they get this phone's ID.
+export function buildPayload(key, meta0, attempts, fit, deviceId) {
+  const meta = { ...meta0, deviceId: meta0.deviceId ?? deviceId };
+  const base = runBase(meta), dir = `${meta.userId}/${meta.deviceId}`;
   return {
     key, runId: base, appVersion: meta.appVersion,
     files: [
-      { path: `${meta.userId}/${base}_trials.csv`, content: toCsv(TRIAL_COLS, trialRows(meta, attempts, fit)) },
-      { path: `${meta.userId}/${base}_frames.csv`, content: toCsv(FRAME_COLS, frameRows(meta, attempts)) },
+      { path: `${dir}/${base}_trials.csv`, content: toCsv(TRIAL_COLS, trialRows(meta, attempts, fit)) },
+      { path: `${dir}/${base}_frames.csv`, content: toCsv(FRAME_COLS, frameRows(meta, attempts)) },
     ],
   };
 }

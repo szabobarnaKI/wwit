@@ -38,7 +38,10 @@ screen and Past sessions show the button. Older runs still stored on the phone c
 
 ## What happens
 - Pressing the button is the consent; the text under it says what is sent (participant ID, responses, phone
-  model; no name). Files: `runs/<ID>/wwit_<ID>_<time>_trials.csv` and `..._frames.csv`, one commit each.
+  model; no name). Files: `runs/<ID>/<phone ID>/wwit_<ID>_<phone ID>_<time>_trials.csv` and `..._frames.csv`, one commit each.
+  The phone ID is a random 8-character code made once per phone (shown on the start screen, and in the CSV column
+  device_id), so two testers who type the same name on different phones never mix, and repeated runs of one person
+  are separate files by start time. Clearing the browser's site data gives the phone a new phone ID.
 - No network or an error: the run is marked "not uploaded" and retried automatically when the app is next opened
   (or when the phone comes back online). An upload never overwrites a file already there.
 - Junk: the Worker address and key are public, so anyone could send files; the Worker accepts only WWIT file names

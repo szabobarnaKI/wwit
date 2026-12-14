@@ -9,7 +9,8 @@
 //   ALLOWED_ORIGIN https://szabobarnaki.github.io
 
 const MAX_FILE = 20 * 1024 * 1024;                     // bytes per file
-const PATH_RE = /^[A-Za-z0-9_.-]{1,64}\/wwit_[A-Za-z0-9_.-]{1,140}_(trials|frames)\.csv$/;
+// <ID>/<phone ID>/wwit_<ID>_<phone ID>_<time>_trials|frames.csv (app 0.1.21)
+const PATH_RE = /^[A-Za-z0-9_.-]{1,64}\/[A-Z2-9]{8}\/wwit_[A-Za-z0-9_.-]{1,160}_(trials|frames)\.csv$/;
 
 function b64(text) {                                   // UTF-8 text -> base64, in chunks (large frame logs)
   const bytes = new TextEncoder().encode(text);

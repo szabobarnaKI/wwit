@@ -1,7 +1,7 @@
 # wwit web app handoff
 Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
-Versions: app 0.1.20 (0.1.19-0.1.20 = UI only: white screens, remembered participant, GitHub upload; protocol = 0.1.18)
-Tests: `npm test` 38/38 (0.1.20, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
+Versions: app 0.1.21 (0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Tests: `npm test` 39/39 (0.1.21, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -28,6 +28,11 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D31 2026-12-14 (Barna: users type any name, so IDs may repeat across phones but not on one phone; each person may
+  run and upload many times; 0.1.21): random 8-char PHONE ID per phone (localStorage 'wwit.deviceId', alphabet
+  without I O 0 1), shown on the start screen. CSV column device_id (trials + frames). File names
+  wwit_<ID>_<phone>_<startedAt ms>_trials|frames.csv (downloads too); upload path runs/<ID>/<phone>/. Runs saved
+  before 0.1.21 get the current phone's ID. Cleared site data -> new phone ID. Worker PATH_RE requires the phone folder.
 - D29 2026-12-14 (Barna: "phone remembers the user from run to run, with the option to change", 0.1.19): last ID in
   localStorage 'wwit.lastUser' (saved on Continue). Start screen shows it with "Change participant" (then the ID input
   and QR scan); a QR scan also switches to the input. Result screen button "New participant" -> "Back to start".
