@@ -13,42 +13,47 @@
 </head>
 <body>
 
-<section id="scr-start" class="screen">
-  <h1>Wagon Wheel Illusion Test</h1>
-  <label for="pid">Participant ID</label>
-  <input id="pid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SUBJ-0042">
-  <div class="row">
+<section id="scr-start" class="screen two">
+  <div class="col">
+    <h1>Wagon Wheel Illusion Test</h1>
+    <label for="pid">Participant ID</label>
+    <input id="pid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SUBJ-0042">
+    <p id="pid-msg" class="msg"></p>
+    <button id="btn-begin" class="primary">Continue</button>
+  </div>
+  <div class="col">
     <button id="btn-scan" class="secondary">Scan QR code</button>
-  </div>
-  <video id="qr-video" playsinline muted hidden></video>
-  <p id="pid-msg" class="msg"></p>
-  <p id="size-status" class="small"></p>
-  <div class="row">
+    <video id="qr-video" playsinline muted hidden></video>
     <button id="btn-history" class="secondary">Past sessions</button>
-  </div>
-  <button id="btn-begin" class="primary">Continue</button>
-  <p class="small" id="version"></p>
-</section>
-
-
-<section id="scr-check" class="screen" hidden>
-  <h2>Checking the display</h2>
-  <p id="check-msg">Measuring the screen refresh rate. Please keep still.</p>
-  <canvas id="check-canvas" class="mini"></canvas>
-  <p id="check-result"></p>
-  <div class="row">
-    <button id="btn-check-retry" class="secondary" hidden>Measure again</button>
-    <button id="btn-check-ok" class="primary" hidden>Continue</button>
+    <p id="size-status" class="small"></p>
+    <p class="small" id="version"></p>
   </div>
 </section>
 
-<section id="scr-instr" class="screen" hidden>
-  <h2>Instructions</h2>
-  <p>A wheel of dots will turn. Look at the middle of the wheel.</p>
-  <p>Hold the phone sideways. Tap the <b>left arrow</b> if the wheel seems to turn <b>clockwise</b>, or the <b>right arrow</b> if it seems to turn <b>counter-clockwise</b>.</p>
-  <p>Answer as soon as you are sure. Each wheel disappears after 10 seconds.</p>
-  <p id="instr-n" class="small"></p>
-  <button id="btn-go" class="primary">Start</button>
+<section id="scr-check" class="screen two" hidden>
+  <div class="col">
+    <h2>Checking the display</h2>
+    <p id="check-msg">Measuring the screen refresh rate. Please keep still.</p>
+    <p id="check-result"></p>
+    <div class="row">
+      <button id="btn-check-retry" class="secondary" hidden>Measure again</button>
+      <button id="btn-check-ok" class="primary" hidden>Continue</button>
+    </div>
+  </div>
+  <div class="col center"><canvas id="check-canvas" class="square"></canvas></div>
+</section>
+
+<section id="scr-instr" class="screen two" hidden>
+  <div class="col">
+    <h2>Instructions</h2>
+    <p>A wheel of dots will turn. Look at the middle of the wheel.</p>
+    <p>Tap the <b>left arrow</b> if the wheel seems to turn <b>clockwise</b>, or the <b>right arrow</b> if it seems to turn <b>counter-clockwise</b>.</p>
+    <p>Answer as soon as you are sure. Each wheel disappears after 10 seconds.</p>
+  </div>
+  <div class="col center">
+    <p id="instr-n" class="small"></p>
+    <button id="btn-go" class="primary big">Start</button>
+  </div>
 </section>
 
 <section id="scr-test" class="screen test" hidden>
@@ -70,16 +75,12 @@
   <button id="btn-resume" class="primary">Check display and continue</button>
 </section>
 
-<section id="scr-result" class="screen" hidden>
-  <h2>Result</h2>
-  <div id="res-main"></div>
-  <canvas id="res-plot"></canvas>
-  <div id="res-detail" class="small"></div>
-  <div class="row">
+<section id="scr-result" class="screen two" hidden>
+  <div class="col wide"><canvas id="res-plot"></canvas></div>
+  <div class="col">
+    <div id="res-main"></div>
     <button id="btn-csv" class="primary">Download trials CSV</button>
     <button id="btn-frames" class="secondary">Download frame log</button>
-  </div>
-  <div class="row">
     <button id="btn-share" class="secondary" hidden>Share CSV</button>
     <button id="btn-new" class="secondary">New participant</button>
   </div>

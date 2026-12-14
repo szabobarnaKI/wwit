@@ -288,16 +288,10 @@ function finish() {
 const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
-  const pct = valid.length ? 100 * valid.reduce((s, a) => s + a.match, 0) / valid.length : NaN;
   $('res-main').innerHTML = fit.validCurve
-    ? `50% reversal speed: <b>${f2(fit.v50)} °/s</b><br><span class="small">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} °/s (delta method)</span>`
-    : '<span class="bad">No valid 50% point</span>';
-  $('res-detail').innerHTML = `ID ${meta.userId} · ${new Date(meta.startedAt).toLocaleString()}<br>`
-    + `b0 = ${f2(fit.b0, 4)} (SE ${f2(fit.se0, 4)}), b1 = ${f2(fit.b1, 6)} (SE ${f2(fit.se1, 6)}), Firth fit on ${fit.n ?? 0} valid trials`
-    + `${fit.converged === false ? ' (did not converge)' : ''}<br>`
-    + `Matches: ${f2(pct)}% · presentations: ${attempts.length} · repeated: ${attempts.filter(a => a.requeued).length}`
-    + ` · display ${f2(meta.calibHz)} Hz`
-    + (fit.warnings?.length ? `<br><span class="bad">${fit.warnings.join('<br>')}</span>` : '');
+    ? `<div class="small">50% reversal speed</div><div class="est">${f2(fit.v50)} °/s</div>`
+      + `<div class="ci">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} °/s</div>`
+    : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit);
   const base = `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;

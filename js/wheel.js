@@ -42,7 +42,13 @@ export class Wheel {
   }
   /** pxPerMm in CSS px */
   setScale(pxPerMm) { this.pxPerMm = pxPerMm; }
+  /** keep the backing store matched to the on-screen size, so the wheel never stretches (e.g. after rotation) */
+  fit() {
+    const r = this.c.getBoundingClientRect();
+    if (Math.abs(r.width - this.cssW) > 0.5 || Math.abs(r.height - this.cssH) > 0.5 || (window.devicePixelRatio || 1) !== this.dpr) this.resize();
+  }
   clear(fix = false) {
+    this.fit();
     const { ctx } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = this.o.background; ctx.fillRect(0, 0, this.c.width, this.c.height);
@@ -55,6 +61,7 @@ export class Wheel {
   }
   /** angle in degrees, positive = clockwise on screen */
   draw(angleDeg) {
+    this.fit();
     const { ctx, dpr } = this;
     const R = this.o.diameterMm / 2 * this.pxPerMm * dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
