@@ -19,16 +19,12 @@ Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in l
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
-1. Barna: full S22 run on 0.1.10 (check the start screen says 0.1.10; Pages + browser cache can lag ~10 min), then
-   upload BOTH CSVs (trials + frame log). Claude: check gaps_over_25ms and max_gap_frame (2 = drop at wheel onset).
-   Evidence so far: the two runs uploaded as "0.1.8" (uploads/wwit_B_2026-12-14T02-18*, wwit_B018_*) were really
-   0.1.6 (stale cache). calib_hz 119: the S22 ran at 120 Hz (median interval 8.4 ms), and 70 of 75 presentations
-   in each run had ONE stall of 73-86 ms (gaps 1-2), so ~all were re-queued, maxExtra (25) ran out, fit on 3-4
-   trials (meaningless v50). The v0.1.4 run at 60 Hz had one 33 ms gap in 11/61. Hypothesis: adaptive refresh
-   slows the panel on the static fixation/blank screens and the speed-up at wheel onset stalls. 0.1.7-0.1.9
-   redraw the canvas every frame during fixation AND the blank (plus warm-up draw, style changes at fixation
-   onset, no per-frame layout read). Untested on a phone. If stalls persist, ask Barna about Settings > Display >
-   Motion smoothness, and look at max_gap_frame + the frame log.
+1. RESOLVED dropped frames: S22 run on 0.1.10 (uploads/wwit_B_2026-12-14T02-31-59-175Z_trials.csv) at 120 Hz:
+   50/50 valid, 0 gaps > 25 ms, 6 trials with one missed 120 Hz frame (16.7 ms) mid-trial (max_gap_frame 5-71).
+   OPEN (Barna to decide): same S22, 120 Hz: 49/50 match up to 840 deg/s, v50 1121 (extrapolated); at 60 Hz
+   (v0.1.4) v50 was 639. Step per frame halves at 120 Hz, so the result depends on the panel rate. Recommended:
+   update the wheel at a fixed 60 Hz on every phone (on 120 Hz panels draw a new angle every 2nd vsync; redraw the
+   same angle in between to keep the panel at speed). Frame validity then judged on the 60 Hz update grid.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
 
