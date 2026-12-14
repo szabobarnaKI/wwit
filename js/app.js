@@ -115,12 +115,13 @@ async function runCheck(next) {
   w.clear();
   const hz = s.medianHz;
   state.calib = { hz, nominalMs: s.medianMs, meanHz: s.meanHz, gaps: s.gaps, dropped: s.dropped };
-  const okRate = hz >= cfg.minHz;
+  const okRate = hz >= cfg.minHz && hz <= cfg.maxHz;
   $('check-result').innerHTML = `Refresh rate: <b>${hz.toFixed(1)} Hz</b> (mean ${s.meanHz.toFixed(1)} Hz, `
     + `${s.gaps} frame gaps over ${cfg.maxGapMs} ms in ${(s.nFrames)} frames).<br>`
-    + (okRate ? '<span class="ok">The display is fast enough.</span>'
-      : `<span class="bad">Below ${cfg.minHz} Hz: the test cannot run. Turn off Low Power Mode / battery saver, `
-        + 'close other apps, plug in the charger, and measure again.</span>');
+    + (okRate ? '<span class="ok">The display runs at 120 Hz.</span>'
+      : `<span class="bad">The test needs a 120 Hz display (${cfg.minHz}-${cfg.maxHz} Hz). `
+        + 'On Samsung: Settings > Display > Motion smoothness > Adaptive (or High). Turn off battery saver / '
+        + 'Low Power Mode, plug in the charger, and measure again. Phones with a 60 Hz screen cannot run the test.</span>');
   $('btn-check-retry').hidden = false; $('btn-check-ok').hidden = !okRate;
 }
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
@@ -248,7 +249,7 @@ async function runOne(t) {
   }
   respond = null; setButtons(false); wheel.clear(false);
   const f = frameStats(ts, state.calib.nominalMs, cfg.maxGapMs);
-  const rateOk = !(f.medianHz < cfg.minHz);
+  const rateOk = !(f.medianHz < cfg.minHz) && !(f.medianHz > cfg.maxHz);
   const frameOk = f.gaps === 0 && rateOk && ts.length > 1;
   const rec = state.session.record({
     response: resp, rtMs: (resp === 'cw' || resp === 'ccw') ? respAt - t0 : null,
@@ -277,7 +278,7 @@ async function runTrials() {
       running = false;
       $('pause-msg').textContent = rec.reason === 'aborted'
         ? 'The test was interrupted (the app was hidden). The interrupted wheel will be shown again.'
-        : 'The display slowed down below 60 Hz (for example Low Power Mode). The display will be checked again.';
+        : 'The display left 120 Hz (for example battery saver). The display will be checked again.';
       show('scr-pause'); return;
     }
   }

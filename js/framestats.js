@@ -7,7 +7,7 @@ export function median(a) {
 }
 
 /** @param {number[]} ts frame timestamps (ms) @param {number} nominal display period (ms)
- *  @param {number} maxGapMs interval above which a 60 Hz frame counts as missed */
+ *  @param {number} maxGapMs interval above which a display frame counts as missed */
 export function frameStats(ts, nominal, maxGapMs) {
   const iv = [];
   for (let i = 1; i < ts.length; i++) iv.push(ts[i] - ts[i - 1]);

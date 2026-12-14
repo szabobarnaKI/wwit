@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?max=450&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.11';
+export const APP_VERSION = '0.1.12';
 
 export const DEFAULTS = Object.freeze({
   min: 120,         // slowest speed, deg/s (Barna 2026-12-14: 120-840)
@@ -11,8 +11,11 @@ export const DEFAULTS = Object.freeze({
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
-  minHz: 57,        // calibration below this refuses to start (59.94 Hz panels pass)
-  maxGapMs: 25,     // a frame interval above this (1.5 x 16.7 ms) means a 60 Hz frame was missed
+  // Barna 2026-12-14: the test runs only at 120 Hz (v50 depends on the refresh rate: the same S22 gave 639 deg/s
+  // at 60 Hz and > 840 at 120 Hz), so every phone shows the same stimulus. 60 Hz screens are refused.
+  minHz: 115,       // calibration outside minHz..maxHz refuses to start
+  maxHz: 125,
+  maxGapMs: 12.5,   // a frame interval above this (1.5 x 8.33 ms) means a 120 Hz frame was missed
   maxRepeats: 2,    // per scheduled trial, repeats after timeout / dropped frames / interruption
   maxExtra: 25,     // repeats per session in total
   seed: 0,          // 0 = random seed (the seed used is recorded)
