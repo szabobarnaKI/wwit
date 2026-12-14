@@ -1,0 +1,304 @@
+// UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
+import { APP_VERSION, readConfig } from './config.js';
+import { buildSchedule, mulberry32, Session } from './trials.js';
+import { frameStats } from './framestats.js';
+import { firthLogit } from './firth.js';
+import { parseQrPayload, cleanId } from './qrpayload.js';
+import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
+import { Wheel, WHEEL_DEFAULTS } from './wheel.js';
+import { detectScale } from './screensize.js';
+
+const $ = id => document.getElementById(id);
+const LS_HIST = 'wwit.history';
+const raf = () => new Promise(r => requestAnimationFrame(r));
+
+let cfg, overrides;
+try { ({ cfg, overrides } = readConfig()); }
+catch (e) { document.body.textContent = e.message; throw e; }
+
+const state = { userId: null, pxPerMm: null, scale: null,
+  calib: null, session: null, meta: null, fit: null, aborted: false };
+
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+}
+
+// ---------- start screen ----------
+$('version').textContent = `Version ${APP_VERSION}` +
+  (Object.keys(overrides).length ? ` · protocol overrides: ${JSON.stringify(overrides)}` : '');
+function sizeStatus() {
+  const sc = state.scale;
+  $('size-status').textContent = sc
+    ? `Screen scale: ${sc.method} (${sc.model || 'model unknown'}), accuracy ${sc.accuracy}.`
+    : 'Detecting the screen…';
+}
+detectScale().then(sc => { state.scale = sc; state.pxPerMm = sc.pxPerMm; sizeStatus(); });
+sizeStatus();
+
+$('btn-begin').onclick = () => {
+  const id = cleanId($('pid').value);
+  if (!id) { $('pid-msg').textContent = 'Enter an ID: letters, digits, - _ . (up to 64 characters).'; return; }
+  if (!state.pxPerMm) { $('pid-msg').textContent = 'Still detecting the screen, try again.'; return; }
+  state.userId = id; $('pid-msg').textContent = '';
+  stopScan();
+  requestFullscreenAndWakeLock();
+  runCheck('instr');
+};
+
+// ---------- QR scanning ----------
+let scanStream = null, scanning = false;
+async function startScan() {
+  if (!navigator.mediaDevices?.getUserMedia) { $('pid-msg').textContent = 'Camera not available; type the ID.'; return; }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  } catch { $('pid-msg').textContent = 'Camera permission denied; type the ID.'; return; }
+  const v = $('qr-video'); v.srcObject = scanStream; v.hidden = false; await v.play();
+  scanning = true; $('btn-scan').textContent = 'Stop scanning';
+  const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  while (scanning) {
+    await new Promise(r => setTimeout(r, 150));
+    if (!v.videoWidth) continue;
+    let text = null;
+    try {
+      if (detector) { const c = await detector.detect(v); text = c[0]?.rawValue ?? null; }
+      else if (window.jsQR) {
+        cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0);
+        const img = cx.getImageData(0, 0, cv.width, cv.height);
+        text = window.jsQR(img.data, img.width, img.height)?.data ?? null;
+      }
+    } catch { /* keep scanning */ }
+    if (text) {
+      const id = parseQrPayload(text);
+      if (id) { $('pid').value = id; $('pid-msg').textContent = ''; stopScan(); }
+      else $('pid-msg').textContent = 'QR code found, but it holds no valid ID.';
+    }
+  }
+}
+function stopScan() {
+  scanning = false;
+  scanStream?.getTracks().forEach(t => t.stop()); scanStream = null;
+  $('qr-video').hidden = true; $('btn-scan').textContent = 'Scan QR code';
+}
+$('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
+
+// ---------- fullscreen / wake lock ----------
+let wakeLock = null;
+async function requestFullscreenAndWakeLock() {
+  try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch { /* iPhone Safari has none */ }
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
+}
+
+// ---------- refresh-rate check ----------
+async function measureRate(wheel, ms = 2500, warm = 500) {
+  const ts = []; let t0 = null;
+  for (;;) {
+    const t = await raf();
+    if (t0 === null) t0 = t;
+    wheel.draw((t - t0) * 0.09);
+    if (t - t0 >= warm) ts.push(t);
+    if (t - t0 >= warm + ms) break;
+  }
+  const first = frameStats(ts, 0, cfg.maxGapMs);
+  return frameStats(ts, first.medianMs, cfg.maxGapMs);
+}
+
+let afterCheck = 'instr';
+async function runCheck(next) {
+  afterCheck = next; show('scr-check');
+  $('btn-check-ok').hidden = true; $('btn-check-retry').hidden = true; $('check-result').textContent = '';
+  const w = new Wheel($('check-canvas'), { diameterMm: 30 }); w.setScale(state.pxPerMm);
+  const s = await measureRate(w);
+  w.clear();
+  const hz = s.medianHz;
+  state.calib = { hz, nominalMs: s.medianMs, meanHz: s.meanHz, gaps: s.gaps, dropped: s.dropped };
+  const okRate = hz >= cfg.minHz;
+  $('check-result').innerHTML = `Refresh rate: <b>${hz.toFixed(1)} Hz</b> (mean ${s.meanHz.toFixed(1)} Hz, `
+    + `${s.gaps} frame gaps over ${cfg.maxGapMs} ms in ${(s.nFrames)} frames).<br>`
+    + (okRate ? '<span class="ok">The display is fast enough.</span>'
+      : `<span class="bad">Below ${cfg.minHz} Hz: the test cannot run. Turn off Low Power Mode / battery saver, `
+        + 'close other apps, plug in the charger, and measure again.</span>');
+  $('btn-check-retry').hidden = false; $('btn-check-ok').hidden = !okRate;
+}
+$('btn-check-retry').onclick = () => runCheck(afterCheck);
+$('btn-check-ok').onclick = () => {
+  if (afterCheck === 'instr') {
+    $('instr-n').textContent = `${cfg.levels * cfg.reps} wheels, about ${Math.ceil(cfg.levels * cfg.reps * 5 / 60)} minutes.`;
+    show('scr-instr');
+  } else { show('scr-test'); runTrials(); }
+};
+
+// ---------- session ----------
+$('btn-go').onclick = () => {
+  const seed = cfg.seed || (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
+  const rng = mulberry32(seed);
+  state.session = new Session(buildSchedule(cfg, rng), cfg);
+  state.meta = {
+    sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
+    userId: state.userId, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
+    protocol: JSON.stringify({ ...cfg, rings: WHEEL_DEFAULTS.rings, diameterMm: WHEEL_DEFAULTS.diameterMm,
+      pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
+      scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy }),
+    seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
+    dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
+  };
+  show('scr-test'); runTrials();
+};
+
+let wheel = null, respond = null, running = false;
+function setButtons(on) { $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on; }
+for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); if (respond) respond(resp, e.timeStamp); });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && running) state.aborted = true; });
+window.addEventListener('resize', () => wheel?.resize());
+
+async function wait(ms) { const t0 = await raf(); for (;;) { const t = await raf(); if (t - t0 >= ms) return; } }
+
+async function runOne(t) {
+  wheel.clear(true); setButtons(false);
+  await wait(cfg.fixation);
+  const ts = []; let t0 = null, resp = null, respAt = null;
+  respond = (r, at) => { if (t0 !== null && resp === null) { resp = r; respAt = at; } };
+  setButtons(true);
+  for (;;) {
+    const now = await raf();
+    if (state.aborted) { resp = 'aborted'; break; }
+    if (resp) break;
+    if (t0 === null) t0 = now;
+    const el = now - t0;
+    if (el >= cfg.timeout) { resp = 'timeout'; break; }
+    wheel.draw(t.startPhase + t.dir * t.speed * el / 1000);
+    ts.push(now);
+  }
+  respond = null; setButtons(false); wheel.clear(false);
+  const f = frameStats(ts, state.calib.nominalMs, cfg.maxGapMs);
+  const rateOk = !(f.medianHz < cfg.minHz);
+  const frameOk = f.gaps === 0 && rateOk && ts.length > 1;
+  const rec = state.session.record({
+    response: resp, rtMs: (resp === 'cw' || resp === 'ccw') ? respAt - t0 : null,
+    stimMs: ts.length ? ts[ts.length - 1] - t0 : 0, frames: { ...f, intervals: undefined },
+    frameOk, frameTimes: ts.map(v => Math.round(v * 100) / 100),
+  });
+  await wait(cfg.iti);
+  return { rec, rateOk };
+}
+
+async function runTrials() {
+  if (running) return;
+  running = true; state.aborted = false;
+  wheel = new Wheel($('stim'), {}); wheel.setScale(state.pxPerMm);
+  const s = state.session, total = cfg.levels * cfg.reps;
+  while (!s.done) {
+    const t = s.next();
+    $('progress').textContent = `${s.attempts.filter(a => a.final).length + 1} / ${total}`;
+    const { rec, rateOk } = await runOne(t);
+    if (rec.reason === 'aborted' || !rateOk) {
+      running = false;
+      $('pause-msg').textContent = rec.reason === 'aborted'
+        ? 'The test was interrupted (the app was hidden). The interrupted wheel will be shown again.'
+        : 'The display slowed down below 60 Hz (for example Low Power Mode). The display will be checked again.';
+      show('scr-pause'); return;
+    }
+  }
+  running = false;
+  finish();
+}
+$('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test'); };
+
+// ---------- results ----------
+function finish() {
+  const { x, y } = state.session.fitData();
+  try { state.fit = firthLogit(x, y); }
+  catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
+  saveHistory();
+  try { wakeLock?.release(); } catch { /* ignore */ }
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ }
+  renderResult(state.meta, state.session.attempts, state.fit);
+}
+
+const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+function renderResult(meta, attempts, fit) {
+  const valid = attempts.filter(a => a.valid);
+  const pct = valid.length ? 100 * valid.reduce((s, a) => s + a.match, 0) / valid.length : NaN;
+  $('res-main').innerHTML = fit.validCurve
+    ? `50% reversal speed: <b>${f2(fit.v50)} °/s</b><br><span class="small">95% CI ${f2(fit.v50lo)} to ${f2(fit.v50hi)} °/s (delta method)</span>`
+    : '<span class="bad">No valid 50% point</span>';
+  $('res-detail').innerHTML = `ID ${meta.userId} · ${new Date(meta.startedAt).toLocaleString()}<br>`
+    + `b0 = ${f2(fit.b0, 4)} (SE ${f2(fit.se0, 4)}), b1 = ${f2(fit.b1, 6)} (SE ${f2(fit.se1, 6)}), Firth fit on ${fit.n ?? 0} valid trials`
+    + `${fit.converged === false ? ' (did not converge)' : ''}<br>`
+    + `Matches: ${f2(pct)}% · presentations: ${attempts.length} · repeated: ${attempts.filter(a => a.requeued).length}`
+    + ` · display ${f2(meta.calibHz)} Hz`
+    + (fit.warnings?.length ? `<br><span class="bad">${fit.warnings.join('<br>')}</span>` : '');
+  plot(valid, fit);
+  const base = `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;
+  const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
+  $('btn-csv').onclick = () => download(`${base}_trials.csv`, trialsCsv());
+  $('btn-frames').onclick = () => download(`${base}_frames.csv`, toCsv(FRAME_COLS, frameRows(meta, attempts)));
+  const canShare = navigator.canShare?.({ files: [new File(['x'], 'x.csv', { type: 'text/csv' })] });
+  $('btn-share').hidden = !canShare;
+  $('btn-share').onclick = async () => {
+    try { await navigator.share({ files: [new File([trialsCsv()], `${base}_trials.csv`, { type: 'text/csv' })], title: base }); }
+    catch { /* cancelled */ }
+  };
+  show('scr-result');
+}
+
+function plot(valid, fit) {
+  const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const W = r.width, H = r.height, L = 40, B = 28, T = 10, Rm = 10;
+  const xs = [...new Set(valid.map(a => a.speed))].sort((a, b) => a - b);
+  const lo = Math.min(cfg.min, ...xs), hi = Math.max(cfg.max, ...xs);
+  const X = v => L + (v - lo) / (hi - lo) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
+  g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
+  for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(String(p), 8, Y(p) + 4); }
+  g.fillText(`${lo}`, L - 4, H - 8); g.fillText(`${hi} °/s`, W - Rm - 44, H - 8);
+  g.fillText('P(match)', L + 4, T + 12);
+  if (fit.b1 !== undefined && Number.isFinite(fit.b1)) {
+    g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
+    for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * v)));
+      k ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p)); }
+    g.stroke();
+    if (fit.validCurve && fit.v50 >= lo && fit.v50 <= hi) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(X(fit.v50), Y(0)); g.lineTo(X(fit.v50), Y(1)); g.stroke(); g.setLineDash([]); }
+  }
+  g.fillStyle = '#000';
+  for (const v of xs) {
+    const at = valid.filter(a => a.speed === v), p = at.reduce((s, a) => s + a.match, 0) / at.length;
+    g.beginPath(); g.arc(X(v), Y(p), 2.5 + at.length, 0, 2 * Math.PI); g.fill();
+  }
+}
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+
+// ---------- history (this phone only) ----------
+function loadHistory() { try { return JSON.parse(localStorage.getItem(LS_HIST)) ?? []; } catch { return []; } }
+function saveHistory() {
+  const h = loadHistory();
+  h.unshift({ meta: state.meta, attempts: state.session.attempts, fit: state.fit });
+  while (h.length) {
+    try { localStorage.setItem(LS_HIST, JSON.stringify(h)); return; }
+    catch { h.pop(); }   // storage full: drop the oldest session
+  }
+}
+$('btn-history').onclick = () => {
+  const ul = $('hist-list'); ul.innerHTML = '';
+  const h = loadHistory();
+  if (!h.length) ul.innerHTML = '<li>No sessions stored.</li>';
+  h.forEach((s) => {
+    const li = document.createElement('li');
+    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${f2(s.fit?.v50)} °/s`;
+    const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
+    b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
+    li.appendChild(b); ul.appendChild(li);
+  });
+  show('scr-history');
+};
+$('btn-hist-back').onclick = () => show('scr-start');
+$('btn-new').onclick = () => { $('pid').value = ''; state.userId = null; show('scr-start'); };

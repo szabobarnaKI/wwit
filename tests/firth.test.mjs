@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { firthLogit } from '../js/firth.js';
+
+const cases = JSON.parse(readFileSync(new URL('./fixtures/firth_cases.json', import.meta.url)));
+const close = (a, b, rel, abs, msg) =>
+  assert.ok(Math.abs(a - b) <= abs + rel * Math.abs(b), `${msg}: got ${a}, expected ${b}`);
+
+for (const c of cases) {
+  test(`firth matches independent reference: ${c.name}`, () => {
+    const r = firthLogit(c.x, c.y);
+    const e = c.expected;
+    assert.ok(r.converged, 'converged');
+    close(r.b0, e.b0, 1e-6, 1e-7, 'b0');
+    close(r.b1, e.b1, 1e-6, 1e-9, 'b1');
+    close(r.se0, e.se0, 1e-6, 1e-9, 'se0');
+    close(r.se1, e.se1, 1e-6, 1e-11, 'se1');
+    close(r.logLik, e.logLik, 1e-8, 1e-8, 'logLik');
+    close(r.penLogLik, e.penLogLik, 1e-8, 1e-8, 'penLogLik');
+    if (c.name !== 'all_match') {
+      close(r.v50, e.v50, 1e-6, 1e-6, 'v50');
+      close(r.v50se, e.v50se, 1e-5, 1e-6, 'v50se');
+    }
+  });
+}
+
+test('invalid curves are flagged', () => {
+  const pos = cases.find(c => c.name === 'positive_slope');
+  assert.equal(firthLogit(pos.x, pos.y).validCurve, false);
+  const all = cases.find(c => c.name === 'all_match');
+  assert.equal(firthLogit(all.x, all.y).validCurve, false);
+  const typ = cases.find(c => c.name === 'typical_mid');
+  assert.equal(firthLogit(typ.x, typ.y).validCurve, true);
+});
+
+test('input errors', () => {
+  assert.throws(() => firthLogit([1, 1, 1], [0, 1, 0]));
+  assert.throws(() => firthLogit([1, 2], [0, 1]));
+});
