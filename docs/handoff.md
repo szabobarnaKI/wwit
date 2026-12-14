@@ -34,7 +34,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
   the 15 deg ceiling). All 8 such wheels were already invalid (dropped_frames). 0.1.25: cfg.dropStop (3) missed
   frames in a row end the wheel, response/reason 'refresh_drop', re-queued like other invalid wheels; replay on the
   run: stops at 2.0-2.15 s, no valid wheel lost. OPEN (card to Barna): keep 10 s timeout with this guard, cap all
-  wheels at ~1.8 s, or test ways to hold 120 Hz (no web API known).
+  wheels at ~1.8 s, or test ways to hold 120 Hz (no web API known; test page tools/hz_hold.html).
 - D32 2026-12-14 (Barna: yes to hiding the download buttons behind a long-press/admin setting; "hide the Share button
   as well, or change to a not so dominant share-icon"; 0.1.24): row #fallback (Trials CSV, Frame log, small share
   icon that shares both files) hidden; 1 s press on #res-main toggles it, ?admin=1 shows it; always shown if
