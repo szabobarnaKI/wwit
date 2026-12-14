@@ -1,7 +1,7 @@
 # wwit web app handoff
-Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
-Versions: app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
-Tests: `npm test` 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
+Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (branch bayes-placement; web-app = main = 0.1.26)
+Versions: app 0.1.27 on branch bayes-placement (Bayesian placement, D35; web-app/main still 0.1.26); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Tests: `npm test` 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -16,13 +16,11 @@ Confirmed earlier: Firth (estimates + profile CI) matches tools/firth_ref.py on 
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
-00. FIRST ACTION for the successor (Barna 2026-12-14 11:34, after asking "What are the alternatives to narrow the
-   CI?"): "Do the bayesian placement". Replace dense A/B placement with Bayesian adaptive placement (QUEST+ or Psi:
-   each wheel at the step with the largest expected information / entropy reduction on v50 (+ slope), grid posterior,
-   logistic in deg/frame with small lapse). Keep: gentle low-speed ramp warm-up, 15 deg/frame ceiling, 6 high wheels
-   (out of the fit), Firth fit + profile-likelihood CI as the reported result, 60 Hz (D34). Simulate the CI width
-   gain vs the current protocol with tools/sim_protocol.mjs (same observers, same wheel count) and validate the
-   posterior/placement against an independent Python reference (tools/, like firth_ref.py). Propose rules first.
+00. DONE on branch bayes-placement (0.1.27, NOT yet on web-app/main): Bayesian placement (D35). Waiting for Barna's go
+   to merge into web-app + main. Then Barna runs 0.1.27 on the S22 (60 Hz); check: CSV level_phase ramp/psi/high,
+   psi wheels cluster near v50, psi_v50_mean_dpf converges to v50_dpf, CI width vs 0.1.26 runs.
+   Open: CI coverage 90-94% in some sim cells (docs/sim_0.1.27.md); if Barna cares, options: bootstrap/calibrated CI,
+   or a few wheels spread (e.g. every 5th Psi wheel at v50 +- 2 SD).
 0. Barna runs 0.1.18 on the S22 (start screen must show 0.1.18) and uploads the CSV; check: ramp intervals, tip,
    dense windows, v50_dpf vs earlier runs (~11.2-12.0 deg/frame = 224-240 rpm at 120 Hz), wheel count (sim: ~53 + 6 high),
    high_match_share (expected ~0 for Barna = reversal).
@@ -35,6 +33,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D35 2026-12-14 (Barna: "Do the bayesian placement"; 0.1.27, branch bayes-placement): after the ramp's tipping interval,
+  psiWheels 30 wheels (= dense A + B) each at the step with the smallest expected entropy of the v50 posterior
+  (Psi-marginal, Prins 2013; psiTarget 1; joint Psi = 0) on a grid (v50 0.5-16 step 0.1, slope 0.3-30 log x16, lapse
+  0.04, candidates 0.5, 0.6, ... < 15 deg/frame); posterior starts flat and takes every valid wheel incl. the ramp
+  (no resume rule needed). Directions balanced in pairs. Ramp, 15 deg/frame ceiling, 6 high wheels, Firth + profile CI,
+  60 Hz unchanged. ?bayes=0 = old protocol. Sim (docs/sim_0.1.27.md): CI 10-15% narrower for slope 3, 31-42% for
+  slope 8, fewer open CIs; coverage 90-94% in some cells. js/psi.js validated vs tools/psi_ref.py (tests/psi.test.mjs).
 - D34 2026-12-14 (Barna chose on a card "Run the whole test at 60 Hz", after hz_hold tests: video/CSS/WebGL/finger/
   scroll do not hold 120 Hz on the S22, fullscreen only ~3 s; "2-3 seconds is way too short for an elderly test
   subject"; 0.1.26): targetHz 60, minHz 55, maxHz 65, maxGapMs 25. Screens above 65 Hz are refused with the hint
@@ -134,6 +139,6 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 ## Files
 - docs/study_questions.md: living list of questions a validation study must answer (Barna's S22 runs = development only).
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.
-- js/trials.js IntervalSession (protocol) + base Session, tools/sim_protocol.mjs (simulation), js/framestats.js, js/firth.js, js/csv.js, js/qrpayload.js, js/config.js.
+- js/psi.js Psi posterior/placement (0.1.27), tools/psi_ref.py its reference; js/trials.js BayesSession (0.1.27), IntervalSession (protocol) + base Session, tools/sim_protocol.mjs (simulation), js/framestats.js, js/firth.js, js/csv.js, js/qrpayload.js, js/config.js.
 - tests/*.test.mjs, tests/fixtures/firth_cases.json; tools/firth_ref.py (reference: Firth 1993 penalized likelihood),
   tools/firth_check.do (optional Stata check). vendor/jsQR.js (Apache-2.0) for iPhone QR.

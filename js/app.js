@@ -1,7 +1,7 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
 import { APP_VERSION, UPLOAD, readConfig } from './config.js';
 import { buildPayload, postRun, runBase, getDeviceId } from './upload.js';
-import { mulberry32, IntervalSession } from './trials.js';
+import { mulberry32, IntervalSession, BayesSession } from './trials.js';
 import { frameStats, missedInARow } from './framestats.js';
 import { firthLogit } from './firth.js';
 import { parseQrPayload, cleanId } from './qrpayload.js';
@@ -158,9 +158,11 @@ $('btn-check-ok').onclick = () => {
 $('btn-go').onclick = () => {
   const seed = cfg.seed || (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
   const rng = mulberry32(seed);
-  // interim fit for dense phase B: Firth estimate in deg/frame, no CI
+  // interim fit (dense phase B; centre of the high window): Firth estimate in deg/frame, no CI
   const interim = (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 });
-  state.session = new IntervalSession(cfg, rng, interim, state.calib.hz);
+  // 0.1.27: Bayesian placement after the ramp (BayesSession); ?bayes=0 runs the 0.1.17 dense A/B protocol
+  const Protocol = cfg.bayes ? BayesSession : IntervalSession;
+  state.session = new Protocol(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),

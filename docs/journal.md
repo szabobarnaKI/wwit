@@ -24,3 +24,9 @@ Reversal vs guessing analysis (Barna's question): S22 runs show perceived revers
 Thread "Start validation study question journal": docs/study_questions.md started (groups A-H, development observations O1-O6, checked references).
 Same thread: Barna answered D1 (grading severity of neural effects of heart disease, no reference standard) and H3 (research first, MDR later possible); D revised (D5 dropped, D7 convergent/discriminant, D8 responsiveness, D9 clinical value), H5 MDR preparation added.
 Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
+
+## 2026-12-14 Bayesian placement (thread "Add Bayesian wheel placement", 0.1.27, branch bayes-placement)
+- js/psi.js (grid posterior, Psi / Psi-marginal), BayesSession in js/trials.js (ramp -> 30 Psi wheels -> 6 high), config psi*.
+- tools/psi_ref.py independent numpy/scipy reference; 14 fixture cases match to 1e-8 (tests/psi.test.mjs). npm test 45/45.
+- tools/sim_protocol.mjs rewritten for deg/frame at 60 Hz, protocols interval / psi / psi-marg. Results docs/sim_0.1.27.md.
+- Headless browser smoke run for 0.1.27 was blocked in this session (auto mode); app.js change is 3 lines (protocol choice).

@@ -1,4 +1,5 @@
 // Trial schedule and session state machine (no DOM, unit tested).
+import { makePsi as defaultMakePsi } from './psi.js';
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -136,6 +137,14 @@ export class IntervalSession extends Session {
   }
   /** valid wheels of the current ramp interval */
   rampValid() { return this.attempts.filter(t => t.valid && t.phase === 'ramp' && t.intLo === this.lo); }
+  /** the ramp found its tipping interval this.tip: start dense A */
+  afterRamp() {
+    const c = this.cfg;
+    this.windowA = [Math.max(this.lo - c.denseBelow, 1e-6), Math.min(this.hi + c.denseAbove, this.ceilingSpeed)];
+    this.stage = 'denseA';
+    this.addInterval(...this.windowA, c.denseA, 'denseA');
+    return true;
+  }
   extend() {
     const c = this.cfg;
     if (this.stage === 'ramp') {
@@ -156,10 +165,7 @@ export class IntervalSession extends Session {
         return true;
       }
       this.tip = [this.lo, this.hi];
-      this.windowA = [Math.max(this.lo - c.denseBelow, 1e-6), Math.min(this.hi + c.denseAbove, this.ceilingSpeed)];
-      this.stage = 'denseA';
-      this.addInterval(...this.windowA, c.denseA, 'denseA');
-      return true;
+      return this.afterRamp();
     }
     if (this.stage === 'denseA') {
       // false tip (lapses in the ramp): dense A matched almost everywhere -> resume the ramp above the tip interval
@@ -188,6 +194,67 @@ export class IntervalSession extends Session {
       let v50 = NaN;
       try { if (this.fit) v50 = this.fit(...Object.values(this.fitData())).v50; } catch { v50 = NaN; }
       const base = Number.isFinite(v50) ? Math.min(Math.max(v50, this.windowB[0]), this.windowB[1]) : this.windowB[1];
+      const top = this.ceilingSpeed;
+      this.windowHigh = [Math.min(base + c.highAbove, top - c.highMinWidth), top];
+      this.addInterval(...this.windowHigh, c.high, 'high');
+      return true;
+    }
+    return false;
+  }
+}
+
+/** Bayesian placement (0.1.27, Barna 2026-12-14: "Do the bayesian placement"; js/psi.js). The warm-up ramp of
+ *  IntervalSession runs unchanged until the tipping interval. Then, instead of dense A + dense B, `psiWheels` wheels are
+ *  placed one at a time at the step (deg/frame, below the ceiling) with the smallest expected posterior entropy
+ *  (Psi method); the posterior starts flat and takes every valid wheel so far, ramp included, so a false tip from a
+ *  lapse needs no resume rule. Directions balanced in pairs. Then the `high` wheels as before (not in the fit).
+ *  The reported v50 and CI are still the Firth fit of every valid non-high wheel. */
+export class BayesSession extends IntervalSession {
+  constructor(cfg, rng = Math.random, fit = null, hz = 120, makePsi = null) {
+    super(cfg, rng, fit, hz);
+    this.makePsi = makePsi ?? defaultMakePsi;    // (cfg, ceiling) -> PsiPosterior
+    this.dirBlock = [];
+  }
+  nextDir() {
+    if (!this.dirBlock.length) this.dirBlock = shuffle([1, -1], this.rng);
+    return this.dirBlock.pop();
+  }
+  /** feed the posterior every valid wheel it has not seen yet */
+  syncPsi() {
+    const v = this.attempts.filter(a => a.valid && a.phase !== 'high');
+    for (const a of v.slice(this.psiSeen)) this.psi.update(a.dpf, a.match);
+    this.psiSeen = v.length;
+  }
+  addPsiWheel() {
+    this.syncPsi();
+    const { x } = this.psi.next();
+    const dpf = Math.min(x, this.ceilingSpeed);
+    const { alphaMean, alphaSd } = this.psi.summary();    // posterior of v50 when this wheel was placed (CSV)
+    this.queue.push({ dpf, speed: dpf * this.hz, dir: this.nextDir(), index: this.nextIndex++,
+      startPhase: this.rng() * 360, attempt: 1, added: true, phase: 'psi', intLo: dpf, intHi: dpf,
+      psiMean: alphaMean, psiSd: alphaSd });
+    this.psiAdded++;
+  }
+  /** the ramp found its tipping interval: start the Bayesian phase instead of dense A */
+  afterRamp() {
+    this.stage = 'psi';
+    this.psi = this.makePsi(this.cfg, this.ceiling);
+    this.psiSeen = 0; this.psiAdded = 0;
+    this.addPsiWheel();
+    return true;
+  }
+  extend() {
+    const c = this.cfg;
+    if (this.stage !== 'psi' && this.stage !== 'high') return super.extend();
+    if (this.stage === 'psi') {
+      if (this.psiAdded < c.psiWheels) { this.addPsiWheel(); return true; }
+      this.syncPsi();
+      this.psiSummary = this.psi.summary();
+      if (!(c.high > 0)) return false;
+      this.stage = 'high';
+      let v50 = NaN;
+      try { if (this.fit) v50 = this.fit(...Object.values(this.fitData())).v50; } catch { v50 = NaN; }
+      const base = Number.isFinite(v50) && v50 > 0 && v50 < this.ceiling ? v50 : this.psiSummary.alphaMean;
       const top = this.ceilingSpeed;
       this.windowHigh = [Math.min(base + c.highAbove, top - c.highMinWidth), top];
       this.addInterval(...this.windowHigh, c.high, 'high');
