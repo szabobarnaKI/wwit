@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.17';
+export const APP_VERSION = '0.1.18';
 
 export const DEFAULTS = Object.freeze({
   // Interval protocol (Barna 2026-12-14, 0.1.17; js/trials.js IntervalSession). All speeds in DEGREES PER FRAME
@@ -16,6 +16,9 @@ export const DEFAULTS = Object.freeze({
   maxResumes: 3,
   denseB: 15,       // wheels uniform in interim v50 +- denseHalf
   denseHalf: 0.75,
+  high: 6,          // Barna 2026-12-14 (0.1.18): wheels uniform in [v50 + highAbove, ceiling) after dense B, to tell
+  highAbove: 1,     // reversal (match -> 0) from guessing (-> 0.5); not in the v50 fit; 0 = off
+  highMinWidth: 1,  // the high window is at least this wide (deg/frame) below the ceiling
   dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus

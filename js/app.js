@@ -130,7 +130,7 @@ async function runCheck(next) {
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    $('instr-n').textContent = 'About 40-60 wheels, about 5 minutes. Slow wheels first, then faster ones.';
+    $('instr-n').textContent = 'About 45-65 wheels, about 5 minutes. Slow wheels first, then faster ones.';
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };

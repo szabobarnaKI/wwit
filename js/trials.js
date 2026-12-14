@@ -94,7 +94,9 @@ export class Session {
  *     If >= resumeShare of the dense A wheels matched, the tip was a lapse: resume the ramp above the tip interval
  *     (at most maxResumes times; the dense A wheels stay in the fit).
  *  3. dense B: interim Firth fit (estimates only) of all valid wheels; denseB wheels uniform in v50 +- denseHalf
- *     (interim v50 clamped to the dense A window). Then stop. The final fit uses every valid wheel. */
+ *     (interim v50 clamped to the dense A window).
+ *  4. high (0.1.18): `high` wheels uniform in [v50 + highAbove, ceiling) to tell reversal (match -> 0) from guessing
+ *     (match -> 0.5) per person; NOT used in the v50 fit (fitData). Then stop. The final fit uses every valid wheel. */
 export class IntervalSession extends Session {
   constructor(cfg, rng = Math.random, fit = null, hz = 120) {
     super([], cfg, rng);
@@ -127,9 +129,9 @@ export class IntervalSession extends Session {
     this.hz = hz;
     for (const t of this.queue) t.speed = t.dpf * hz;
   }
-  /** valid responses used for the fit, in deg/frame */
+  /** valid responses used for the fit, in deg/frame (the high-check wheels are left out) */
   fitData() {
-    const v = this.attempts.filter(a => a.valid);
+    const v = this.attempts.filter(a => a.valid && a.phase !== 'high');
     return { x: v.map(a => a.dpf), y: v.map(a => a.match) };
   }
   /** valid wheels of the current ramp interval */
@@ -178,6 +180,17 @@ export class IntervalSession extends Session {
       const centre = Number.isFinite(v50) ? Math.min(Math.max(v50, lo), hi) : (this.tip[0] + this.tip[1]) / 2;
       this.windowB = [Math.max(centre - c.denseHalf, 1e-6), Math.min(centre + c.denseHalf, this.ceilingSpeed)];
       this.addInterval(...this.windowB, c.denseB, 'denseB');
+      return true;
+    }
+    if (this.stage === 'denseB' && c.high > 0) {
+      // high check (Barna 2026-12-14, 0.1.18): reversal (match -> 0) or guessing (-> 0.5) well above v50?
+      this.stage = 'high';
+      let v50 = NaN;
+      try { if (this.fit) v50 = this.fit(...Object.values(this.fitData())).v50; } catch { v50 = NaN; }
+      const base = Number.isFinite(v50) ? Math.min(Math.max(v50, this.windowB[0]), this.windowB[1]) : this.windowB[1];
+      const top = this.ceilingSpeed;
+      this.windowHigh = [Math.min(base + c.highAbove, top - c.highMinWidth), top];
+      this.addInterval(...this.windowHigh, c.high, 'high');
       return true;
     }
     return false;

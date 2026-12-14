@@ -19,12 +19,14 @@ export const TRIAL_COLS = [
   'dropped_frames', 'gaps_over_25ms', 'valid', 'invalid_reason', 'requeued',
   'fit_n', 'b0', 'b1_per_dpf', 'se_b0', 'se_b1_per_dpf', 'v50_dpf', 'v50_se_dpf', 'v50_lo_dpf', 'v50_hi_dpf',
   'v50_lo_wald_dpf', 'v50_hi_wald_dpf', 'v50_rpm', 'v50_lo_rpm', 'v50_hi_rpm',
-  'fit_converged', 'fit_valid', 'fit_warnings',
+  'fit_converged', 'fit_valid', 'fit_warnings', 'high_n', 'high_match_share',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
 export function trialRows(meta, attempts, fit) {
   const f = fit ?? {};
+  const hi = attempts.filter(a => a.valid && a.phase === 'high');
+  const highN = hi.length, highShare = highN ? hi.reduce((n, a) => n + a.match, 0) / highN : undefined;
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
   return attempts.map(a => ({
     session_id: meta.sessionId, user_id: meta.userId, app_version: meta.appVersion,
@@ -43,7 +45,7 @@ export function trialRows(meta, attempts, fit) {
     v50_lo_dpf: f.v50lo, v50_hi_dpf: f.v50hi, v50_lo_wald_dpf: f.v50loWald, v50_hi_wald_dpf: f.v50hiWald,
     // secondary (Barna 0.1.17): rpm = deg/frame x the run's measured refresh rate / 6
     v50_rpm: toRpm(f.v50), v50_lo_rpm: toRpm(f.v50lo), v50_hi_rpm: toRpm(f.v50hi), fit_converged: f.converged, fit_valid: f.validCurve,
-    fit_warnings: (f.warnings ?? []).join('; '),
+    fit_warnings: (f.warnings ?? []).join('; '), high_n: highN, high_match_share: highShare,
   }));
 }
 

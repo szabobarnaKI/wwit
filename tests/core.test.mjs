@@ -129,8 +129,13 @@ test('interval protocol: ramp 2 wheels per 1 deg/frame interval, steps uniform i
   assert.ok(A.every(a => a.dpf >= 10 && a.dpf <= 13));
   assert.ok(Math.abs(s.interimV50 - 11) < 0.5, `interim ${s.interimV50}`);
   assert.ok(B.every(a => Math.abs(a.dpf - (s.windowB[0] + 0.75)) <= 0.75 + 1e-9));
-  assert.equal(s.attempts.length, ramp.length + 30);
-  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid).map(a => a.dpf));
+  const H = s.attempts.filter(a => a.phase === 'high');
+  assert.equal(H.length, 6); assert.equal(s.attempts.length, ramp.length + 36);
+  assert.ok(H.every(a => a.dpf >= s.windowHigh[0] && a.dpf < 15 && a.match === 0));
+  assert.ok(Math.abs(s.windowHigh[0] - (s.interimV50 + 1)) < 0.6);
+  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid && a.phase !== 'high').map(a => a.dpf));
+  const rows = trialRows({}, s.attempts, {});
+  assert.equal(rows[0].high_n, 6); assert.equal(rows[0].high_match_share, 0);
   const s2 = new IntervalSession(DEFAULTS, mulberry32(3), await interimFit(), 120);
   while (!s2.done) runStep(s2, 11);
   assert.deepEqual(s2.attempts.map(a => a.dpf), s.attempts.map(a => a.dpf));   // reproducible from the seed
@@ -149,6 +154,8 @@ test('interval protocol: some non-match -> 2 confirm wheels (>= 3/4 moves on); n
   assert.equal(s.stage, 'denseA'); assert.deepEqual(s.tip, [3, 4]); assert.deepEqual(s.windowA, [2, 5]);
   while (s.stage === 'denseA') step(0, -1);
   assert.equal(s.stage, 'denseB'); assert.deepEqual(s.windowB, [2.75, 4.25]);   // no interim fit: tip centre
+  while (s.stage === 'denseB') step(0, -1);
+  assert.equal(s.stage, 'high'); assert.equal(s.windowHigh[0], 5.25);            // no fit: window B top + 1
 });
 
 test('interval protocol: absolute ceiling = half the dot spacing per frame at the measured refresh rate', () => {

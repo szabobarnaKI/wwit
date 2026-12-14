@@ -1,7 +1,7 @@
 # wwit web app handoff
-Updated 2026-12-14 06:40 UTC by thread "Redesign wagon wheel speed protocol" (branch web-app, mirrored to main)
-Versions: app 0.1.17
-Tests: `npm test` 33/33 in container; headless Chrome smoke run (844x390@3, overrides) completed: result screen in
+Updated 2026-12-14 06:35 UTC by thread "Redesign wagon wheel speed protocol" (handed off at gauge red; branch web-app = main)
+Versions: app 0.1.18
+Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
 ## Goal of this phase
@@ -9,23 +9,28 @@ Static web app (no backend): rotating dot wheel, Left/Right response, 10 s cap, 
 v50 = -b0/b1 in DEGREES PER FRAME, profile CI, QR/typed ID, CSV export.
 
 ## State
-0.1.17 = interval protocol (D25) + deg/frame as primary measure with per-run ceiling (D26). Not yet run on a phone.
+0.1.17 = interval protocol (D25) + deg/frame primary with per-run ceiling (D26); 0.1.18 adds the high check (D27).
+Not yet run on a phone.
 Confirmed earlier: Firth (estimates + profile CI) matches tools/firth_ref.py on 13 fixtures; S22 120 Hz runs OK.
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
-0. Barna runs 0.1.17 on the S22 (start screen must show 0.1.17) and uploads the CSV; check: ramp intervals, tip,
-   dense windows, v50_dpf vs earlier runs (~11.2-12.0 deg/frame = 224-240 rpm at 120 Hz), wheel count (sim: ~53).
+0. Barna runs 0.1.18 on the S22 (start screen must show 0.1.18) and uploads the CSV; check: ramp intervals, tip,
+   dense windows, v50_dpf vs earlier runs (~11.2-12.0 deg/frame = 224-240 rpm at 120 Hz), wheel count (sim: ~53 + 6 high),
+   high_match_share (expected ~0 for Barna = reversal).
 1. S22 reproducibility (uploads/, docs/journal.md): 120 Hz v50 240.0 / 226.2 / 223.7 rpm (0.1.13-0.1.15) = 12.0 /
    11.3 / 11.2 deg/frame; 60 Hz (0.1.4) 106.5 rpm = 10.7 deg/frame. Barna to add 3-5 runs on separate days.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
-4. Reversal vs guessing (docs/reversal_vs_guess.md): S22 data show reversal (0/20 match above tip, floor <= 0.10,
-   fast RTs). Asked Barna on a card whether to add ~6 wheels well above v50 (v50+1 to < 15 deg/frame) to check per person.
+4. Reversal vs guessing: docs/reversal_vs_guess.md (S22: reversal, 0/20 above tip, floor <= 0.10). Per-person check = D27.
 5. Possible: allow 60 Hz phones again now that the measure is deg/frame (D19 refused them because rpm differed);
    only if Barna asks.
 
 ## Decisions
+- D27 2026-12-14 (Barna chose on a card "Add 6 high wheels", 0.1.18): after dense B, `high` (6) wheels uniform in
+  [v50 + highAbove (1), ceiling), v50 from a fit of all non-high valid wheels clamped to window B (no fit -> window B
+  top); window at least highMinWidth (1) wide below the ceiling. High wheels are NOT in the v50 fit (fitData);
+  CSV high_n, high_match_share (~0 = reversal, ~0.5 = guessing). level_phase 'high'.
 - D26 2026-12-14 (Barna: "Use degrees per frame as the primary measure. Set an absolute ceiling for the speed increase
   to the theoretical maximum within each run, based on actual settings and refresh rate."; 0.1.17): protocol values,
   fit (b1_per_dpf, v50_dpf, CI), result screen and plot in deg/frame; rpm secondary (CSV speed_rpm, v50_rpm,
