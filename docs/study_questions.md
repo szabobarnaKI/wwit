@@ -21,10 +21,11 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 - O6: v50 (~11-12 deg/frame) lies below the physical aliasing limit (15 deg/frame = half the 30 deg dot spacing).
 
 ## Suggested order
-1. D1 (define the construct and intended use) and H3 (device status): they decide most later designs.
+1. D1 and H3 answered 2026-12-14 (severity of neural effects of heart disease; research first, MDR possible later).
+   Start H5 records now; write the D hypotheses (D4, D7, D8) before any patient data.
 2. B6 (frame timing on real phones) and F1 (feasibility pilot): cheap, and they can stop the project early.
 3. A1 + C1 (reliability and learning) together with B1/B2 (refresh rate, devices).
-4. D2-D5 (validity), then E1 (norms).
+4. D2-D4, D7 (construct validity), E1 (norms); then D8 (responsiveness) and D9 (clinical value).
 5. Freeze the app version (G5) before any data that will be published.
 
 ---
@@ -110,9 +111,16 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 
 ## D. Construct and criterion validity
 
-### D1. What is the clinical construct and the intended use? (open, needs Barna)
-- Everything in D, E and H3 depends on it: which condition, screening or monitoring, which population, which reference
-  standard. Write it down before designing D3-D5.
+### D1. What is the clinical construct and the intended use? (answered)
+- 2026-12-14 Barna: grading the SEVERITY of neural (brain) effects of heart disease. No reference measurement exists
+  or is considered reliable. Use is primarily research; a medical device is a possible later target if early studies
+  suggest validity and clinical value (see H3, H5).
+- Consequence: no criterion validity (D5 dropped). Validity must be built from a pre-specified network of hypotheses
+  (COSMIN taxonomy, Mokkink et al. 2010): construct (D2, D3), known groups (D4), convergent and discriminant (D7),
+  responsiveness (D8). Rule: write the hypotheses with expected direction and size BEFORE data; validity is supported
+  when most (COSMIN uses >= 75%) of them hold.
+- Because severity is graded, v50 must be a continuous score that orders patients, so A1's SDC sets the smallest
+  grade step the test can resolve.
 
 ### D2. What does v50 measure: physical aliasing or a perceptual correspondence limit? (open)
 - Motivated by: O6 (v50 below 15 deg/frame); Levichkina et al. 2014 (attraction function of displacement, and a
@@ -120,25 +128,58 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 - Design: within-subject wheels with 8, 12 and 18 dots per ring (45, 30, 20 deg spacing), and with/without the
   15 deg ring offset.
 - Analysis: does v50 / dot spacing stay constant? Does the ring offset matter (cross-ring correspondence)?
+- 2026-12-14: for the heart-disease use, also ask whether v50 reflects central (neural) processing rather than the eye:
+  D6 confounders must be measured so that eye disease cannot explain a group difference.
 
 ### D3. Is the percept above v50 reversal in everyone, or guessing in some? (open)
 - Motivated by: O3 (one observer). The 0.1.18 high wheels (high_match_share) give this per run.
 - Analysis: distribution of high_match_share across people; pre-define a rule (e.g. share near 0.5 = guessing) and how
-  such runs are reported.
+  such runs are reported. 2026-12-14: compare the share between patients and controls; more guessing in patients
+  would itself be a finding about the construct.
 
-### D4. Convergent and known-groups validity (open, after D1)
-- Design: correlate v50 with established measures that D1 names (e.g. critical flicker fusion, motion coherence or
-  direction thresholds, processing speed); compare groups expected to differ (young vs old; patients vs controls).
-  Billino et al. 2008 found age-related threshold rises for translational motion, a basis for an age hypothesis.
-- Analysis: pre-registered correlation sizes and group differences (COSMIN hypotheses testing).
+### D4. Known-groups validity (open; revised 2026-12-14 after D1)
+- Hypotheses to pre-specify (direction, rough size), for example: (a) cardiac patients differ from age- and
+  sex-matched controls without heart disease; (b) v50 is ordered across clinical severity groups that are expected to
+  differ in neural effects (e.g. by heart failure class, or with vs without a documented cerebral event); (c) patients
+  with cognitive impairment on a screening test differ from those without.
+- Design: cross-sectional, recruited by group; matched or adjusted for age, sex, acuity (D6).
+- Analysis: difference in v50 with CI per hypothesis, as a standardised effect; trend test across ordered groups.
+- Which groupings to use is a clinical choice for Barna; record it here before recruiting.
 
-### D5. Criterion validity against a reference standard (open, after D1)
-- Design: diagnostic accuracy study if a reference standard exists. Analysis: ROC/AUC, sensitivity/specificity at a
-  pre-set cut-off; report to STARD 2015 (Bossuyt et al. 2015).
+### D5. Criterion validity against a reference standard (dropped 2026-12-14)
+- No reference standard exists (D1). Diagnostic accuracy (ROC, STARD; Bossuyt et al. 2015) does not apply now.
+  Revisit only if a reference emerges, or for a defined clinical outcome (D9).
 
 ### D6. Which confounders must be measured? (open)
 - Candidates: visual acuity (near), contrast sensitivity, cataract/IOL, pupil size medication, cognitive status, tremor.
   Design: record them in all studies; define minimum acuity for inclusion.
+- 2026-12-14: in cardiac patients add medication that may act on the brain or pupil (e.g. sedatives, beta blockers
+  where relevant), recent anaesthesia, fatigue/dyspnoea at testing, depression. These also serve as discriminant
+  checks in D7.
+
+### D7. Convergent and discriminant validity (open; added 2026-12-14)
+- Convergent: v50 should correlate (pre-specify direction and a moderate size) with measures that are thought to track
+  neural effects, even if none is a reference: a cognitive screening test (e.g. MoCA; Nasreddine et al. 2005),
+  processing speed / attention tests, and other visual temporal measures (e.g. critical flicker fusion). Optional and
+  study-dependent: brain MRI markers, cardiac severity markers.
+- Discriminant: weak correlation expected with measures of unrelated abilities or of the eye alone (e.g. vocabulary,
+  near acuity within the included range). A strong correlation with acuity would point to an ocular, not neural,
+  measure.
+- Analysis: correlation matrix with CIs against the pre-specified expectations; partial correlations adjusted for age.
+
+### D8. Responsiveness: does v50 change when neural effects change? (open; added 2026-12-14)
+- Design: longitudinal, before and after an event or treatment expected to change neural effects (e.g. a cardiac
+  procedure, start of an effective heart failure treatment, recovery after decompensation), plus a stable comparison
+  group to separate change from retest noise (A1, C1).
+- Analysis: change in v50 versus SDC; correlation of change with change in the D7 measures and with an anchor (e.g.
+  clinician- or patient-rated change); hypotheses pre-specified as in D1. Needs A1 and C1 first (learning would mimic
+  improvement).
+
+### D9. Does v50 carry clinical value (prognosis)? (open; added 2026-12-14)
+- Motivated by: Barna's aim of a possible later device (H3) "if it has any clinical value".
+- Design: cohort of cardiac patients with baseline v50 and follow-up for clinically meaningful outcomes chosen by
+  Barna (e.g. cognitive decline, delirium, function). Analysis: association adjusted for known predictors; added value
+  over them (discrimination, calibration). This is the closest substitute for criterion validity.
 
 ## E. Normative values by age
 
@@ -153,7 +194,7 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 ## F. Patient feasibility (elderly patients)
 
 ### F1. Can patients complete the test? (open)
-- Design: pilot ~30 target patients, supervised. Outcomes: completion rate, duration, invalid/timeout/interrupted
+- Design: pilot ~30 target patients (elderly cardiac patients, incl. inpatients after D1), supervised. Outcomes: completion rate, duration, invalid/timeout/interrupted
   wheels, help needed, usability (System Usability Scale, Brooke 1996), comments.
 
 ### F2. Do patients understand the response mapping (left = clockwise)? (open)
@@ -195,14 +236,40 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 ### H2. Ethics and consent (open)
 - Ethics approval for each study; consent wording for elderly patients, including capacity.
 
-### H3. Is the app a medical device? (open, needs Barna)
-- If used for diagnosis or clinical decisions it may be medical device software under EU MDR 2017/745 (classification
-  Rule 11; guidance MDCG 2019-11), with IEC 62304 software life cycle requirements. Research-only use avoids this
-  but must be stated. Depends on D1.
+### H3. Is the app a medical device? (answered 2026-12-14)
+- Barna: primarily research now. Becoming a medical device is a possible later target if early studies show validity
+  and clinical value.
+- So for now the app is research-use only and must say so (start screen, documents). If it is later placed on the
+  market to grade neural effects of heart disease, it is likely medical device software under EU MDR 2017/745
+  (classification Rule 11, which places software informing diagnostic decisions at class IIa or higher; guidance
+  MDCG 2019-11). This is a preliminary reading, not a regulatory opinion.
 
 ### H4. Analysis reproducibility (open)
 - The Firth/profile CI code is checked against tools/firth_ref.py; keep that check for the frozen version and archive
   raw CSVs, analysis scripts and app commit together.
+
+### H5. What to prepare now so early studies can later support an MDR file? (open; added 2026-12-14)
+- Why: under MDR a device needs a clinical evaluation. MDCG 2020-1 (clinical evaluation of medical device software)
+  asks for three kinds of evidence: valid clinical association (here D), technical/analytical performance (A, B, G)
+  and clinical performance (D8, D9). Research data can count only if it is clear that it came from the same or a
+  demonstrably equivalent software version, and if it was collected to a recognised standard.
+- Prepare now (cheap, hard to recreate later):
+  1. Intended purpose draft: one paragraph (population, use, user, setting) kept in the repo and updated.
+  2. Version control and traceability: every study run tied to a tagged release (G5); app_version and commit in each
+     CSV; a change log of what changed in the measurement between versions.
+  3. Software life cycle records in the spirit of IEC 62304: requirements list, the existing automated tests
+     (npm test, Firth reference check) mapped to those requirements, and the frame-timing check (B6) as verification.
+  4. Risk log in the spirit of ISO 14971: hazards such as a wrong v50 from dropped frames, wrong wheel size, wrong
+     refresh rate, misunderstood response mapping, lost or mixed-up data; and the control for each.
+  5. Usability records in the spirit of IEC 62366-1: write F1/F2 as formative usability studies (tasks, use errors,
+     elderly users), so they can be reused.
+  6. Study conduct: protocols, pre-registration, ethics approvals and consent that allow later regulatory use of the
+     data; for clinical studies follow good clinical practice (ISO 14155 applies to clinical investigations of medical
+     devices; once the app is used with a medical purpose, studies may legally become device investigations).
+  7. Data: GDPR-compliant handling (H1) and secure, auditable storage of raw CSVs.
+- Not needed yet: a certified quality management system (ISO 13485), notified body contact, CE technical file.
+- Decision for later: at what point to switch study conduct to device-investigation rules; take regulatory advice
+  before the first study whose aim is clinical value (D9).
 
 ---
 
@@ -218,10 +285,13 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 - Heinze G, Schemper M 2002. Stat Med 21:2409-19. doi:10.1002/sim.1047
 - Koo TK, Li MY 2016. J Chiropr Med 15:155-63. doi:10.1016/j.jcm.2016.02.012
 - Levichkina E, Fedorov G, van Leeuwen C 2014. Perception 43:295-315. doi:10.1068/p7516
+- Mokkink LB et al. 2010. J Clin Epidemiol 63:737-45. doi:10.1016/j.jclinepi.2010.02.006
 - Mokkink LB et al. 2020. BMC Med Res Methodol 20:293. doi:10.1186/s12874-020-01179-5
 - VanRullen R, Reddy L, Koch C 2005. PNAS 102:5291-6. doi:10.1073/pnas.0409172102
 - Walter SD, Eliasziw M, Donner A 1998. Stat Med 17:101-10. PMID 9463853
 - Wichmann FA, Hill NJ 2001. Percept Psychophys 63:1293-313. doi:10.3758/bf03194544
 - Background on the wagon wheel illusion: Purves et al. 1996 PNAS doi:10.1073/pnas.93.8.3693; Andrews & Purves 2005
   Trends Cogn Sci doi:10.1016/j.tics.2005.04.004
-- Regulatory texts (not literature): EU MDR 2017/745; MDCG 2019-11; IEC 62304; GDPR Art. 9.
+- Nasreddine ZS et al. 2005. J Am Geriatr Soc 53:695-9. doi:10.1111/j.1532-5415.2005.53221.x
+- Regulatory texts and standards (not literature): EU MDR 2017/745; MDCG 2019-11; MDCG 2020-1; IEC 62304;
+  ISO 14971; IEC 62366-1; ISO 14155; ISO 13485; GDPR Art. 9.
