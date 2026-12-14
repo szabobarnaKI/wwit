@@ -30,3 +30,12 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
 - tools/psi_ref.py independent numpy/scipy reference; 14 fixture cases match to 1e-8 (tests/psi.test.mjs). npm test 45/45.
 - tools/sim_protocol.mjs rewritten for deg/frame at 60 Hz, protocols interval / psi / psi-marg. Results docs/sim_0.1.27.md.
 - Headless browser smoke run for 0.1.27 was blocked in this session (auto mode); app.js change is 3 lines (protocol choice).
+
+## 2026-12-14 S22 run 15:43 UTC (0.1.26, 60 Hz; wwit-data runs/BARNA/5PABFPWX/..._2026-12-14T15-43-10-215Z)
+- 64 wheels (62 valid: 1 dropped_frames, 1 aborted), median 59.76 Hz, 1 wheel with a frame gap > 25 ms: 60 Hz holds.
+- v50 12.23 deg/frame (122.1 rpm), profile CI 11.27-12.69, b1 -1.93/dpf; tools/firth_ref.py gives the same to 1e-8.
+- High check 0/6 matched: reversal, as before.
+- vs 120 Hz runs in deg/frame (12.0, 11.3, 11.2, 11.7; mean 11.55, SD 0.37): +0.7 deg/frame, CI overlaps 3 of 4. One run: no
+  evidence yet that deg/frame differs between 60 and 120 Hz. The 0.1.4 60 Hz run (10.7, CI 10.0-11.3) used an old protocol.
+- Placement: the ramp matched up to 13.3, tip interval 13-14, so dense A (12-15) and dense B (12.3-13.5) put 30 wheels
+  where 27 were non-match; below v50 only ramp wheels -> lopsided CI (-0.96 / +0.46). This is what 0.1.27 Psi addresses.
