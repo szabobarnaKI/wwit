@@ -7,3 +7,4 @@ in repo root/uploads. Handed off at gauge red (6 rounds) with the dropped-frame 
 2026-12-14 thread "Fix dropped frames in wagon wheel test": 0.1.7. Speed range 240-720 (Barna). Dropped-frame
 mitigation (style changes at fixation onset, per-frame fixation redraw, warm-up draw, no per-frame layout read) and
 max_gap_frame column; awaiting Barna's S22 run with frame log to confirm.
+0.1.8: range restored to 120-720 (0.1.7 had doubled the minimum a second time); frame fixes kept.

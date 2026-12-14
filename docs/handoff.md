@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 by thread "Fix dropped frames in wagon wheel test" (branch web-app, mirrored to main)
-Versions: app 0.1.7
+Versions: app 0.1.8
 Tests: `npm test` 24/24 passed in container; headless Chrome smoke run (844x390@3 landscape, 4 trials) completed, CSV has max_gap_frame, no console errors.
 
 ## Goal of this phase
@@ -19,10 +19,10 @@ Fixed in 0.1.1 after that run: progress counter drawn over the wheel centre in l
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
-1. Barna: full run on the S22 with 0.1.7, then upload BOTH CSVs (trials + frame log) to uploads/ with a made-up ID.
+1. Barna: full run on the S22 with 0.1.8, then upload BOTH CSVs (trials + frame log) to uploads/ with a made-up ID.
    Claude: check gaps_over_25ms and max_gap_frame (2 = drop at wheel onset, n_frames = just before the tap).
    Background: v0.1.4 S22 run lost exactly one frame in 11/61 presentations (max 33.4 ms), short and long trials
-   alike. 0.1.7 fix (untested on a phone): button/progress style changes moved to fixation onset; fixation cross
+   alike. 0.1.7/0.1.8 fix (untested on a phone): button/progress style changes moved to fixation onset; fixation cross
    redrawn every frame; one hidden warm-up wheel draw before the first frame; Wheel.fit() reads layout only after
    a resize (ResizeObserver), not every frame. If drops persist, the max_gap_frame pattern says where to look next.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
@@ -53,8 +53,8 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
   target = whole left/right half of the screen except the wheel disc; first tap per trial only, then both arrows
   grey until the next wheel (double taps cannot answer the next trial); chosen arrow turns blue + 40 ms vibration.
 - D13 2026-12-14 (Barna): speed range 120-720 deg/s (10 levels, step 66.7). Earlier S22 runs used 60-720.
-- D14 2026-12-14 (Barna: "same maximum, twice as high minimum"): speed range 240-720 deg/s (10 levels, step 53.3).
-  Supersedes D13. The 0.1.4 S22 run used 60-720; the 0.1.6 range was 120-720.
+- D14 2026-12-14: 0.1.7 wrongly set 240-720 (Barna's "twice as high minimum" had already been applied in 0.1.6:
+  60 -> 120). 0.1.8 restores 120-720; D13 stands.
 - D15 2026-12-14: progress counter now visible only in the 500 ms blank after each response (hidden from fixation
   onset), and the arrows turn active at fixation onset; taps before the wheel appears are still ignored.
 - D12 2026-12-14 (Barna): every screen fits landscape without scrolling (two-column grid); result screen shows only

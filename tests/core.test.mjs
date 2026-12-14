@@ -13,7 +13,7 @@ test('schedule: 50 trials, 10 levels x 5, directions balanced per level', () => 
     const s = buildSchedule(cfg, mulberry32(seed));
     assert.equal(s.length, 50);
     const lv = speedLevels(DEFAULTS.min, DEFAULTS.max, 10);
-    assert.equal(lv[0], 240); assert.equal(lv[9], 720);
+    assert.equal(lv[0], 120); assert.equal(lv[9], 720);
     for (const v of lv) {
       const at = s.filter(t => t.speed === v);
       assert.equal(at.length, 5);
