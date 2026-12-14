@@ -14,7 +14,7 @@
   #log { font-size: .9rem; white-space: pre-wrap; }
 </style>
 </head>
-<body>
+<body style="min-height:101vh">
 <!-- 0.1.25 test page (Barna's S22 falls from 120 to 60 Hz ~3 s after the last touch). Try each method, then
      do not touch the screen for 15 s and read the log. Open: https://szabobarnaki.github.io/wwit/tools/hz_hold.html -->
 <div id="hz">– Hz</div>
@@ -25,6 +25,8 @@
   <button data-m="css">CSS animation</button>
   <button data-m="webgl">WebGL drawing</button>
   <button data-m="fullscreen">Fullscreen</button>
+  <button data-m="scroll">Scroll nudge every 1.5 s</button>
+  <button data-m="refs">Re-enter fullscreen every 1.5 s</button>
 </div>
 <div id="pad" style="height:90px;border:3px dashed #1b4f9c;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:6px 0">Rest a finger here, do not move it</div>
 <p>Turn on one method (or none), then do not touch the screen for 15 s. Repeat for each. You can also try resting
@@ -32,6 +34,7 @@ a finger on this text without moving it.</p>
 <video id="v" muted loop playsinline hidden></video>
 <div id="spin" style="width:20px;height:20px;background:#1b4f9c;display:none"></div>
 <canvas id="gl" width="64" height="64" style="width:32px;height:32px;display:none"></canvas>
+<div id="sc" style="height:40px;overflow-y:scroll;border:1px solid #ccc;width:120px"><div style="height:2000px;background:linear-gradient(#fff,#ddd)"></div></div>
 <div id="log"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -51,6 +54,8 @@ function frame(t) {
   const idle = (t - lastTouch) / 1000;
   $('since').textContent = `since last touch: ${idle.toFixed(1)} s · methods: ${[...on].join(', ') || 'none'}`;
   if (hz < 100 && times.length > 20 && !dropLogged) { dropLogged = true; log(`dropped to ${hz.toFixed(0)} Hz after ${idle.toFixed(1)} s without touch [${[...on].join(', ') || 'none'}]`); }
+  if (hz > 110 && dropLogged && times.length > 20 && !window.upLogged) { window.upLogged = true; log(`back up to ${hz.toFixed(0)} Hz at ${idle.toFixed(1)} s`); }
+  if (hz < 100) window.upLogged = false;
   if (hz > 110 && idle > 15 && !dropLogged) { dropLogged = true; log(`still ${hz.toFixed(0)} Hz after 15 s without touch [${[...on].join(', ') || 'none'}]`); }
   a += 3; g.clearRect(0, 0, 320, 320); g.save(); g.translate(160, 160); g.rotate(a * Math.PI / 180);
   for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.arc(120, 0, 14, 0, 7); g.fill(); }
@@ -80,6 +85,17 @@ document.querySelectorAll('button').forEach(b => b.onclick = async () => {
   }
   if (m === 'webgl') { $('gl').style.display = turnOn ? 'block' : 'none'; glc = glc || $('gl').getContext('webgl'); }
   if (m === 'fullscreen') { try { turnOn ? await document.documentElement.requestFullscreen() : await document.exitFullscreen(); } catch (e) { log('fullscreen failed'); } }
+  if (m === 'scroll') {
+    clearInterval(window.scT);
+    if (turnOn) { let d = 1; window.scT = setInterval(() => { d = -d; $('sc').scrollBy({ top: 40 * d, behavior: 'smooth' }); scrollTo({ top: d > 0 ? 2 : 0, behavior: 'smooth' }); log('scroll nudge'); }, 1500); }
+  }
+  if (m === 'refs') {
+    clearInterval(window.fsT);
+    if (turnOn) window.fsT = setInterval(async () => {
+      try { if (document.fullscreenElement) await document.exitFullscreen(); await document.documentElement.requestFullscreen(); log('fullscreen re-entered'); }
+      catch (e) { log('fullscreen refused without a tap: ' + e.message); }
+    }, 1500);
+  }
   lastTouch = performance.now(); dropLogged = false; log(`methods now: ${[...on].join(', ') || 'none'}`);
 });
 </script>
