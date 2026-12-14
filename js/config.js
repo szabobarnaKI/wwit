@@ -1,10 +1,10 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?max=450&levels=8 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.9';
+export const APP_VERSION = '0.1.10';
 
 export const DEFAULTS = Object.freeze({
-  min: 120,         // slowest speed, deg/s (Barna 2026-12-14: 120-720)
-  max: 720,         // fastest speed, deg/s
+  min: 120,         // slowest speed, deg/s (Barna 2026-12-14: 120-840)
+  max: 840,         // fastest speed, deg/s (14 deg per 60 Hz frame, rule: < 15)
   levels: 10,       // number of equally spaced speed levels
   reps: 5,          // repetitions per level (levels*reps = trials)
   dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
