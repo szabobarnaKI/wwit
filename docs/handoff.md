@@ -20,7 +20,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    11.3 / 11.2 deg/frame; 60 Hz (0.1.4) 106.5 rpm = 10.7 deg/frame. Barna to add 3-5 runs on separate days.
 2. Barna: 5 cm ruler check on the S22; QR camera test; iPhone Safari test.
 3. Slow-motion video check of timing on a real phone.
-4. Possible: allow 60 Hz phones again now that the measure is deg/frame (D19 refused them because rpm differed);
+4. Reversal vs guessing (docs/reversal_vs_guess.md): S22 data show reversal (0/20 match above tip, floor <= 0.10,
+   fast RTs). Asked Barna on a card whether to add ~6 wheels well above v50 (v50+1 to < 15 deg/frame) to check per person.
+5. Possible: allow 60 Hz phones again now that the measure is deg/frame (D19 refused them because rpm differed);
    only if Barna asks.
 
 ## Decisions
