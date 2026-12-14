@@ -10,6 +10,7 @@ import { detectScale } from './screensize.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
+const LS_USER = 'wwit.lastUser';   // 0.1.19 (Barna): the phone remembers the last participant ID
 // 0.1.17 (Barna): degrees per frame is the primary measure (protocol, fit, result); rpm is secondary
 // (rpm = deg/frame x Hz / 6). Results saved by 0.1.11-0.1.16 were fitted in rpm (fit.units 'rpm').
 const rpm = dps => dps / 6;
@@ -40,11 +41,25 @@ detectScale().then(sc => {
 });
 sizeStatus();
 
+// remembered participant: shown with a "Change participant" button; the input appears only when changing
+function storedUser() { try { return cleanId(localStorage.getItem(LS_USER) ?? ''); } catch { return null; } }
+function showUser(mode) {   // mode 'known' (stored ID shown) or 'entry' (type / scan an ID)
+  const known = storedUser();
+  const k = mode === 'known' && !!known;
+  $('pid-known').hidden = !k; $('pid-entry').hidden = k;
+  $('pid-known-id').textContent = known ?? '';
+  $('pid').value = k ? known : '';
+  $('pid-msg').textContent = '';
+}
+showUser('known');
+$('btn-change-user').onclick = () => { showUser('entry'); $('pid').focus(); };
+
 $('btn-begin').onclick = () => {
   const id = cleanId($('pid').value);
   if (!id) { $('pid-msg').textContent = 'Enter an ID: letters, digits, - _ . (up to 64 characters).'; return; }
   if (!state.pxPerMm) { $('pid-msg').textContent = 'Still detecting the screen, try again.'; return; }
   state.userId = id; $('pid-msg').textContent = '';
+  try { localStorage.setItem(LS_USER, id); } catch { /* private mode: not remembered */ }
   stopScan();
   requestFullscreenAndWakeLock();
   runCheck('instr');
@@ -75,7 +90,7 @@ async function startScan() {
     } catch { /* keep scanning */ }
     if (text) {
       const id = parseQrPayload(text);
-      if (id) { $('pid').value = id; $('pid-msg').textContent = ''; stopScan(); }
+      if (id) { showUser('entry'); $('pid').value = id; stopScan(); }
       else $('pid-msg').textContent = 'QR code found, but it holds no valid ID.';
     }
   }
@@ -395,4 +410,4 @@ $('btn-history').onclick = () => {
   show('scr-history');
 };
 $('btn-hist-back').onclick = () => show('scr-start');
-$('btn-new').onclick = () => { $('pid').value = ''; state.userId = null; show('scr-start'); };
+$('btn-new').onclick = () => { state.userId = null; showUser('known'); show('scr-start'); };

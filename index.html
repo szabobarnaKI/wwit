@@ -16,8 +16,15 @@
 <section id="scr-start" class="screen two">
   <div class="col">
     <h1>Wagon Wheel Illusion Test</h1>
-    <label for="pid">Participant ID</label>
-    <input id="pid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SUBJ-0042">
+    <div id="pid-known" class="known" hidden>
+      <span class="small">Participant</span>
+      <span id="pid-known-id" class="known-id"></span>
+      <button id="btn-change-user" class="secondary">Change participant</button>
+    </div>
+    <div id="pid-entry" class="col">
+      <label for="pid">Participant ID</label>
+      <input id="pid" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SUBJ-0042">
+    </div>
     <p id="pid-msg" class="msg"></p>
     <button id="btn-begin" class="primary">Continue</button>
   </div>
@@ -82,7 +89,7 @@
     <button id="btn-csv" class="primary">Download trials CSV</button>
     <button id="btn-frames" class="secondary">Download frame log</button>
     <button id="btn-share" class="secondary" hidden>Share CSV</button>
-    <button id="btn-new" class="secondary">New participant</button>
+    <button id="btn-new" class="secondary">Back to start</button>
   </div>
 </section>
 

@@ -1,6 +1,6 @@
 # wwit web app handoff
-Updated 2026-12-14 06:35 UTC by thread "Redesign wagon wheel speed protocol" (handed off at gauge red; branch web-app = main)
-Versions: app 0.1.18
+Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
+Versions: app 0.1.19 (0.1.19 = UI only: white screens, remembered participant; protocol unchanged from 0.1.18)
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -27,6 +27,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D29 2026-12-14 (Barna: "phone remembers the user from run to run, with the option to change", 0.1.19): last ID in
+  localStorage 'wwit.lastUser' (saved on Continue). Start screen shows it with "Change participant" (then the ID input
+  and QR scan); a QR scan also switches to the input. Result screen button "New participant" -> "Back to start".
+- D28 2026-12-14 (Barna: text backgrounds too dark, elderly readers, 0.1.19): all screens white (#fff, was grey #808080)
+  like the stimulus; secondary buttons light with a 2 px grey border; result plot has a thin border.
+- Pending (Barna to choose): automatic upload of CSVs/logs; options written up in docs/auto_upload_options.md.
 - D27 2026-12-14 (Barna chose on a card "Add 6 high wheels", 0.1.18): after dense B, `high` (6) wheels uniform in
   [v50 + highAbove (1), ceiling), v50 from a fit of all non-high valid wheels clamped to window B (no fit -> window B
   top); window at least highMinWidth (1) wide below the ceiling. High wheels are NOT in the v50 fit (fitData);
