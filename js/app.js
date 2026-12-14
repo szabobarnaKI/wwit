@@ -1,5 +1,6 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
-import { APP_VERSION, readConfig } from './config.js';
+import { APP_VERSION, UPLOAD, readConfig } from './config.js';
+import { buildPayload, postRun, runBase } from './upload.js';
 import { mulberry32, IntervalSession } from './trials.js';
 import { frameStats } from './framestats.js';
 import { firthLogit } from './firth.js';
@@ -334,7 +335,8 @@ function renderResult(meta, attempts, fit) {
     : '<div class="bad">No valid 50% point</div>';
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit, meta);
-  const base = `wwit_${meta.userId}_${meta.startedAt.replace(/[:.]/g, '-')}`;
+  const base = runBase(meta);
+  showUpload(meta);
   const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
   $('btn-csv').onclick = () => download(`${base}_trials.csv`, trialsCsv());
   $('btn-frames').onclick = () => download(`${base}_frames.csv`, toCsv(FRAME_COLS, frameRows(meta, attempts)));
@@ -386,6 +388,52 @@ function download(name, text) {
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
 }
 
+// ---------- upload to GitHub (0.1.20; pressing the button = consent; failed sends retried at next start) ----------
+const UP_CONSENT = 'Sends this run\'s two files (participant ID, responses, phone model; no name) to the study\'s GitHub repository.';
+function histEntry(h, startedAt) { return h.find(s => s.meta.startedAt === startedAt); }
+function setUploadState(startedAt, upload) {
+  const h = loadHistory(), s = histEntry(h, startedAt);
+  if (!s) return; s.upload = upload;
+  try { localStorage.setItem(LS_HIST, JSON.stringify(h)); } catch { /* full: state not kept */ }
+}
+function upText(u) {
+  if (!u) return UP_CONSENT;
+  if (u.status === 'done') return `Uploaded ${new Date(u.at).toLocaleString()}.`;
+  if (u.status === 'sending') return 'Uploading…';
+  return `Not uploaded yet (${u.error}). It will be retried when the app is next opened, or press the button again.`;
+}
+let shownRun = null;
+function showUpload(meta) {
+  shownRun = meta.startedAt;
+  const on = !!UPLOAD.url;
+  $('btn-upload').hidden = !on; $('up-status').hidden = !on;
+  if (!on) return;
+  const u = histEntry(loadHistory(), meta.startedAt)?.upload;
+  $('up-status').textContent = upText(u);
+  $('btn-upload').disabled = u?.status === 'done';
+  $('btn-upload').textContent = u?.status === 'done' ? 'Uploaded' : 'Upload to GitHub';
+  $('btn-upload').onclick = () => uploadRun(meta.startedAt);
+}
+const sendingNow = new Set();
+async function uploadRun(startedAt) {
+  if (!UPLOAD.url || sendingNow.has(startedAt)) return;
+  const s = histEntry(loadHistory(), startedAt);
+  if (!s) { if (shownRun === startedAt) $('up-status').textContent = 'This run is no longer stored on the phone; use Download.'; return; }
+  sendingNow.add(startedAt);
+  if (shownRun === startedAt) { $('up-status').textContent = upText({ status: 'sending' }); $('btn-upload').disabled = true; }
+  const res = await postRun(UPLOAD.url, buildPayload(UPLOAD.key, s.meta, s.attempts, s.fit));
+  sendingNow.delete(startedAt);
+  setUploadState(startedAt, res.ok ? { status: 'done', at: new Date().toISOString() }
+    : { status: 'pending', error: res.error, at: new Date().toISOString() });
+  if (shownRun === startedAt && !$('scr-result').hidden) showUpload(s.meta);
+}
+async function retryPending() {
+  if (!UPLOAD.url) return;
+  for (const s of loadHistory()) if (s.upload?.status === 'pending' || s.upload?.status === 'sending') await uploadRun(s.meta.startedAt);
+}
+setTimeout(retryPending, 3000);
+window.addEventListener('online', retryPending);
+
 // ---------- history (this phone only) ----------
 function loadHistory() { try { return JSON.parse(localStorage.getItem(LS_HIST)) ?? []; } catch { return []; } }
 function saveHistory() {
@@ -403,6 +451,7 @@ $('btn-history').onclick = () => {
   h.forEach((s) => {
     const li = document.createElement('li');
     li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)}°/frame` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} rpm`}`;
+    if (UPLOAD.url) li.textContent += s.upload?.status === 'done' ? ' · uploaded' : ' · not uploaded';
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);

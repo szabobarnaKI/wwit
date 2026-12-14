@@ -1,6 +1,7 @@
 # wwit web app handoff
 Updated 2026-12-14 09:45 UTC by thread "Brighten text, remember user, auto-upload" (branch web-app = main)
-Versions: app 0.1.19 (0.1.19 = UI only: white screens, remembered participant; protocol unchanged from 0.1.18)
+Versions: app 0.1.20 (0.1.19-0.1.20 = UI only: white screens, remembered participant, GitHub upload; protocol = 0.1.18)
+Tests: `npm test` 38/38 (0.1.20, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
 
@@ -32,7 +33,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
   and QR scan); a QR scan also switches to the input. Result screen button "New participant" -> "Back to start".
 - D28 2026-12-14 (Barna: text backgrounds too dark, elderly readers, 0.1.19): all screens white (#fff, was grey #808080)
   like the stimulus; secondary buttons light with a 2 px grey border; result plot has a thin border.
-- Pending (Barna to choose): automatic upload of CSVs/logs; options written up in docs/auto_upload_options.md.
+- D30 2026-12-14 (Barna: "I prefer having the files in Github. Clicking on a button in the app to start upload (and
+  to consent ...) is an acceptable alternative"; 0.1.20): result screen button "Upload to GitHub" (press = consent),
+  js/upload.js -> Cloudflare Worker tools/upload-worker/worker.js (holds a fine-grained token, commits
+  runs/<ID>/<base>_trials.csv + _frames.csv to a data repo, never overwrites, 422 = already there). Upload state per
+  run in the history entry (s.upload); pending runs retried 3 s after app start and on 'online'. Button hidden
+  while UPLOAD.url in js/config.js is ''. Setup for Barna: tools/upload-worker/SETUP.md. Options considered:
+  docs/auto_upload_options.md. WAITING: Barna to deploy the Worker and send its URL.
 - D27 2026-12-14 (Barna chose on a card "Add 6 high wheels", 0.1.18): after dense B, `high` (6) wheels uniform in
   [v50 + highAbove (1), ceiling), v50 from a fit of all non-high valid wheels clamped to window B (no fit -> window B
   top); window at least highMinWidth (1) wide below the ceiling. High wheels are NOT in the v50 fit (fitData);
@@ -94,6 +101,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 - Credit-card size calibration: rejected by Barna.
 
 ## Open questions for Barna
+- Worker URL for UPLOAD.url (after tools/upload-worker/SETUP.md); data repo name (suggested private wwit-data).
 - Further study phone models after the S22 (add to ANDROID_PPI).
 
 
