@@ -1,5 +1,5 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
-import { APP_VERSION, readConfig } from './config.js';
+import { APP_VERSION, readConfig, updateStep } from './config.js';
 import { buildSchedule, mulberry32, Session } from './trials.js';
 import { frameStats } from './framestats.js';
 import { firthLogit } from './firth.js';
@@ -243,7 +243,8 @@ async function runOne(t) {
     if (t0 === null) t0 = now;
     const el = now - t0;
     if (el >= cfg.timeout) { resp = 'timeout'; break; }
-    wheel.draw(t.startPhase + t.dir * t.speed * el / 1000);
+    const tSec = cfg.updateHz > 0 ? updateStep(el, cfg.updateHz, state.calib.nominalMs) / cfg.updateHz : el / 1000;
+    wheel.draw(t.startPhase + t.dir * t.speed * tSec);
     ts.push(now);
   }
   respond = null; setButtons(false); wheel.clear(false);

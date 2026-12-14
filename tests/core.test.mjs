@@ -97,3 +97,11 @@ test('frameStats: maxGapFrame = frame that ends the longest interval', () => {
   assert.equal(frameStats([0, 33.4, 50.1], 16.7, 25).maxGapFrame, 2);   // drop at stimulus onset
   assert.equal(frameStats([0], 16.7, 25).maxGapFrame, null);
 });
+
+test('updateStep: 120 Hz display shows each 60 Hz position for 2 frames, robust to jitter', async () => {
+  const { updateStep } = await import('../js/config.js');
+  const f120 = [0, 8.3, 16.7, 25.1, 33.2, 41.8, 50.0];
+  assert.deepEqual(f120.map(t => updateStep(t, 60, 8.33)), [0, 0, 1, 1, 2, 2, 3]);
+  const f60 = [0, 16.6, 33.4, 50.0, 66.9];
+  assert.deepEqual(f60.map(t => updateStep(t, 60, 16.7)), [0, 1, 2, 3, 4]);
+});
