@@ -16,6 +16,13 @@ Confirmed earlier: Firth (estimates + profile CI) matches tools/firth_ref.py on 
 Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Next steps, in order
+00. FIRST ACTION for the successor (Barna 2026-12-14 11:34, after asking "What are the alternatives to narrow the
+   CI?"): "Do the bayesian placement". Replace dense A/B placement with Bayesian adaptive placement (QUEST+ or Psi:
+   each wheel at the step with the largest expected information / entropy reduction on v50 (+ slope), grid posterior,
+   logistic in deg/frame with small lapse). Keep: gentle low-speed ramp warm-up, 15 deg/frame ceiling, 6 high wheels
+   (out of the fit), Firth fit + profile-likelihood CI as the reported result, 60 Hz (D34). Simulate the CI width
+   gain vs the current protocol with tools/sim_protocol.mjs (same observers, same wheel count) and validate the
+   posterior/placement against an independent Python reference (tools/, like firth_ref.py). Propose rules first.
 0. Barna runs 0.1.18 on the S22 (start screen must show 0.1.18) and uploads the CSV; check: ramp intervals, tip,
    dense windows, v50_dpf vs earlier runs (~11.2-12.0 deg/frame = 224-240 rpm at 120 Hz), wheel count (sim: ~53 + 6 high),
    high_match_share (expected ~0 for Barna = reversal).
