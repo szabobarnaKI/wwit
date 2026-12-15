@@ -48,6 +48,11 @@ geometry: tools/dot_wheel_geometry.py.
    ones fast (0.5-0.9 s): a cue was learned. The likely cue: the pattern is roughly self-similar (15 deg turn ~ x1.27
    scale), so near 15 deg/frame the wheel looks like zooming in or out, and the zoom direction gives away the turn
    direction. Not confirmed; ask Barna what he saw.
+   Barna's answer (2026-12-15 11:18 UTC): no difference was noticed, but this time he watched the movement inside the image
+   rather than the outer border. That fits the geometry better than the zoom idea: the neighbouring-ring match starts at
+   12.4-12.8 deg/frame on the middle and outer rings (outermost 12.7), at 14.3 on ring 3, and never below 15 on the two
+   innermost rings. Looking at the inner rings therefore shows the true direction up to the ceiling. The dot wheel's
+   result depends on where a person looks; the grating's does not (same period at every radius, no rings).
 
 ## What to expect from the grating (0.1.31 default)
 - Pure sinusoid, 20 cycles (period 18 deg), no radial structure: the only competing match is s - 18, so up to the
