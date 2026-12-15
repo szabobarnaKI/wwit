@@ -1,5 +1,5 @@
 # wwit web app handoff
-2026-12-15 thread "Add new default wheel image": 0.1.31 on branch grating-stimulus (NOT deployed; ask Barna first) =
+2026-12-15 thread "Add new default wheel image": 0.1.31 deployed to web-app + main 2026-12-15 11:17 UTC (Barna chose "Deploy now as a pilot" on a card) =
 0.1.30 + sinusoidal radial grating as default stimulus (D39); old dot wheel with ?stim=0. Re-analysis of all runs:
 docs/reversal_vs_guess.md (2026-12-15 section): dot-wheel v50 ~12 is set by the spiral geometry, Barna's 12-15 10:34 run
 matched everything up to 14.9. OPEN: with the grating, guessing (not reversal) is expected below the 9 deg/frame
