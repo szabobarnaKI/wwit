@@ -1,6 +1,6 @@
 # wwit web app handoff
-2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), on branch
-lang-picker; deploy only after Barna approves.
+2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), deployed to web-app +
+main 2026-12-15 22:05 UTC (Barna chose "Deploy 0.1.43 now" on a card).
 2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
 (translated name small in brackets) and one flag button opening a language popup (D51), deployed to web-app + main
 2026-12-15 21:56 UTC (Barna chose "Deploy 0.1.42 now" on a card).
