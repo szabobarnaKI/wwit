@@ -1,0 +1,213 @@
+// 0.1.35 (Barna 2026-12-15: "Implement the masked IT approach for now, and mark the TOJ as a second alternative to
+// explore thereafter"): masked inspection time (IT), a second test mode of the app (?test=1).
+// Literature and the reasons for IT over the wagon wheel: docs/it_design.md.
+//
+// Trial: fixation -> Pi figure (two vertical legs joined at the top, one leg clearly longer) for N whole display frames
+// -> backward mask (two "lightning" bars over both legs) -> untimed answer: tap the half of the screen on the side of
+// the longer leg. The measure is the presentation time in FRAMES (and ms = frames x the run's measured frame time).
+//
+// Observer model (two-alternative forced choice, guess rate 1/2), x = frames shown (> 0):
+//   P(correct | x; a, b, lapse) = 1/2 + (1/2 - lapse) * F(x),  F(x) = 1 / (1 + exp(-b (ln x - ln a)))
+// a = inspection time: the duration at which F = 1/2, i.e. 75% correct without lapses. Prior: log-uniform in a and b,
+// uniform over the lapse grid. Placement: Psi-marginal (Prins 2013) on a, lapse fixed at itPsiLapse. Result: posterior
+// median of a with the 2.5% / 97.5% quantiles of its marginal (95% credible interval), lapse marginalised over
+// itLapses. Independent reference: tools/it_ref.py (numpy), fixtures tests/fixtures/it_cases.json.
+import { Session, shuffle } from './trials.js';
+import { Wheel } from './wheel.js';
+
+export function logGrid(lo, hi, n) {
+  return Float64Array.from({ length: n }, (_, k) => lo * Math.pow(hi / lo, n === 1 ? 0 : k / (n - 1)));
+}
+
+export function pCorrect(x, a, b, lapse) {
+  const z = b * (Math.log(x) - Math.log(a));
+  const F = z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z));
+  return 0.5 + (0.5 - lapse) * F;
+}
+
+const entropy = (p, n) => { let h = 0; for (let i = 0; i < n; i++) if (p[i] > 0) h -= p[i] * Math.log(p[i]); return h; };
+
+/** grid posterior over (a, b, lapse); index ((ia * nb) + ib) * nl + il */
+export class ItPosterior {
+  constructor({ alphas, betas, lapses, xs = [] }) {
+    Object.assign(this, { alphas, betas, lapses, xs: Float64Array.from(xs) });
+    this.na = alphas.length; this.nb = betas.length; this.nl = lapses.length; this.n = this.na * this.nb * this.nl;
+    this.post = new Float64Array(this.n).fill(1 / this.n);
+    this.lik = new Float64Array(this.xs.length * this.n);   // P(correct) for every candidate duration
+    for (let ix = 0; ix < this.xs.length; ix++) this._pc(this.xs[ix], this.lik, ix * this.n);
+    this.nObs = 0;
+  }
+  _pc(x, out, off) {
+    let k = off;
+    for (let ia = 0; ia < this.na; ia++)
+      for (let ib = 0; ib < this.nb; ib++)
+        for (let il = 0; il < this.nl; il++) out[k++] = pCorrect(x, this.alphas[ia], this.betas[ib], this.lapses[il]);
+  }
+  update(x, correct) {
+    const p = new Float64Array(this.n); this._pc(x, p, 0);
+    let s = 0;
+    for (let k = 0; k < this.n; k++) { this.post[k] *= correct ? p[k] : 1 - p[k]; s += this.post[k]; }
+    for (let k = 0; k < this.n; k++) this.post[k] /= s;
+    this.nObs++;
+  }
+  /** marginal over a of an (unnormalised) weight vector */
+  _marg(w, s, out) {
+    const m = this.nb * this.nl;
+    for (let ia = 0; ia < this.na; ia++) { let v = 0; for (let j = 0; j < m; j++) v += w[ia * m + j]; out[ia] = v / s; }
+    return out;
+  }
+  expectedEntropies() {
+    const out = new Float64Array(this.xs.length), w1 = new Float64Array(this.n), w0 = new Float64Array(this.n);
+    const buf = new Float64Array(this.na);
+    for (let ix = 0; ix < this.xs.length; ix++) {
+      let p1 = 0;
+      for (let k = 0; k < this.n; k++) { const l = this.lik[ix * this.n + k]; w1[k] = this.post[k] * l; w0[k] = this.post[k] * (1 - l); p1 += w1[k]; }
+      const p0 = 1 - p1;
+      out[ix] = (p1 > 0 ? p1 * entropy(this._marg(w1, p1, buf), this.na) : 0)
+        + (p0 > 0 ? p0 * entropy(this._marg(w0, p0, buf), this.na) : 0);
+    }
+    return out;
+  }
+  /** candidate duration with the smallest expected entropy of the a marginal (first one on ties) */
+  next() {
+    const e = this.expectedEntropies();
+    let best = 0;
+    for (let ix = 1; ix < e.length; ix++) if (e[ix] < e[best] - 1e-12) best = ix;
+    return { x: this.xs[best], index: best, expectedEntropy: e[best] };
+  }
+  marginalA() { return this._marg(this.post, 1, new Float64Array(this.na)); }
+  /** q-quantile of a: linear interpolation of ln a over the cumulative marginal (np.interp in the reference) */
+  quantileA(q, m = this.marginalA()) {
+    const la = Array.from(this.alphas, Math.log);
+    let c = 0; const cdf = Array.from(m, v => (c += v));
+    if (q <= cdf[0]) return this.alphas[0];
+    for (let i = 1; i < cdf.length; i++) {
+      if (q <= cdf[i]) return Math.exp(la[i - 1] + (la[i] - la[i - 1]) * (q - cdf[i - 1]) / (cdf[i] - cdf[i - 1]));
+    }
+    return this.alphas[this.na - 1];
+  }
+  summary() {
+    let mla = 0, mla2 = 0, mlb = 0, ml = 0, k = 0;
+    for (let ia = 0; ia < this.na; ia++)
+      for (let ib = 0; ib < this.nb; ib++)
+        for (let il = 0; il < this.nl; il++) {
+          const w = this.post[k++], la = Math.log(this.alphas[ia]);
+          mla += w * la; mla2 += w * la * la; mlb += w * Math.log(this.betas[ib]); ml += w * this.lapses[il];
+        }
+    const m = this.marginalA();
+    return { logAMean: mla, logASd: Math.sqrt(Math.max(mla2 - mla * mla, 0)), logBMean: mlb, lapseMean: ml,
+      aMedian: this.quantileA(0.5, m), aLo: this.quantileA(0.025, m), aHi: this.quantileA(0.975, m) };
+  }
+}
+
+const range = (lo, hi, step) => { const out = []; for (let v = lo; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6); return out; };
+
+/** placement posterior: lapse fixed at itPsiLapse, candidates 1 .. itMaxFrames frames */
+export function makeItPsi(cfg) {
+  return new ItPosterior({ alphas: logGrid(cfg.itAlphaMin, cfg.itAlphaMax, cfg.itAlphaN),
+    betas: logGrid(cfg.itBetaMin, cfg.itBetaMax, cfg.itBetaN), lapses: [cfg.itPsiLapse],
+    xs: range(1, cfg.itMaxFrames, 1) });
+}
+
+/** the reported estimate from all valid trials (x frames, y correct 0/1) */
+export function itEstimate(x, y, cfg) {
+  if (!x.length) throw new Error('no valid trials');
+  const p = new ItPosterior({ alphas: logGrid(cfg.itAlphaMin, cfg.itAlphaMax, cfg.itFitAlphaN),
+    betas: logGrid(cfg.itBetaMin, cfg.itBetaMax, cfg.itBetaN), lapses: range(0, cfg.itLapseMax, cfg.itLapseStep) });
+  for (let i = 0; i < x.length; i++) p.update(x[i], y[i]);
+  const s = p.summary();
+  const warnings = [];
+  if (s.aHi >= cfg.itMaxFrames) warnings.push('upper credible limit at or above the longest duration shown');
+  if (s.aLo <= cfg.itAlphaMin * 1.05) warnings.push('lower credible limit at the bottom of the grid (faster than 1 frame)');
+  return { units: 'itframes', n: x.length, nCorrect: y.reduce((a, b) => a + b, 0), it: s.aMedian, itLo: s.aLo, itHi: s.aHi,
+    logItMean: s.logAMean, logItSd: s.logASd, slope: Math.exp(s.logBMean), lapse: s.lapseMean,
+    validCurve: x.length >= cfg.itMinFit, warnings };
+}
+
+/** Session: itWarmup easy trials (itWarmFrames), then itTrials trials: every itEasyEvery-th an easy one (keeps elderly
+ *  participants motivated and informs the lapse rate), the rest placed by Psi-marginal. Long side balanced in pairs.
+ *  dir +1 = longer leg on the LEFT (left half = button 'cw' in app.js), -1 = right. Invalid trials (dropped frame
+ *  during the target, timeout, interruption) are shown again at the end (base Session). */
+export class ItSession extends Session {
+  constructor(cfg, rng = Math.random, hz = 60, psiFactory = makeItPsi) {
+    super([], cfg, rng);
+    this.hz = hz; this.psi = psiFactory(cfg); this.used = 0; this.placed = 0; this.bag = [];
+    this.total = cfg.itWarmup + cfg.itTrials;
+    for (let i = 0; i < cfg.itWarmup; i++) this.add(cfg.itWarmFrames, 'warmup');
+  }
+  get ceiling() { return Infinity; }
+  setHz(hz) { if (!(hz > 0)) throw new Error('refresh rate must be positive'); this.hz = hz; }
+  dir() {
+    if (!this.bag.length) this.bag = shuffle([1, -1], this.rng);
+    return this.bag.pop();
+  }
+  add(frames, phase) {
+    const s = this.psi.nObs ? this.psi.summary() : null;
+    this.queue.push({ itFrames: frames, dir: this.dir(), index: this.nextIndex++, attempt: 1, added: true, phase,
+      startPhase: 0, psiMean: s ? Math.exp(s.logAMean) : undefined, psiSd: s ? s.logASd : undefined });
+    this.placed++;
+  }
+  /** feed valid answers not yet in the placement posterior */
+  sync() {
+    for (; this.used < this.attempts.length; this.used++) {
+      const a = this.attempts[this.used];
+      if (a.valid) this.psi.update(a.itFrames, a.match);
+    }
+  }
+  extend() {
+    this.sync();
+    if (this.placed >= this.total) return false;
+    const k = this.placed - this.cfg.itWarmup + 1;   // 1-based number among the main trials
+    if (this.cfg.itEasyEvery > 0 && k % this.cfg.itEasyEvery === 0) this.add(this.cfg.itWarmFrames, 'easy');
+    else this.add(this.psi.next().x, 'psi');
+    return true;
+  }
+  fitData() {
+    const v = this.attempts.filter(a => a.valid);
+    return { x: v.map(a => a.itFrames), y: v.map(a => a.match) };
+  }
+}
+
+// ---------- stimulus ----------
+export const IT_FIGURE = Object.freeze({ gapMm: 16, longMm: 30, shortMm: 20, lineMm: 1.5, maskMm: 4.5, ignoreMm: 10 });
+
+/** Pi figure and mask on the full-screen canvas; black on white, sizes in mm from the device scale (no calibration).
+ *  Inherits resize / fit / clear(fixation cross) from Wheel. */
+export class ItFigure extends Wheel {
+  _g() {
+    this.fit();
+    const k = (this.pxPerMm || 5.5) * this.dpr, ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = this.o.background; ctx.fillRect(0, 0, this.c.width, this.c.height);
+    ctx.setTransform(k, 0, 0, k, this.c.width / 2, this.c.height / 2);   // mm, origin at the screen centre
+    ctx.fillStyle = '#000';
+    return ctx;
+  }
+  /** dir +1: longer leg on the left */
+  target(dir) {
+    const g = IT_FIGURE, ctx = this._g(), top = -g.longMm / 2, w = g.lineMm, x = g.gapMm / 2;
+    const lenL = dir === 1 ? g.longMm : g.shortMm, lenR = dir === 1 ? g.shortMm : g.longMm;
+    ctx.fillRect(-x - w / 2, top, g.gapMm + w, w);           // cross bar
+    ctx.fillRect(-x - w / 2, top, w, lenL);                  // left leg
+    ctx.fillRect(x - w / 2, top, w, lenR);                   // right leg
+  }
+  /** two identical "lightning" bars covering both legs over the full long-leg length (no length cue left) */
+  mask() {
+    const g = IT_FIGURE, ctx = this._g(), top = -g.longMm / 2 - 1, bot = g.longMm / 2 + 2, h = (bot - top) / 6;
+    ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
+    for (const cx of [-g.gapMm / 2, g.gapMm / 2]) {
+      ctx.beginPath(); ctx.moveTo(cx, top);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(cx + (i % 2 ? 1.6 : -1.6) * (i < 6 ? 1 : 0), top + i * h);
+      ctx.stroke();
+    }
+  }
+  draw() { /* the wheel's draw(angle) is not used in IT mode */ }
+}
+
+/** response icon for one half: a small Pi figure with the long leg on that side (SVG path, CSS sets the fill) */
+export function itIconPath(cx, cy, s, longLeft) {
+  const g = IT_FIGURE, w = g.lineMm * s * 1.6, x = g.gapMm / 2 * s, top = cy - g.longMm / 2 * s;
+  const L = (longLeft ? g.longMm : g.shortMm) * s, R = (longLeft ? g.shortMm : g.longMm) * s;
+  const r = (x0, y0, ww, hh) => `M${(x0).toFixed(1)},${(y0).toFixed(1)}h${ww.toFixed(1)}v${hh.toFixed(1)}h${(-ww).toFixed(1)}Z`;
+  return r(cx - x - w / 2, top, 2 * x + w, w) + r(cx - x - w / 2, top, w, L) + r(cx + x - w / 2, top, w, R);
+}

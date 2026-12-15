@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.32';
+export const APP_VERSION = '0.1.35';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -53,6 +53,28 @@ export const DEFAULTS = Object.freeze({
   // 0.1.31 (Barna 2026-12-15): stimulus. 1 = sinusoidal radial grating, 20 cycles (default; drawn procedurally after
   // Barna's AI-generated image, js/wheel.js GratingWheel); 0 = the 0.1.0-0.1.30 dot wheel variante-s (?stim=0).
   stim: 1,
+  // 0.1.35 (Barna 2026-12-15: "Implement the masked IT approach for now"): test 0 = wagon wheel (unchanged default),
+  // 1 = masked inspection time (js/it.js, docs/it_design.md). IT values are in display FRAMES.
+  test: 0,
+  itWarmup: 4,        // first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
+  itWarmFrames: 24,   // 400 ms at 60 Hz
+  itTrials: 76,       // trials after the warm-up (total 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)
+  itEasyEvery: 8,     // every 8th main trial is an easy one (motivation, lapse rate); 0 = off
+  itMaxFrames: 30,    // longest duration Psi may choose (500 ms at 60 Hz)
+  itFixation: 1000,   // ms fixation cross before the figure
+  itMaskMs: 500,      // ms backward mask after the figure
+  itTimeout: 30000,   // ms to answer after the mask (re-queued after it); the answer is otherwise untimed
+  itAlphaMin: 0.5,    // IT grid (frames), log-spaced
+  itAlphaMax: 60,
+  itAlphaN: 60,       // placement grid
+  itFitAlphaN: 121,   // estimate grid
+  itBetaMin: 1,       // slope on ln(frames), log-spaced (sim: 0.5-20 made the CI x6 wide, 1-10 x2.6)
+  itBetaMax: 10,
+  itBetaN: 16,
+  itPsiLapse: 0.04,   // lapse assumed for placement
+  itLapseMax: 0.06,   // estimate: lapse marginalised over 0, itLapseStep, ..., itLapseMax (0.1 biased IT -12%)
+  itLapseStep: 0.01,
+  itMinFit: 20,       // fewer valid trials -> no result shown
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
@@ -116,6 +138,14 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && cfg.psiBetaMax > cfg.psiBetaMin && cfg.psiBetaN >= 2 && cfg.psiLapse >= 0 && cfg.psiLapse < 1
     && cfg.psiAlphaMax > cfg.psiAlphaMin && cfg.psiMinX > 0 && cfg.psiMinX < halfSpacingDeg(cfg.dots)))) {
     throw new Error('invalid Bayesian placement parameters in URL');
+  }
+  if (cfg.test !== 0 && cfg.test !== 1) throw new Error(`unknown test ${cfg.test}`);
+  if (cfg.test === 1 && !(cfg.itWarmup >= 0 && cfg.itTrials >= 1 && cfg.itWarmFrames >= 1 && cfg.itMaxFrames >= 2
+    && Number.isInteger(cfg.itWarmFrames) && Number.isInteger(cfg.itMaxFrames) && cfg.itAlphaMin > 0
+    && cfg.itAlphaMax > cfg.itAlphaMin && cfg.itAlphaN >= 2 && cfg.itFitAlphaN >= 2 && cfg.itBetaMin > 0
+    && cfg.itBetaMax > cfg.itBetaMin && cfg.itBetaN >= 2 && cfg.itPsiLapse >= 0 && cfg.itPsiLapse < 0.5
+    && cfg.itLapseMax >= 0 && cfg.itLapseMax < 0.5 && cfg.itLapseStep > 0 && cfg.itEasyEvery >= 0)) {
+    throw new Error('invalid inspection-time parameters in URL');
   }
   if (!(cfg.rampStart < halfSpacingDeg(cfg.dots))) {
     throw new Error(`start step ${cfg.rampStart} deg/frame must stay below half the dot spacing `

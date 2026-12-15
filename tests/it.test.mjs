@@ -1,0 +1,62 @@
+// js/it.js (masked inspection time, 0.1.35) against the independent numpy reference tools/it_ref.py
+// (fixtures tests/fixtures/it_cases.json), plus the session flow.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { makeItPsi, itEstimate, pCorrect, ItSession } from '../js/it.js';
+import { DEFAULTS, readConfig } from '../js/config.js';
+import { mulberry32 } from '../js/trials.js';
+
+const F = JSON.parse(readFileSync(new URL('./fixtures/it_cases.json', import.meta.url)));
+const cfg = { ...DEFAULTS, ...F.cfg };
+
+test('IT: placement entropies, chosen duration and estimate match tools/it_ref.py', () => {
+  for (const c of F.cases) {
+    const psi = makeItPsi(cfg);
+    for (const [x, y] of c.data) psi.update(x, y);
+    const e = psi.expectedEntropies();
+    assert.equal(e.length, c.entropies.length);
+    for (let i = 0; i < e.length; i++) assert.ok(Math.abs(e[i] - c.entropies[i]) < 1e-8, `entropy ${i}: ${e[i]} vs ${c.entropies[i]}`);
+    const n = psi.next();
+    assert.ok(n.x === c.nextX || Math.abs(c.entropies[n.index] - c.minEntropy) < 1e-9, `next ${n.x} vs ${c.nextX}`);
+    const est = itEstimate(c.data.map(d => d[0]), c.data.map(d => d[1]), cfg);
+    for (const k of Object.keys(c.estimate)) {
+      assert.ok(Math.abs(est[k] - c.estimate[k]) < 1e-7 * Math.max(1, Math.abs(c.estimate[k])), `${k} ${est[k]} vs ${c.estimate[k]}`);
+    }
+  }
+});
+
+test('IT: model has guess 1/2, 75% at a without lapse, ceiling 1 - lapse', () => {
+  assert.equal(pCorrect(5, 5, 3, 0), 0.75);
+  assert.ok(Math.abs(pCorrect(0.01, 5, 3, 0.04) - 0.5) < 1e-6);
+  assert.ok(Math.abs(pCorrect(1e4, 5, 3, 0.04) - 0.96) < 1e-6);
+});
+
+test('IT session: 4 warm-up, 76 main trials (every 8th easy), long side balanced, recovers a simulated IT', () => {
+  const { cfg: c } = readConfig('?test=1');
+  const rng = mulberry32(7), sim = mulberry32(99);
+  const s = new ItSession(c, rng, 60);
+  while (!s.done) {
+    const t = s.next();
+    const correct = sim() < pCorrect(t.itFrames, 7, 4, 0.02);
+    s.record({ frameOk: true, rtMs: 800, frames: {}, response: correct === (t.dir === 1) ? 'cw' : 'ccw' });
+  }
+  const ph = p => s.attempts.filter(a => a.phase === p);
+  assert.equal(ph('warmup').length, 4); assert.equal(ph('easy').length, 9); assert.equal(ph('psi').length, 67);
+  assert.ok(ph('warmup').every(a => a.itFrames === 24));
+  assert.ok(ph('psi').every(a => Number.isInteger(a.itFrames) && a.itFrames >= 1 && a.itFrames <= 30));
+  const left = s.attempts.filter(a => a.dir === 1).length;
+  assert.ok(Math.abs(left - 40) <= 1, `left ${left}`);
+  const { x, y } = s.fitData();
+  const est = itEstimate(x, y, c);
+  assert.ok(est.validCurve && est.itLo < 7 && est.itHi > 7, JSON.stringify(est));
+});
+
+test('IT session: invalid trials are shown again, not counted', () => {
+  const { cfg: c } = readConfig('?test=1&itTrials=8&itWarmup=2');
+  const s = new ItSession(c, mulberry32(1), 60);
+  s.record({ frameOk: false, rtMs: 500, frames: {}, response: 'cw' });   // dropped frame
+  let n = 1;
+  while (!s.done) { s.record({ frameOk: true, rtMs: 500, frames: {}, response: 'cw' }); n++; }
+  assert.equal(n, 11); assert.equal(s.fitData().x.length, 10);
+});
