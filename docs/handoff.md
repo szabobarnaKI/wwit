@@ -40,7 +40,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
-- D43 2026-12-15 (0.1.34, branch grating-stimulus, built while Barna's card was open; Barna asked whether the range can
+- D43 2026-12-15 (0.1.34, branch grating-stimulus ONLY, built while Barna's card was open; Barna then chose "Not now": parked, not live; Barna asked whether the range can
   be widened on 60 Hz for young healthy subjects with good contrast and 5-10 s wheels): the 30 Hz cap (half period per
   frame) is physical; instead cfg.lum (default 1) dims the grating (black to lum x white, contrast stays 1) with a dark
   test screen and dim arrows, since temporal resolution falls ~10 Hz per log unit of light (Ferry-Porter). Screen
