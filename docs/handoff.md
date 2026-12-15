@@ -1,4 +1,7 @@
 # wwit web app handoff
+2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 on branch inspection-time ONLY (not on web-app/main,
+not live) = 0.1.32 + masked inspection time mode ?test=1 (D43, docs/it_design.md); default test=0 keeps the wheel.
+Barna: TOJ is the second alternative to explore after IT (D44). npm test 58/58 (4 new in tests/it.test.mjs).
 2026-12-15 thread "Add new default wheel image": 0.1.31 deployed to web-app + main 2026-12-15 11:17 UTC (Barna chose "Deploy now as a pilot" on a card) =
 0.1.30 + sinusoidal radial grating as default stimulus (D39); old dot wheel with ?stim=0. Re-analysis of all runs:
 docs/reversal_vs_guess.md (2026-12-15 section): dot-wheel v50 ~12 is set by the spiral geometry, Barna's 12-15 10:34 run
@@ -40,6 +43,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D44 2026-12-15 (Barna): visual temporal order judgement is the second alternative, to explore after IT
+  (docs/it_design.md, last section). Not built.
+- D43 2026-12-15 (Barna: "Implement the masked IT approach for now"; 0.1.35, branch inspection-time, not deployed):
+  ?test=1 = masked inspection time (js/it.js): Pi figure for N frames, zig-zag mask 500 ms, untimed left/right answer;
+  4 warm-up + 76 trials (every 8th easy), Psi-marginal placement 1-30 frames, result = posterior median IT in frames
+  and ms with 95% credible interval (lapse 0-0.06 marginalised). Validated vs tools/it_ref.py; sim and design in
+  docs/it_design.md. CSV columns test, it_frames, it_shown_ms, long_side, it_est/lo/hi_frames and _ms, etc.
 - D42 2026-12-15 (Barna, card): elderly patients need good contrast and 5-10 s per wheel, so low contrast (D40 setting
   stays, default 1) and brief wheels (0.1.33, branch only, NOT live) are out. Barna chose: pilot 0.1.32 (grating, full
   contrast) on older testers first; if they fall below 9 deg/frame the healthy ceiling may not matter for grading
@@ -183,6 +193,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 
 ## Files
+- js/it.js inspection time (model, posterior, session, figure); tools/it_ref.py reference; docs/it_design.md.
 - docs/study_questions.md: living list of questions a validation study must answer (Barna's S22 runs = development only).
 - js/i18n.js: all on-screen texts in 5 languages (D38).
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.

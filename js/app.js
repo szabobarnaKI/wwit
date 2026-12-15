@@ -9,6 +9,7 @@ import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
 import { t, num, LANG, applyStatic } from './i18n.js';
+import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, IT_FIGURE } from './it.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -26,8 +27,16 @@ catch (e) { document.body.textContent = e.message; throw e; }
 const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
 
-if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
+// 0.1.35: ?test=1 = masked inspection time (js/it.js) instead of the wagon wheel
+const IT = cfg.test === 1;
+if (IT) {
+  for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3'], ['title', 'itTitle']])
+    document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
+  document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'itInstr2Html');
+  $('btn-cw').setAttribute('data-i18n-aria', 'itLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'itRight');
+} else if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
+if (IT) document.title = t('itTitle');
 
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
@@ -150,7 +159,7 @@ async function runCheck(next) {
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    $('instr-n').textContent = t('instrN');
+    $('instr-n').textContent = IT ? t('itInstrN', { n: cfg.itWarmup + cfg.itTrials, min: Math.round((cfg.itWarmup + cfg.itTrials) * 3.5 / 60) }) : t('instrN');
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };
@@ -163,11 +172,12 @@ $('btn-go').onclick = () => {
   const interim = (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 });
   // 0.1.27: Bayesian placement after the ramp (BayesSession); ?bayes=0 runs the 0.1.17 dense A/B protocol
   const Protocol = cfg.bayes ? BayesSession : IntervalSession;
-  state.session = new Protocol(cfg, rng, interim, state.calib.hz);
+  state.session = IT ? new ItSession(cfg, rng, state.calib.hz) : new Protocol(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
-    protocol: JSON.stringify({ ...cfg, stimulus: STIMULI[cfg.stim].name, diameterMm: WHEEL_DEFAULTS.diameterMm,
+    protocol: JSON.stringify({ ...cfg, stimulus: IT ? 'itPi' : STIMULI[cfg.stim].name,
+      ...(IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
       scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
@@ -197,6 +207,7 @@ function arcArrowPath(cx, cy, R, w, a0, a1, head) {
     + `A${f(Ri)},${f(Ri)} 0 0 ${1 - sw} ${f(i0[0])},${f(i0[1])} Z`;
 }
 function drawArrows() {
+  if (IT) { drawItIcons(); return; }
   const W = window.innerWidth, H = window.innerHeight, cx = W / 2, cy = H / 2;
   const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
   const strip = Math.max(40, W / 2 - wheelR);              // room between wheel edge and screen edge
@@ -209,6 +220,18 @@ function drawArrows() {
     const b = $(id), r = b.getBoundingClientRect();
     b.innerHTML = `<svg width="${r.width}" height="${r.height}" aria-hidden="true">`
       + `<path d="${arcArrowPath(cx - r.left, cy - r.top, R, w, a0, a1, head)}"/></svg>`;
+  }
+}
+
+// 0.1.35 inspection time: each half shows a small Pi figure with the long line on that side (left half = long left)
+function drawItIcons() {
+  const W = window.innerWidth, H = window.innerHeight, k = state.pxPerMm || 5.5;
+  const figHalf = (IT_FIGURE.gapMm / 2 + IT_FIGURE.maskMm) * k;
+  const scale = Math.min(k * 0.55, (H * 0.5) / IT_FIGURE.longMm);   // icon px per figure mm (about half size)
+  for (const [id, cx, longLeft] of [['btn-cw', (W / 2 - figHalf) / 2, true], ['btn-ccw', W - (W / 2 - figHalf) / 2, false]]) {
+    const b = $(id), r = b.getBoundingClientRect();
+    b.innerHTML = `<svg width="${r.width}" height="${r.height}" aria-hidden="true">`
+      + `<path d="${itIconPath(cx - r.left, H / 2 - r.top, scale, longLeft)}"/></svg>`;
   }
 }
 
@@ -232,7 +255,7 @@ for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
     // only the first tap of a trial counts; buttons stay disabled until the next wheel, so a double tap
     // cannot answer the next trial
     // each button is one half of the screen; a touch on the wheel itself is ignored
-    const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
+    const wheelR = (IT ? IT_FIGURE.ignoreMm : WHEEL_DEFAULTS.diameterMm / 2) * (state.pxPerMm || 5.5);
     if (Math.hypot(e.clientX - window.innerWidth / 2, e.clientY - window.innerHeight / 2) < wheelR) return;
     if (respond && !$(id).disabled) {
       $(id).classList.add('chosen');                  // the chosen arrow stays highlighted until the next wheel
@@ -249,7 +272,45 @@ async function wait(ms, each) {
   for (;;) { const t = await raf(); if (t - t0 >= ms) return; each?.(); }
 }
 
+// 0.1.35 inspection time trial: fixation, Pi figure for exactly t.itFrames display frames, mask, untimed answer.
+// The figure's duration counts only if every frame interval from figure onset to the first frame after the mask onset
+// is a single display frame (no frame dropped); otherwise the trial is invalid and shown again later.
+async function runOneIt(t) {
+  setButtons(false);
+  await waitLandscape();
+  wheel.clear(true);
+  setButtons(true);            // DOM changes at fixation onset, never during the figure (see runOne)
+  layoutChanged = false;
+  await wait(cfg.itFixation, () => wheel.clear(true));
+  const ts = []; let k = 0, resp = null, respAt = null, maskAt = null;
+  respond = (r, at) => { if (maskAt !== null && resp === null) { resp = r; respAt = at; } };   // answers from mask onset
+  for (;; k++) {
+    const now = await raf();
+    if (state.aborted) { resp = 'aborted'; break; }
+    if (layoutChanged) { resp = 'interrupted'; break; }
+    if (resp) break;
+    if (k <= t.itFrames + 1) ts.push(now);
+    if (k < t.itFrames) wheel.target(t.dir);
+    else if (k === t.itFrames) { wheel.mask(); maskAt = now; }
+    else if (now - maskAt < cfg.itMaskMs) wheel.mask();
+    else if (now - maskAt >= cfg.itMaskMs + cfg.itTimeout) { resp = 'timeout'; break; }
+    else wheel.clear(false);
+  }
+  respond = null; setButtons(false); wheel.clear(false);
+  const f = frameStats(ts, state.calib.nominalMs, cfg.maxGapMs);
+  const rateOk = !(f.medianHz < cfg.minHz) && !(f.medianHz > cfg.maxHz);
+  const frameOk = f.gaps === 0 && rateOk && ts.length === t.itFrames + 2;
+  const rec = state.session.record({
+    response: resp, rtMs: (resp === 'cw' || resp === 'ccw') ? respAt - maskAt : null,
+    stimMs: maskAt !== null ? maskAt - ts[0] : 0, frames: { ...f, intervals: undefined },
+    frameOk, frameTimes: ts.map(v => Math.round(v * 100) / 100),
+  });
+  await wait(cfg.iti, () => wheel.clear(false));
+  return { rec, rateOk };
+}
+
 async function runOne(t) {
+  if (IT) return runOneIt(t);
   setButtons(false);
   await waitLandscape();
   wheel.clear(true);
@@ -298,7 +359,8 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast }); wheel.setScale(state.pxPerMm);
+  wheel = IT ? new ItFigure($('stim'), {}) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
+  wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();
   const s = state.session;
@@ -327,7 +389,7 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 function finish() {
   const { x, y } = state.session.fitData();
   // fitted in deg/frame (Barna 0.1.17: primary measure); rpm values in the CSV are converted with the run's Hz
-  try { state.fit = { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
+  try { state.fit = IT ? { ...itEstimate(x, y, cfg), hz: state.calib.hz } : { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }
@@ -338,6 +400,7 @@ function finish() {
 const f2 = (v, d = 1) => num(v, d);   // 0.1.30: decimal comma in sv/nb/da/hu
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
+  if (fit.units === 'itframes') return renderItResult(meta, attempts, fit, valid);
   const ci = v => (Number.isFinite(v) ? f2(v, d) : t('open'));
   const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? t('unitDpf') : t('rpm');
   $('res-main').innerHTML = fit.validCurve
@@ -347,6 +410,56 @@ function renderResult(meta, attempts, fit) {
     : `<div class="bad">${t('noV50')}</div>`;
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit, meta);
+  resultButtons(meta, attempts, fit);
+}
+
+// 0.1.35: inspection time result: IT in frames (75% correct) with its 95% credible interval, and in ms
+function renderItResult(meta, attempts, fit, valid) {
+  const ms = v => v * 1000 / (fit.hz || meta.calibHz || 60);
+  // above the longest duration shown the estimate is an extrapolation: shown as "> max"
+  let maxF = 30; try { maxF = JSON.parse(meta.protocol).itMaxFrames ?? 30; } catch { /* old record */ }
+  const est = fit.it > maxF ? `> ${maxF}` : f2(fit.it, 1);
+  $('res-main').innerHTML = fit.validCurve
+    ? `<div class="small">${t('itRes')}</div><div class="est">${est} ${t('itFrames')}</div>`
+      + `<div class="ci">${t('ci', { lo: f2(fit.itLo, 1), hi: f2(fit.itHi, 1), u: t('itFrames') })}</div>`
+      + `<div class="small">${t('itMs', { ms: fit.it > maxF ? `> ${f2(ms(maxF), 0)}` : f2(ms(fit.it), 0), hz: f2(fit.hz || meta.calibHz) })}</div>`
+    : `<div class="bad">${t('itNoRes')}</div>`;
+  show('scr-result');
+  plotIt(valid, fit);
+  resultButtons(meta, attempts, fit);
+}
+
+function plotIt(valid, fit) {
+  const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const W = r.width, H = r.height, L = 40, B = 28, T = 10, Rm = 10;
+  const hi = Math.max(10, ...valid.map(a => a.itFrames)) + 1;
+  // log axis in frames: thresholds of young and old people differ by a factor, not a difference
+  const X = v => L + Math.log(v / 0.8) / Math.log(hi / 0.8) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
+  g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
+  for (const p of [0.5, 0.75, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(f2(p, 2), 4, Y(p) + 4); }
+  for (const v of [1, 2, 5, 10, 20, 50].filter(v => v < hi && X(v) < W - Rm - 60)) g.fillText(String(v), X(v) - 3, H - 8);
+  g.textAlign = 'right'; g.fillText(t('itFrames'), W - Rm, H - 8); g.textAlign = 'left';
+  g.fillText(t('itPCorrect'), L + 4, T + 12);
+  if (Number.isFinite(fit.it)) {
+    g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
+    for (let k = 0; k <= 100; k++) { const v = 0.8 * Math.pow(hi / 0.8, k / 100), p = pCorrect(v, fit.it, fit.slope, fit.lapse);
+      k ? g.lineTo(X(v), Y(Math.max(p, 0.4))) : g.moveTo(X(v), Y(Math.max(p, 0.4))); }
+    g.stroke();
+    if (fit.validCurve) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(X(fit.it), Y(0.5)); g.lineTo(X(fit.it), Y(1)); g.stroke(); g.setLineDash([]); }
+  }
+  const bins = new Map();
+  for (const a of valid) { if (!bins.has(a.itFrames)) bins.set(a.itFrames, []); bins.get(a.itFrames).push(a.match); }
+  g.fillStyle = '#000';
+  for (const [x, m] of bins) {
+    const p = m.reduce((s, v) => s + v, 0) / m.length;
+    g.beginPath(); g.arc(X(x), Y(Math.max(p, 0.4)), 2 + 1.5 * Math.sqrt(m.length), 0, 2 * Math.PI); g.fill();
+  }
+}
+
+function resultButtons(meta, attempts, fit) {
   meta = { ...meta, deviceId: meta.deviceId ?? DEVICE_ID };   // runs saved before 0.1.21 were made on this phone
   const base = runBase(meta);
   showUpload(meta);
@@ -479,7 +592,9 @@ $('btn-history').onclick = () => {
   if (!h.length) ul.innerHTML = `<li>${t('noSessions')}</li>`;
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;
+    li.textContent = s.fit?.units === 'itframes'
+      ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · IT ${f2(s.fit.it, 1)} ${t('itFrames')}`
+      : `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;
     if (UPLOAD.url) li.textContent += ` · ${t(s.upload?.status === 'done' ? 'histUploaded' : 'histNotUploaded')}`;
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = t('openBtn');
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);

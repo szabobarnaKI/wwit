@@ -239,6 +239,12 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
 - The study uses one tagged app version on a fixed URL; app_version is in every CSV row. Pages serves main, so a
   later push changes the live test: plan a separate study URL or tag.
 
+### G6. Inspection time instead of the wheel (open, 0.1.35)
+- Motivated by: wheel ceiling at 60 Hz (D42); IT literature (Bonney et al. 2006 doi:10.1016/j.neuropsychologia.2005.12.002;
+  Gregory et al. 2009 doi:10.1111/j.1741-6612.2009.00366.x).
+- Questions: IT spread in older testers vs young; invalid (dropped-frame) rate per phone; test-retest SD of log IT
+  (sim: about 0.18 with 80 trials); do testers report a motion cue at mask onset; same IT on LCD and OLED phones?
+
 ## H. Data handling and regulatory
 
 ### H1. Personal data (open)
