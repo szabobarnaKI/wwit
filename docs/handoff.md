@@ -44,6 +44,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D48 2026-12-15 (Barna: "Use the center point and new shape as default"; 0.1.39, deployed to web-app + main):
+  itShape 1 (diverging legs) and itFix 1 (bull's-eye) are the defaults; ?itShape=0&itFix=0 = the 0.1.36 look.
+  Barna's 0.1.38 run 20:57 (shape 1, fix 1, itShortMm 25): IT 2.0 frames (34 ms), 95% CrI 1.2-3.2, off the floor.
 - D47 2026-12-15 (Barna: "Can the cross in the middle be exchanged to something that makes it easier to look at the
   screen's distance?"; yes to a link option; 0.1.38, deployed to web-app + main): ?itFix=1 = 6 mm bull's-eye with
   cross hair (Thaler et al. 2013, doi:10.1016/j.visres.2012.10.012) on screen for the whole trial; default itFix 0.
