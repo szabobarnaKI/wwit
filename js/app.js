@@ -29,6 +29,10 @@ const state = { userId: null, pxPerMm: null, scale: null,
 
 // 0.1.35: test 1 (default since Barna's card choice) = masked inspection time (js/it.js); ?test=0 = wagon wheel
 const IT = cfg.test === 1;
+// 0.1.40 (Barna 2026-12-15: "Keep the confidence interval calculation but hide the values. CI shall be visible using a
+// run command option during the development phase only."): the 95% interval is computed and saved in the CSV as
+// before, but shown on the result screen only with ?dev=1.
+const DEV = new URLSearchParams(location.search).has('dev');
 const IT_FIGURE = itFigureFrom(cfg);   // 0.1.36: line width / short leg from the config
 if (IT) {
   for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3'], ['title', 'itTitle']])
@@ -406,7 +410,7 @@ function renderResult(meta, attempts, fit) {
   const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? t('unitDpf') : t('rpm');
   $('res-main').innerHTML = fit.validCurve
     ? `<div class="small">${t('res50')}</div><div class="est">${f2(fit.v50, d)} ${u}</div>`
-      + `<div class="ci">${t('ci', { lo: ci(fit.v50lo), hi: ci(fit.v50hi), u: dpf ? t('unitDpfShort') : u })}</div>`
+      + (DEV ? `<div class="ci">${t('ci', { lo: ci(fit.v50lo), hi: ci(fit.v50hi), u: dpf ? t('unitDpfShort') : u })}</div>` : '')
       + (dpf ? `<div class="small">${t('rpmAt', { rpm: f2(fit.v50 * fit.hz / 6), hz: f2(fit.hz) })}</div>` : '')
     : `<div class="bad">${t('noV50')}</div>`;
   show('scr-result');          // plot needs the screen visible to know its size
@@ -422,7 +426,7 @@ function renderItResult(meta, attempts, fit, valid) {
   const est = fit.it > maxF ? `> ${maxF}` : f2(fit.it, 1);
   $('res-main').innerHTML = fit.validCurve
     ? `<div class="small">${t('itRes')}</div><div class="est">${est} ${t('itFrames')}</div>`
-      + `<div class="ci">${t('ci', { lo: f2(fit.itLo, 1), hi: f2(fit.itHi, 1), u: t('itFrames') })}</div>`
+      + (DEV ? `<div class="ci">${t('ci', { lo: f2(fit.itLo, 1), hi: f2(fit.itHi, 1), u: t('itFrames') })}</div>` : '')
       + `<div class="small">${t('itMs', { ms: fit.it > maxF ? `> ${f2(ms(maxF), 0)}` : f2(ms(fit.it), 0), hz: f2(fit.hz || meta.calibHz) })}</div>`
     : `<div class="bad">${t('itNoRes')}</div>`;
   show('scr-result');

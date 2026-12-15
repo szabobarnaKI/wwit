@@ -44,6 +44,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D49 2026-12-15 (Barna: "Keep the confidence interval calculation but hide the values. CI shall be visible using a
+  run command option during the development phase only."; 0.1.40): result screen shows the CI line only with ?dev=1
+  (both tests); CI still computed and in the CSV. Before a study: decide whether ?dev stays in the code (G5).
 - D48 2026-12-15 (Barna: "Use the center point and new shape as default"; 0.1.39, deployed to web-app + main):
   itShape 1 (diverging legs) and itFix 1 (bull's-eye) are the defaults; ?itShape=0&itFix=0 = the 0.1.36 look.
   Barna's 0.1.38 run 20:57 (shape 1, fix 1, itShortMm 25): IT 2.0 frames (34 ms), 95% CrI 1.2-3.2, off the floor.
