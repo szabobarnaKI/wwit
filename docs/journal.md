@@ -62,3 +62,6 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   Runs test over the 37 psi+high answers: 9 runs vs 18.4 expected, z -3.3 (clustered). Same speed (8.94) gives 5/5 then 0/4:
   bistable, sticky percept near the ceiling, not a stable threshold. Fit v50 8.53 [7.89, 9.59]. Probe (exactly 9) 4/6 =
   0.67 (n 6: no evidence of a leak, p 0.34). Compare 11:18 run: 80% matched at 8.94.
+- Barna run 2026-12-15 11:35 UTC (0.1.32, grating, contrast 0.15): ramp 26/26 to 8.78; 8.94 -> 16/20 (non-matches in two
+  pairs, otherwise steady), 8.58-8.7 -> 10/10, high 6/6; probe 4/6 (pooled with 11:29: 8/12, p 0.19 one-sided). Fit v50
+  12.86 extrapolated, CI open: ceiling again. Contrast 0.15 did not bring the threshold below 9 deg/frame (= 30 Hz).
