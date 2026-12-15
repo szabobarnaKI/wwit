@@ -133,8 +133,26 @@ export class IntervalSession extends Session {
   }
   /** valid responses used for the fit, in deg/frame (the high-check wheels are left out) */
   fitData() {
-    const v = this.attempts.filter(a => a.valid && a.phase !== 'high');
+    const v = this.attempts.filter(a => a.valid && a.phase !== 'high' && a.phase !== 'probe');
     return { x: v.map(a => a.dpf), y: v.map(a => a.match) };
+  }
+  /** 0.1.31 (Barna 2026-12-15): leak check after the high wheels. `probe` wheels at EXACTLY half the pattern period
+   *  per frame, drawn frame-locked (app.js), so both directions give identical frames: the match share must be ~0.5;
+   *  more means the direction leaks by some other route. Not in the fit, not in the Psi posterior. */
+  addProbe() {
+    const c = this.cfg;
+    if (!(c.probe > 0)) return false;
+    this.stage = 'probe';
+    const dirs = [];
+    for (let r = 0; r < c.probe; r++) dirs.push(r % 2 === 0 ? 1 : -1);
+    if (c.probe % 2 === 1 && this.rng() < 0.5) dirs[c.probe - 1] = -1;
+    shuffle(dirs, this.rng);
+    const dpf = this.ceiling;
+    for (const dir of dirs) {
+      this.queue.push({ dpf, speed: dpf * this.hz, dir, index: this.nextIndex++, startPhase: this.rng() * 360,
+        attempt: 1, added: true, phase: 'probe', intLo: dpf, intHi: dpf, frameLocked: true });
+    }
+    return true;
   }
   /** valid wheels of the current ramp interval */
   rampValid() { return this.attempts.filter(t => t.valid && t.phase === 'ramp' && t.intLo === this.lo); }
@@ -148,6 +166,8 @@ export class IntervalSession extends Session {
   }
   extend() {
     const c = this.cfg;
+    if (this.stage === 'probe') return false;
+    if (this.stage === 'high') return this.addProbe();
     if (this.stage === 'ramp') {
       const v = this.rampValid(), m = v.reduce((s, t) => s + t.match, 0);
       if (v.length && m === v.length || this.confirming && v.length && m / v.length >= 0.75) {
@@ -247,7 +267,7 @@ export class BayesSession extends IntervalSession {
   }
   /** feed the posterior every valid wheel it has not seen yet */
   syncPsi() {
-    const v = this.attempts.filter(a => a.valid && a.phase !== 'high');
+    const v = this.attempts.filter(a => a.valid && a.phase !== 'high' && a.phase !== 'probe');
     for (const a of v.slice(this.psiSeen)) this.psi.update(a.dpf, a.match);
     this.psiSeen = v.length;
   }
@@ -271,7 +291,8 @@ export class BayesSession extends IntervalSession {
   }
   extend() {
     const c = this.cfg;
-    if (this.stage !== 'psi' && this.stage !== 'high') return super.extend();
+    if (this.stage === 'high') return this.addProbe();
+    if (this.stage !== 'psi') return super.extend();
     if (this.stage === 'psi') {
       if (this.psiAdded < c.psiWheels) { this.addPsiWheel(); return true; }
       this.syncPsi();

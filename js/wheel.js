@@ -107,19 +107,22 @@ export class GratingWheel extends Wheel {
     const R = this.R, n = Math.ceil(R) * 2 + 2, c = n / 2, rIn = GRATING.inner * R;
     const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
     const ctx = off.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
-    const lut = new Uint8ClampedArray(4096);
-    for (let i = 0; i < 4096; i++) lut[i] = Math.round(255 * srgb(i / 4095));
+    const g = { ...GRATING, contrast: this.o.contrast ?? GRATING.contrast };
+    // 0.1.31: fixed ordered dither (+-0.5 of an 8-bit step, 4x4 Bayer) so a low-contrast sinusoid is not cut into a
+    // few flat bands (which would add harmonics that alias below the ceiling); it is part of the raster, so it turns with it
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy);
         const cover = Math.min(1, Math.max(0, R - r + 0.5));        // anti-aliased outer edge
         if (cover <= 0 || r < rIn - 1) continue;                   // inside is covered by the centre disc
-        const v = lut[Math.round(gratingLum(Math.atan2(dy, dx)) * 4095)], k = 4 * (y * n + x);
+        const v = Math.floor(255 * srgb(gratingLum(Math.atan2(dy, dx), g)) + bayer[(y & 3) * 4 + (x & 3)]);
+        const k = 4 * (y * n + x);
         d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = Math.round(255 * cover);
       }
     }
     ctx.putImageData(img, 0, 0);
-    this.off = off; this.offKey = `${R}`; this.offC = c;
+    this.off = off; this.offKey = `${R}/${g.contrast}`; this.offC = c;
   }
   centre(cx, cy, R) {
     const { ctx, dpr } = this;
@@ -136,7 +139,7 @@ export class GratingWheel extends Wheel {
     if (!fix && angleDeg === null) return;
     ctx.fillStyle = GRATING.surround; ctx.beginPath(); ctx.arc(cx, cy, GRATING.rim * R, 0, 2 * Math.PI); ctx.fill();
     if (angleDeg !== null) {
-      if (!this.off || this.offKey !== `${R}`) this.build();
+      if (!this.off || this.offKey !== `${R}/${this.o.contrast ?? GRATING.contrast}`) this.build();
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.translate(cx, cy); ctx.rotate(angleDeg * Math.PI / 180);
       ctx.drawImage(this.off, -this.offC, -this.offC);

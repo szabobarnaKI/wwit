@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, Session, IntervalSession, mulberry32, speedLevels } from '../js/trials.js';
+import { buildSchedule, Session, IntervalSession, BayesSession, mulberry32, speedLevels } from '../js/trials.js';
 import { frameStats } from '../js/framestats.js';
 import { parseQrPayload, cleanId } from '../js/qrpayload.js';
 import { toCsv, trialRows, TRIAL_COLS } from '../js/csv.js';
@@ -131,10 +131,10 @@ test('interval protocol: ramp 2 wheels per 1 deg/frame interval, steps uniform i
   assert.ok(Math.abs(s.interimV50 - 11) < 0.5, `interim ${s.interimV50}`);
   assert.ok(B.every(a => Math.abs(a.dpf - (s.windowB[0] + 0.75)) <= 0.75 + 1e-9));
   const H = s.attempts.filter(a => a.phase === 'high');
-  assert.equal(H.length, 6); assert.equal(s.attempts.length, ramp.length + 36);
+  assert.equal(H.length, 6); assert.equal(s.attempts.length, ramp.length + 36 + DEFAULTS.probe);
   assert.ok(H.every(a => a.dpf >= s.windowHigh[0] && a.dpf < 15 && a.match === 0));
   assert.ok(Math.abs(s.windowHigh[0] - (s.interimV50 + 1)) < 0.6);
-  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid && a.phase !== 'high').map(a => a.dpf));
+  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid && !['high', 'probe'].includes(a.phase)).map(a => a.dpf));
   const rows = trialRows({}, s.attempts, {});
   assert.equal(rows[0].high_n, 6); assert.equal(rows[0].high_match_share, 0);
   const s2 = new IntervalSession(DEFAULTS, mulberry32(3), await interimFit(), 120);
@@ -167,7 +167,8 @@ test('interval protocol: absolute ceiling = half the dot spacing per frame at th
       s.record({ ...ok, response: m === (t.dir === 1) ? 'cw' : 'ccw' }); }
     assert.equal(s.resumes, 1);
     assert.equal(s.ceiling, 15);                                 // 12 dots: 30 deg spacing
-    assert.ok(s.attempts.every(a => a.dpf < 15 && a.speed < 15 * hz), `hz ${hz}`);
+    assert.ok(s.attempts.filter(a => a.phase !== 'probe').every(a => a.dpf < 15 && a.speed < 15 * hz), `hz ${hz}`);
+    assert.ok(s.attempts.filter(a => a.phase === 'probe').every(a => a.dpf === 15 && a.frameLocked));
     assert.equal(s.tip[0], 14); assert.equal(s.tip[1], s.ceilingSpeed);
   }
   // a new refresh rate (re-check after a pause) re-scales the wheels not yet shown
@@ -201,4 +202,22 @@ test('missedInARow counts trailing missed frames (0.1.25 refresh_drop)', async (
   assert.equal(missedInARow(drop, 12.5), 3);
   assert.equal(missedInARow([...drop, 133.3], 12.5), 0);
   assert.equal(missedInARow([0], 12.5), 0); assert.equal(missedInARow([], 12.5), 0);
+});
+
+test('0.1.32 leak check: probe wheels at exactly half the period, balanced, frame-locked, outside the fit', () => {
+  for (const [Cls, stim] of [[BayesSession, 1], [IntervalSession, 0]]) {
+    const cfg = readConfig(`?stim=${stim}`).cfg, half = 180 / cfg.dots;
+    const s = new Cls(cfg, mulberry32(4), null, 60);
+    while (!s.done) { const t = s.next(); s.record({ ...ok, response: (t.dpf < half * 0.7) === (t.dir === 1) ? 'cw' : 'ccw' }); }
+    const P = s.attempts.filter(a => a.phase === 'probe');
+    assert.equal(P.length, cfg.probe); assert.equal(P.filter(a => a.dir === 1).length, cfg.probe / 2);
+    assert.ok(P.every(a => a.dpf === half && a.frameLocked));
+    assert.deepEqual(s.attempts.slice(-cfg.probe), P);                       // last, after the high wheels
+    assert.ok(!s.fitData().x.includes(half));
+  }
+  const s = new BayesSession({ ...DEFAULTS, probe: 0 }, mulberry32(4), null, 60);
+  while (!s.done) { const t = s.next(); s.record({ ...ok, response: t.dir === 1 ? 'cw' : 'ccw' }); }
+  assert.equal(s.attempts.filter(a => a.phase === 'probe').length, 0);
+  assert.throws(() => readConfig('?contrast=0')); assert.throws(() => readConfig('?contrast=1.5'));
+  assert.equal(readConfig('?contrast=0.1').cfg.contrast, 0.1);
 });

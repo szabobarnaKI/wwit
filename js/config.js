@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.31';
+export const APP_VERSION = '0.1.32';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -46,6 +46,8 @@ export const DEFAULTS = Object.freeze({
   high: 6,          // Barna 2026-12-14 (0.1.18): wheels uniform in [v50 + highAbove, ceiling) after dense B, to tell
   highAbove: 1,     // reversal (match -> 0) from guessing (-> 0.5); not in the v50 fit; 0 = off
   highMinWidth: 1,  // the high window is at least this wide (deg/frame) below the ceiling
+  probe: 6,         // 0.1.31 (Barna): leak-check wheels at exactly half the period per frame, after the high wheels; 0 = off
+  contrast: 1,      // 0.1.31 (Barna): grating Michelson contrast in LUMINANCE (0 < c <= 1); lower = harder (thresholds drop)
   dots: 12,         // pattern periods per revolution (12 dots per ring / 20 grating cycles); sets the speed ceiling.
                     // Taken from the stimulus (STIMULI) unless given in the URL.
   // 0.1.31 (Barna 2026-12-15): stimulus. 1 = sinusoidal radial grating, 20 cycles (default; drawn procedurally after
@@ -107,7 +109,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
   }
   const pos = ['rampStart', 'rampWidth', 'rampWheels', 'denseA', 'denseB', 'denseHalf'];
   if (pos.some(k => !(cfg[k] > 0)) || cfg.rampConfirm < 0 || cfg.denseBelow < 0 || cfg.denseAbove < 0
-    || cfg.dots < 2) {
+    || cfg.dots < 2 || !(cfg.contrast > 0 && cfg.contrast <= 1) || cfg.probe < 0) {
     throw new Error('invalid protocol parameters in URL');
   }
   if (cfg.bayes && (!(cfg.psiWheels >= 1 && cfg.psiStep > 0 && cfg.psiAlphaStep > 0 && cfg.psiBetaMin > 0

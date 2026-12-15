@@ -40,6 +40,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D40 2026-12-15 (Barna: "both" = leak-check wheel at exactly 9 deg/frame + lower grating contrast; 0.1.32): after the
+  high wheels, cfg.probe (6) wheels at EXACTLY half the period per frame (Session.addProbe, phase 'probe'), drawn
+  frame-locked (angle = start + dir x half-period x round(elapsed / frame)), so both directions show identical frames:
+  probe_match_share (CSV) must be ~0.5, more = the direction leaks another way. Not in the fit or the Psi posterior.
+  cfg.contrast (default 1; ?contrast=0.1 etc.) = grating Michelson contrast in luminance, with a 4x4 ordered dither so
+  low contrast keeps a clean sinusoid (render check at 0.1: harmonics 40/60 < 0.6% of the fundamental). npm test 54/54.
 - D39 2026-12-15 (Barna: "Add an alternative test image ... Use the new image as default ... recalculate rotation
   speeds based on the new spoke distribution"; 0.1.31): stimulus 1 = sinusoidal radial grating, 20 cycles (counted in
   Barna's image by FFT: period 18.0 deg, SD 0.2), drawn procedurally (js/wheel.js GratingWheel), NOT the JPEG: its text,

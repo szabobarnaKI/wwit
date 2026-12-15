@@ -42,7 +42,8 @@ test('Bayesian protocol: ramp as before, then psiWheels Psi wheels below the cei
   assert.ok(ph('psi').every(a => Math.abs(a.dpf - 11) < 1.5), 'Psi wheels near the step edge');
   assert.ok(Math.abs(s.psiSummary.alphaMean - 11) < 0.3);
   assert.ok(ph('high').every(a => a.dpf >= s.windowHigh[0] && a.dpf < 15));
-  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid && a.phase !== 'high').map(a => a.dpf));
+  assert.equal(ph('probe').length, DEFAULTS.probe);
+  assert.deepEqual(s.fitData().x, s.attempts.filter(a => a.valid && !['high', 'probe'].includes(a.phase)).map(a => a.dpf));
 });
 
 test('Bayesian protocol: an invalid Psi wheel is shown again and not counted in the posterior', () => {

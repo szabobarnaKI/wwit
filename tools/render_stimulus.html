@@ -1,12 +1,12 @@
 <!DOCTYPE html><html><body style="margin:0"><canvas id="c" style="width:880px;height:880px;display:block"></canvas>
 <script type="module">
 // Renders a stimulus for checking: ?stim=1 grating (default, 0.1.31; outer diameter 800 px), ?stim=0 dot wheel
-// (at the 250 px size of Barna's image variante-s.png); ?angle=deg rotates it. window.stats = draw timing.
+// (at the 250 px size of Barna's image variante-s.png); ?angle=deg rotates it, ?contrast=0.1 grating contrast. window.stats = draw timing.
 import { makeWheel, GratingWheel } from '../js/wheel.js';
 const q = new URLSearchParams(location.search), stim = Number(q.get('stim') ?? 1), angle = Number(q.get('angle') ?? 0);
 const c = document.getElementById('c');
 if (stim === 0) c.style.width = c.style.height = '250px';
-const w = makeWheel(stim, c, {});
+const w = makeWheel(stim, c, { contrast: Number(q.get('contrast') ?? 1) });
 w.setScale(stim === 0 ? 2 * 114.05 / 50 : 800 / 50);
 let t = performance.now(); w.draw(0); const build = performance.now() - t;
 t = performance.now(); for (let i = 0; i < 60; i++) w.draw(i * 7.3); const per = (performance.now() - t) / 60;

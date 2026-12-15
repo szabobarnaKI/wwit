@@ -134,7 +134,7 @@ let afterCheck = 'instr';
 async function runCheck(next) {
   afterCheck = next; show('scr-check');
   $('btn-check-ok').hidden = true; $('btn-check-retry').hidden = true; $('check-result').textContent = '';
-  const w = makeWheel(cfg.stim, $('check-canvas'), { diameterMm: 30 }); w.setScale(state.pxPerMm);
+  const w = makeWheel(cfg.stim, $('check-canvas'), { diameterMm: 30, contrast: cfg.contrast }); w.setScale(state.pxPerMm);
   const s = await measureRate(w);
   w.clear();
   const hz = s.medianHz;
@@ -275,7 +275,9 @@ async function runOne(t) {
     // moves twice its planned step per frame and looks clearly different): after `dropStop` missed frames in a row
     // the wheel is taken away and shown again later (reason refresh_drop), instead of showing a wrong stimulus.
     if (cfg.dropStop > 0 && missedInARow([...ts, now], cfg.maxGapMs) >= cfg.dropStop) { resp = 'refresh_drop'; break; }
-    wheel.draw(t.startPhase + t.dir * t.speed * el / 1000);
+    // 0.1.31 probe wheels are frame-locked: a whole number of half-period steps, so both directions draw identical frames
+    wheel.draw(t.frameLocked ? t.startPhase + t.dir * t.dpf * Math.round(el / state.calib.nominalMs)
+      : t.startPhase + t.dir * t.speed * el / 1000);
     ts.push(now);
   }
   respond = null; setButtons(false); wheel.clear(false);
@@ -296,7 +298,7 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = makeWheel(cfg.stim, $('stim'), {}); wheel.setScale(state.pxPerMm);
+  wheel = makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast }); wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();
   const s = state.session;

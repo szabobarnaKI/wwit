@@ -56,3 +56,4 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   No reversal; matching stays well above chance at 8.94, where both directions are almost equally near (8.94 vs 9.06).
   Frame steps steady (SD 0.03 deg, all < 9). Fit: v50 12.97 extrapolated, CI open (>= 8.98) -> no threshold: ceiling effect.
   Ceiling = half period per frame = 30 Hz temporal frequency at 60 Hz for ANY periodic stimulus.
+- 0.1.32 (Barna "both"): 6 frame-locked probe wheels at exactly half period (leak check), ?contrast= for the grating. 54/54.
