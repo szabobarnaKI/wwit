@@ -40,6 +40,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D41 2026-12-15 (0.1.33; contrast 0.15 was "barely visible" for Barna yet still at ceiling, so lower contrast is not
+  practical): cfg.stimMs (default 0 = unchanged) = brief presentation: the wheel turns stimMs ms, then only the
+  fixation stays and the answer is taken until the timeout. Aim: make direction harder for healthy observers and stop
+  the sticky bistable percept seen at 11:29 (needs seconds to build). Try ?stimMs=300.
 - D40 2026-12-15 (deployed to web-app + main 11:28 UTC, Barna chose "Deploy now") (Barna: "both" = leak-check wheel at exactly 9 deg/frame + lower grating contrast; 0.1.32): after the
   high wheels, cfg.probe (6) wheels at EXACTLY half the period per frame (Session.addProbe, phase 'probe'), drawn
   frame-locked (angle = start + dir x half-period x round(elapsed / frame)), so both directions show identical frames:

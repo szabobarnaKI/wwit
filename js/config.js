@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.32';
+export const APP_VERSION = '0.1.33';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -53,7 +53,8 @@ export const DEFAULTS = Object.freeze({
   // 0.1.31 (Barna 2026-12-15): stimulus. 1 = sinusoidal radial grating, 20 cycles (default; drawn procedurally after
   // Barna's AI-generated image, js/wheel.js GratingWheel); 0 = the 0.1.0-0.1.30 dot wheel variante-s (?stim=0).
   stim: 1,
-  timeout: 10000,   // ms, stimulus cap per trial
+  timeout: 10000,   // ms, stimulus cap per trial (with stimMs: answer window)
+  stimMs: 0,        // 0.1.33: > 0 = each wheel turns only this long (ms), then the answer is asked; 0 = until the answer
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
   // 0.1.26 (Barna chose on a card, 2026-12-14: "Run the whole test at 60 Hz"): the Galaxy S22 falls from 120 to 60 Hz
@@ -109,7 +110,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
   }
   const pos = ['rampStart', 'rampWidth', 'rampWheels', 'denseA', 'denseB', 'denseHalf'];
   if (pos.some(k => !(cfg[k] > 0)) || cfg.rampConfirm < 0 || cfg.denseBelow < 0 || cfg.denseAbove < 0
-    || cfg.dots < 2 || !(cfg.contrast > 0 && cfg.contrast <= 1) || cfg.probe < 0) {
+    || cfg.dots < 2 || !(cfg.contrast > 0 && cfg.contrast <= 1) || cfg.probe < 0 || cfg.stimMs < 0) {
     throw new Error('invalid protocol parameters in URL');
   }
   if (cfg.bayes && (!(cfg.psiWheels >= 1 && cfg.psiStep > 0 && cfg.psiAlphaStep > 0 && cfg.psiBetaMin > 0

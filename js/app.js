@@ -271,6 +271,9 @@ async function runOne(t) {
     if (t0 === null) t0 = now;
     const el = now - t0;
     if (el >= cfg.timeout) { resp = 'timeout'; break; }
+    // 0.1.33 (stimMs > 0): brief presentation; after stimMs the wheel is taken away (fixation stays) and the answer
+    // is still taken until the timeout. Frame checks cover only the frames the wheel was shown.
+    if (cfg.stimMs > 0 && el >= cfg.stimMs) { wheel.clear(true); continue; }
     // 0.1.25 (Barna's S22 run 10:14: ~3 s after the last touch the Samsung panel falls to 60 Hz, the wheel then
     // moves twice its planned step per frame and looks clearly different): after `dropStop` missed frames in a row
     // the wheel is taken away and shown again later (reason refresh_drop), instead of showing a wrong stimulus.
