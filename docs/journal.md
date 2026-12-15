@@ -57,3 +57,8 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   Frame steps steady (SD 0.03 deg, all < 9). Fit: v50 12.97 extrapolated, CI open (>= 8.98) -> no threshold: ceiling effect.
   Ceiling = half period per frame = 30 Hz temporal frequency at 60 Hz for ANY periodic stimulus.
 - 0.1.32 (Barna "both"): 6 frame-locked probe wheels at exactly half period (leak check), ?contrast= for the grating. 54/54.
+- Barna run 2026-12-15 11:29 UTC (0.1.32, grating, contrast 1): ramp all matched to 8.94; Psi phase in STREAKS: 12 non-
+  matches in a row (8.94 -> 8.04), then 10 matches in a row (incl. 5 at 8.94), then 4 non-matches at 8.94; high 1/6.
+  Runs test over the 37 psi+high answers: 9 runs vs 18.4 expected, z -3.3 (clustered). Same speed (8.94) gives 5/5 then 0/4:
+  bistable, sticky percept near the ceiling, not a stable threshold. Fit v50 8.53 [7.89, 9.59]. Probe (exactly 9) 4/6 =
+  0.67 (n 6: no evidence of a leak, p 0.34). Compare 11:18 run: 80% matched at 8.94.
