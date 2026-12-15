@@ -1,4 +1,7 @@
 # wwit web app handoff
+2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
+(translated name small in brackets) and one flag button opening a language popup (D51), on branch lang-picker;
+deploy only after Barna approves.
 2026-12-15 thread "Add flag language picker to start page": 0.1.41 = 0.1.40 + five flag buttons (en/sv/nb/da/hu) on the
 start screen (D50), deployed to web-app + main 2026-12-15 21:47 UTC (Barna chose "Deploy" on a card).
 2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 deployed to web-app + main (Barna chose on a card
@@ -46,6 +49,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D51 2026-12-15 (Barna: "Change the text on the main screen from inspection time test to temporal resolution test,
+  and in non-english versions, show the english name and in brackets show the translated name with smaller letters.
+  Change the language selector to a single flag-button, that leads to a language selector popup"; 0.1.42): itTitle
+  en "Temporal Resolution Test" (sv tidsupplösning, nb tidsoppløsning, da tidsopløsning, hu Időbeli felbontás);
+  start title = English + (translated) at 0.7em (app.js startTitle; wheel test ?test=0 title unchanged). Start
+  screen: one 104x72 button with the current flag (top right); popup of five 120 px flag buttons with native names,
+  tap = switch + close, tap outside = close. Flags in js/flags.js (unique clip-path ids). Headless check 3 sizes OK.
 - D50 2026-12-15 (Barna: "Add language choice settings to the first page. Prefer flag-button format rather than text
   choices. Remember the language choice between runs. At first run, default to the phone's language, and use english
   as a fallback"; 0.1.41): inline SVG flags (UK, SE, NO, DK, HU; emoji flags do not show on Windows) in the start

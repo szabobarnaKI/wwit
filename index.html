@@ -15,7 +15,7 @@
 
 <section id="scr-start" class="screen two">
   <div class="col">
-    <h1 data-i18n="title">Wagon Wheel Illusion Test</h1>
+    <h1 id="start-title" data-i18n="title">Wagon Wheel Illusion Test</h1>
     <div id="pid-known" class="known" hidden>
       <span class="small" data-i18n="participant">Participant</span>
       <span id="pid-known-id" class="known-id"></span>
@@ -29,19 +29,16 @@
     <button id="btn-begin" class="primary" data-i18n="continue">Continue</button>
   </div>
   <div class="col">
-    <!-- 0.1.41 (Barna): language flags; the choice is remembered on the phone (js/i18n.js chooseLang) -->
-    <div id="lang-flags" role="group" aria-label="Language" data-i18n-aria="language">
-      <button data-lang="en"><svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="uk-clip"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-clip)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></svg></button>
-      <button data-lang="sv"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M0 0h16v10H0z" fill="#006AA7"/><path d="M5 0h2v10H5zM0 4h16v2H0z" fill="#FECC02"/></svg></button>
-      <button data-lang="nb"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M0 0h22v16H0z" fill="#BA0C2F"/><path d="M6 0h4v16H6zM0 6h22v4H0z" fill="#fff"/><path d="M7 0h2v16H7zM0 7h22v2H0z" fill="#00205B"/></svg></button>
-      <button data-lang="da"><svg viewBox="0 0 37 28" aria-hidden="true"><path d="M0 0h37v28H0z" fill="#C8102E"/><path d="M12 0h4v28h-4zM0 12h37v4H0z" fill="#fff"/></svg></button>
-      <button data-lang="hu"><svg viewBox="0 0 6 3" aria-hidden="true"><path d="M0 0h6v1H0z" fill="#CD2A3E"/><path d="M0 1h6v1H0z" fill="#fff"/><path d="M0 2h6v1H0z" fill="#436F4D"/></svg></button>
-    </div>
+    <!-- 0.1.42 (Barna): one flag button (the current language) opens the language popup; choice remembered -->
+    <button id="btn-lang" aria-haspopup="dialog" data-i18n-aria="language" aria-label="Language"></button>
     <button id="btn-scan" class="secondary" data-i18n="scanQr">Scan QR code</button>
     <video id="qr-video" playsinline muted hidden></video>
     <button id="btn-history" class="secondary" data-i18n="pastSessions">Past sessions</button>
     <p id="size-status" class="small"></p>
     <p class="small" id="version"></p>
+  </div>
+  <div id="lang-pop" role="dialog" aria-modal="true" data-i18n-aria="language" aria-label="Language" hidden>
+    <div id="lang-flags"></div>
   </div>
 </section>
 

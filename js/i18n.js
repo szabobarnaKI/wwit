@@ -40,7 +40,7 @@ const S = {
     instr1g: 'A striped wheel will turn. Look at the red dot in the middle.',
     instr2Html: 'Tap the <b>left arrow</b> if the wheel seems to turn <b>clockwise</b>, or the <b>right arrow</b> if it seems to turn <b>counter-clockwise</b>.',
     instr3: 'Answer as soon as you are sure. Each wheel disappears after 10 seconds.',
-    itTitle: 'Inspection Time Test',
+    itTitle: 'Temporal Resolution Test',
     itInstr1: 'Look at the small cross in the middle. A figure with two lines will flash very briefly, then be covered by a pattern.',
     itInstr2Html: 'Tap the <b>left half</b> of the screen if the <b>left line</b> was longer, or the <b>right half</b> if the <b>right line</b> was longer.',
     itInstr3: 'Take your time to answer. If you are not sure, make your best guess.',
@@ -124,7 +124,7 @@ const S = {
     instr1g: 'Ett randigt hjul kommer att snurra. Titta på den röda pricken i mitten.',
     instr2Html: 'Tryck på <b>vänster pil</b> om hjulet verkar snurra <b>medurs</b>, eller på <b>höger pil</b> om det verkar snurra <b>moturs</b>.',
     instr3: 'Svara så snart du är säker. Varje hjul försvinner efter 10 sekunder.',
-    itTitle: 'Test av inspektionstid',
+    itTitle: 'Test av tidsupplösning',
     itInstr1: 'Titta på det lilla korset i mitten. En figur med två linjer blinkar mycket kort och täcks sedan av ett mönster.',
     itInstr2Html: 'Tryck på <b>vänstra halvan</b> av skärmen om den <b>vänstra linjen</b> var längre, eller på <b>högra halvan</b> om den <b>högra linjen</b> var längre.',
     itInstr3: 'Ta den tid du behöver. Om du är osäker, gissa så gott du kan.',
@@ -208,7 +208,7 @@ const S = {
     instr1g: 'Et stripete hjul kommer til å snurre. Se på den røde prikken i midten.',
     instr2Html: 'Trykk på <b>venstre pil</b> hvis hjulet ser ut til å snurre <b>med klokka</b>, eller på <b>høyre pil</b> hvis det ser ut til å snurre <b>mot klokka</b>.',
     instr3: 'Svar så snart du er sikker. Hvert hjul forsvinner etter 10 sekunder.',
-    itTitle: 'Test av inspeksjonstid',
+    itTitle: 'Test av tidsoppløsning',
     itInstr1: 'Se på det lille korset i midten. En figur med to streker blinker veldig kort og dekkes så av et mønster.',
     itInstr2Html: 'Trykk på <b>venstre halvdel</b> av skjermen hvis den <b>venstre streken</b> var lengst, eller på <b>høyre halvdel</b> hvis den <b>høyre streken</b> var lengst.',
     itInstr3: 'Ta den tiden du trenger. Hvis du er usikker, gjett så godt du kan.',
@@ -292,7 +292,7 @@ const S = {
     instr1g: 'Et stribet hjul vil dreje rundt. Se på den røde prik i midten.',
     instr2Html: 'Tryk på <b>venstre pil</b>, hvis hjulet ser ud til at dreje <b>med uret</b>, eller på <b>højre pil</b>, hvis det ser ud til at dreje <b>mod uret</b>.',
     instr3: 'Svar, så snart du er sikker. Hvert hjul forsvinder efter 10 sekunder.',
-    itTitle: 'Test af inspektionstid',
+    itTitle: 'Test af tidsopløsning',
     itInstr1: 'Se på det lille kryds i midten. En figur med to streger blinker meget kort og dækkes derefter af et mønster.',
     itInstr2Html: 'Tryk på <b>venstre halvdel</b> af skærmen, hvis den <b>venstre streg</b> var længst, eller på <b>højre halvdel</b>, hvis den <b>højre streg</b> var længst.',
     itInstr3: 'Tag den tid, du har brug for. Hvis du er i tvivl, så gæt så godt du kan.',
@@ -376,7 +376,7 @@ const S = {
     instr1g: 'Egy csíkos kerék fog forogni. Nézzen a közepén lévő piros pöttyre.',
     instr2Html: 'Koppintson a <b>bal oldali nyílra</b>, ha a kerék <b>az óramutató járásával megegyezően</b> forog, vagy a <b>jobb oldali nyílra</b>, ha <b>azzal ellentétesen</b>.',
     instr3: 'Válaszoljon, amint biztos benne. Minden kerék 10 másodperc után eltűnik.',
-    itTitle: 'Inspekciós idő teszt',
+    itTitle: 'Időbeli felbontás teszt',
     itInstr1: 'Nézze a kis keresztet középen. Egy kétvonalas ábra nagyon röviden felvillan, majd egy minta eltakarja.',
     itInstr2Html: 'Érintse meg a képernyő <b>bal felét</b>, ha a <b>bal oldali vonal</b> volt hosszabb, vagy a <b>jobb felét</b>, ha a <b>jobb oldali vonal</b> volt hosszabb.',
     itInstr3: 'Nyugodtan gondolja át a választ. Ha nem biztos benne, tippeljen.',
@@ -441,6 +441,7 @@ export function pickLang(list) {
 
 // 0.1.41 (Barna 2026-12-15: "Add language choice settings to the first page ... flag-button format ... Remember the
 // language choice between runs. At first run, default to the phone's language, and use english as a fallback"):
+// 0.1.42 (Barna): one flag button opens a popup with the five flags (js/flags.js).
 // order = ?lang= (testing) > the flag last tapped on this phone (localStorage) > phone languages > English.
 export const LS_LANG = 'wwit.lang';
 /** Native names, used as the flag buttons' accessible labels (never translated). */

@@ -8,7 +8,8 @@ import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
-import { t, num, LANG, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
+import { t, num, LANG, LANGS, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
+import { flagSvg } from './flags.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
 
 const $ = id => document.getElementById(id);
@@ -42,6 +43,15 @@ if (IT) {
 } else if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
 if (IT) document.title = t('itTitle');
+
+// 0.1.42 (Barna): IT start-screen title = English name; in other languages the translated name follows, smaller, in brackets
+function startTitle() {
+  if (!IT) return;
+  const h = $('start-title'); h.textContent = t('itTitle', {}, 'en');
+  document.title = LANG === 'en' ? t('itTitle') : `${t('itTitle', {}, 'en')} (${t('itTitle')})`;
+  if (LANG !== 'en') { const s = document.createElement('span'); s.className = 'tr'; s.textContent = `(${t('itTitle')})`; h.append(s); }
+}
+startTitle();
 
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
@@ -125,27 +135,35 @@ function stopScan() {
 }
 $('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
 
-// ---------- language flags (0.1.41, Barna) ----------
-// Tapping a flag switches every text at once and is remembered on this phone (localStorage wwit.lang);
-// first run = phone language, else English (js/i18n.js resolveLang).
+// ---------- language (0.1.41 flags; 0.1.42 one flag button + popup, Barna) ----------
+// The start screen shows one button with the current language's flag; it opens a popup with the five flags.
+// Tapping a flag switches every text at once, closes the popup and is remembered on this phone (localStorage
+// wwit.lang); first run = phone language, else English (js/i18n.js resolveLang).
+for (const l of LANGS) {
+  const b = document.createElement('button');
+  b.dataset.lang = l; b.innerHTML = `<span class="fl">${flagSvg(l)}</span>`;
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = LANG_NAMES[l]; b.append(nm);
+  b.onclick = e => { e.stopPropagation(); pickLanguage(l); };
+  $('lang-flags').append(b);
+}
 function markFlags() {
-  for (const b of document.querySelectorAll('#lang-flags > button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-    b.setAttribute('aria-label', LANG_NAMES[b.dataset.lang]); b.title = LANG_NAMES[b.dataset.lang];
-  }
+  $('btn-lang').innerHTML = flagSvg(LANG);
+  $('btn-lang').title = `${t('language')}: ${LANG_NAMES[LANG]}`;
+  for (const b of $('lang-flags').children) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
 }
-for (const b of document.querySelectorAll('#lang-flags > button')) {
-  b.onclick = () => {
-    chooseLang(b.dataset.lang);
-    const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
-    if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
-    applyStatic();
-    if (IT) document.title = t('itTitle');
-    versionLine(); sizeStatus(); $('pid-msg').textContent = '';
-    $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
-    markFlags();
-  };
+function pickLanguage(l) {
+  chooseLang(l);
+  const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
+  if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
+  applyStatic();
+  if (IT) document.title = t('itTitle');
+  startTitle(); versionLine(); sizeStatus(); $('pid-msg').textContent = '';
+  $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
+  markFlags(); $('lang-pop').hidden = true;
 }
+$('btn-lang').onclick = () => { $('lang-pop').hidden = false; };
+$('lang-pop').onclick = () => { $('lang-pop').hidden = true; };   // tap outside the flags: close unchanged
+$('lang-flags').onclick = e => e.stopPropagation();
 markFlags();
 
 // ---------- fullscreen / wake lock ----------
