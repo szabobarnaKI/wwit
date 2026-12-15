@@ -44,6 +44,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D46 2026-12-15 (Barna: "Parallel black lines make it very difficult to focus with both eyes"; said yes to a link
+  option; 0.1.37, deployed to web-app + main): ?itShape=1 = diverging legs (open Lambda), each leg turned outwards by
+  itTiltDeg (12); masks follow the legs. Default itShape 0 (standard parallel Pi) unchanged.
 - D45 2026-12-15 (deployed to web-app + main 15:15 UTC, Barna chose on a card "Deploy 0.1.36 now") (Barna after his first IT run, S22 14:00: "The masks were ok, nothing revealed the length of the
   lines. It was difficult. The lines were quite narrow, difficult to see."; result was at the floor, 22/24 correct at
   1 frame): 0.1.36 lines 3 mm (itLineMm, was 1.5), short leg configurable (itShortMm, default 20; closer to 30 =

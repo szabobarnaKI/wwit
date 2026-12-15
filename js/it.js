@@ -174,8 +174,8 @@ export class ItSession extends Session {
 // the line wherever the zig-zag swings (0.1.35 left a 0.1 mm edge of the leg at the swing peaks).
 export const ZIG_MM = 1.6;
 export function itFigureFrom(cfg = {}) {
-  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20;
-  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
+  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0;
+  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
 }
 export const IT_FIGURE = itFigureFrom();
 
@@ -191,31 +191,43 @@ export class ItFigure extends Wheel {
     ctx.fillStyle = '#000';
     return ctx;
   }
-  /** dir +1: longer leg on the left */
-  target(dir) {
-    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -g.longMm / 2, w = g.lineMm, x = g.gapMm / 2;
-    const lenL = dir === 1 ? g.longMm : g.shortMm, lenR = dir === 1 ? g.shortMm : g.longMm;
-    ctx.fillRect(-x - w / 2, top, g.gapMm + w, w);           // cross bar
-    ctx.fillRect(-x - w / 2, top, w, lenL);                  // left leg
-    ctx.fillRect(x - w / 2, top, w, lenR);                   // right leg
+  /** dir +1: longer leg on the left. 0.1.37: with fig.tiltDeg > 0 the legs diverge (open Lambda; Barna: parallel
+   *  black lines are hard to focus on with both eyes). Each leg is drawn in its own frame: origin at its top, y along
+   *  the leg; the left leg turns clockwise on screen (its foot goes left), the right leg counter-clockwise. */
+  _leg(ctx, g, side, fn) {
+    ctx.save(); ctx.translate(side * g.gapMm / 2, -g.longMm / 2); ctx.rotate(-side * g.tiltDeg * Math.PI / 180);
+    fn(); ctx.restore();
   }
-  /** two identical "lightning" bars covering both legs over the full long-leg length (no length cue left) */
+  target(dir) {
+    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), w = g.lineMm;
+    const len = { [-1]: dir === 1 ? g.longMm : g.shortMm, [1]: dir === 1 ? g.shortMm : g.longMm };
+    ctx.fillRect(-g.gapMm / 2 - w / 2, -g.longMm / 2, g.gapMm + w, w);   // cross bar
+    for (const side of [-1, 1]) this._leg(ctx, g, side, () => ctx.fillRect(-w / 2, 0, w, len[side]));
+  }
+  /** two identical "lightning" bars along both legs over the full long-leg length (no length cue left) */
   mask() {
-    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -g.longMm / 2 - 1, bot = g.longMm / 2 + 2, h = (bot - top) / 6;
+    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
-    for (const cx of [-g.gapMm / 2, g.gapMm / 2]) {
-      ctx.beginPath(); ctx.moveTo(cx, top);
-      for (let i = 1; i <= 6; i++) ctx.lineTo(cx + (i % 2 ? ZIG_MM : -ZIG_MM) * (i < 6 ? 1 : 0), top + i * h);
+    for (const side of [-1, 1]) this._leg(ctx, g, side, () => {
+      ctx.beginPath(); ctx.moveTo(0, top);
+      for (let i = 1; i <= 6; i++) ctx.lineTo((i % 2 ? ZIG_MM : -ZIG_MM) * (i < 6 ? 1 : 0), top + i * h);
       ctx.stroke();
-    }
+    });
   }
   draw() { /* the wheel's draw(angle) is not used in IT mode */ }
 }
 
-/** response icon for one half: a small Pi figure with the long leg on that side (SVG path, CSS sets the fill) */
+/** response icon for one half: a small figure with the long leg on that side (SVG path, CSS sets the fill) */
 export function itIconPath(cx, cy, s, longLeft, g = IT_FIGURE) {
-  const w = g.lineMm * s * 1.2, x = g.gapMm / 2 * s, top = cy - g.longMm / 2 * s;
-  const L = (longLeft ? g.longMm : g.shortMm) * s, R = (longLeft ? g.shortMm : g.longMm) * s;
-  const r = (x0, y0, ww, hh) => `M${(x0).toFixed(1)},${(y0).toFixed(1)}h${ww.toFixed(1)}v${hh.toFixed(1)}h${(-ww).toFixed(1)}Z`;
-  return r(cx - x - w / 2, top, 2 * x + w, w) + r(cx - x - w / 2, top, w, L) + r(cx + x - w / 2, top, w, R);
+  const w = g.lineMm * s * 1.2, x = g.gapMm / 2 * s, top = cy - g.longMm / 2 * s, a = g.tiltDeg * Math.PI / 180;
+  const f = v => v.toFixed(1);
+  const bar = `M${f(cx - x - w / 2)},${f(top)}h${f(2 * x + w)}v${f(w)}h${f(-2 * x - w)}Z`;
+  const leg = (side, len) => {   // rectangle w x len from the leg top, turned outwards by the tilt
+    const dx = side * Math.sin(a), dy = Math.cos(a);   // unit vector along the leg (foot outwards)
+    const px = dy, py = -dx, x0 = cx + side * x, y0 = top;   // perpendicular
+    const pts = [[x0 - px * w / 2, y0 - py * w / 2], [x0 + px * w / 2, y0 + py * w / 2],
+      [x0 + px * w / 2 + dx * len, y0 + py * w / 2 + dy * len], [x0 - px * w / 2 + dx * len, y0 - py * w / 2 + dy * len]];
+    return 'M' + pts.map(p => `${f(p[0])},${f(p[1])}`).join('L') + 'Z';
+  };
+  return bar + leg(-1, (longLeft ? g.longMm : g.shortMm) * s) + leg(1, (longLeft ? g.shortMm : g.longMm) * s);
 }
