@@ -9,7 +9,7 @@ import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
 import { t, num, LANG, applyStatic } from './i18n.js';
-import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, IT_FIGURE } from './it.js';
+import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -29,6 +29,7 @@ const state = { userId: null, pxPerMm: null, scale: null,
 
 // 0.1.35: test 1 (default since Barna's card choice) = masked inspection time (js/it.js); ?test=0 = wagon wheel
 const IT = cfg.test === 1;
+const IT_FIGURE = itFigureFrom(cfg);   // 0.1.36: line width / short leg from the config
 if (IT) {
   for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3'], ['title', 'itTitle']])
     document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
@@ -231,7 +232,7 @@ function drawItIcons() {
   for (const [id, cx, longLeft] of [['btn-cw', (W / 2 - figHalf) / 2, true], ['btn-ccw', W - (W / 2 - figHalf) / 2, false]]) {
     const b = $(id), r = b.getBoundingClientRect();
     b.innerHTML = `<svg width="${r.width}" height="${r.height}" aria-hidden="true">`
-      + `<path d="${itIconPath(cx - r.left, H / 2 - r.top, scale, longLeft)}"/></svg>`;
+      + `<path d="${itIconPath(cx - r.left, H / 2 - r.top, scale, longLeft, IT_FIGURE)}"/></svg>`;
   }
 }
 
@@ -359,7 +360,7 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = IT ? new ItFigure($('stim'), {}) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
+  wheel = IT ? new ItFigure($('stim'), { fig: IT_FIGURE }) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
   wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();

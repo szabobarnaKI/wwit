@@ -169,7 +169,15 @@ export class ItSession extends Session {
 }
 
 // ---------- stimulus ----------
-export const IT_FIGURE = Object.freeze({ gapMm: 16, longMm: 30, shortMm: 20, lineMm: 1.5, maskMm: 4.5, ignoreMm: 10 });
+// 0.1.36 (Barna's first run: "The lines were quite narrow, difficult to see"): lines 3 mm (was 1.5), set by itLineMm;
+// short leg itShortMm (a smaller difference makes the task harder at the same contrast). The mask stroke always covers
+// the line wherever the zig-zag swings (0.1.35 left a 0.1 mm edge of the leg at the swing peaks).
+export const ZIG_MM = 1.6;
+export function itFigureFrom(cfg = {}) {
+  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20;
+  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
+}
+export const IT_FIGURE = itFigureFrom();
 
 /** Pi figure and mask on the full-screen canvas; black on white, sizes in mm from the device scale (no calibration).
  *  Inherits resize / fit / clear(fixation cross) from Wheel. */
@@ -185,7 +193,7 @@ export class ItFigure extends Wheel {
   }
   /** dir +1: longer leg on the left */
   target(dir) {
-    const g = IT_FIGURE, ctx = this._g(), top = -g.longMm / 2, w = g.lineMm, x = g.gapMm / 2;
+    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -g.longMm / 2, w = g.lineMm, x = g.gapMm / 2;
     const lenL = dir === 1 ? g.longMm : g.shortMm, lenR = dir === 1 ? g.shortMm : g.longMm;
     ctx.fillRect(-x - w / 2, top, g.gapMm + w, w);           // cross bar
     ctx.fillRect(-x - w / 2, top, w, lenL);                  // left leg
@@ -193,11 +201,11 @@ export class ItFigure extends Wheel {
   }
   /** two identical "lightning" bars covering both legs over the full long-leg length (no length cue left) */
   mask() {
-    const g = IT_FIGURE, ctx = this._g(), top = -g.longMm / 2 - 1, bot = g.longMm / 2 + 2, h = (bot - top) / 6;
+    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -g.longMm / 2 - 1, bot = g.longMm / 2 + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
     for (const cx of [-g.gapMm / 2, g.gapMm / 2]) {
       ctx.beginPath(); ctx.moveTo(cx, top);
-      for (let i = 1; i <= 6; i++) ctx.lineTo(cx + (i % 2 ? 1.6 : -1.6) * (i < 6 ? 1 : 0), top + i * h);
+      for (let i = 1; i <= 6; i++) ctx.lineTo(cx + (i % 2 ? ZIG_MM : -ZIG_MM) * (i < 6 ? 1 : 0), top + i * h);
       ctx.stroke();
     }
   }
@@ -205,8 +213,8 @@ export class ItFigure extends Wheel {
 }
 
 /** response icon for one half: a small Pi figure with the long leg on that side (SVG path, CSS sets the fill) */
-export function itIconPath(cx, cy, s, longLeft) {
-  const g = IT_FIGURE, w = g.lineMm * s * 1.6, x = g.gapMm / 2 * s, top = cy - g.longMm / 2 * s;
+export function itIconPath(cx, cy, s, longLeft, g = IT_FIGURE) {
+  const w = g.lineMm * s * 1.2, x = g.gapMm / 2 * s, top = cy - g.longMm / 2 * s;
   const L = (longLeft ? g.longMm : g.shortMm) * s, R = (longLeft ? g.shortMm : g.longMm) * s;
   const r = (x0, y0, ww, hh) => `M${(x0).toFixed(1)},${(y0).toFixed(1)}h${ww.toFixed(1)}v${hh.toFixed(1)}h${(-ww).toFixed(1)}Z`;
   return r(cx - x - w / 2, top, 2 * x + w, w) + r(cx - x - w / 2, top, w, L) + r(cx + x - w / 2, top, w, R);

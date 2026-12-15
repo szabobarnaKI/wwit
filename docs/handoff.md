@@ -44,6 +44,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D45 2026-12-15 (Barna after his first IT run, S22 14:00: "The masks were ok, nothing revealed the length of the
+  lines. It was difficult. The lines were quite narrow, difficult to see."; result was at the floor, 22/24 correct at
+  1 frame): 0.1.36 lines 3 mm (itLineMm, was 1.5), short leg configurable (itShortMm, default 20; closer to 30 =
+  harder at full contrast), mask stroke now always covers the leg (0.1.35 left 0.1 mm at the zig-zag peaks).
 - D44 2026-12-15 (Barna): visual temporal order judgement is the second alternative, to explore after IT
   (docs/it_design.md, last section). Not built.
 - D43 2026-12-15 (Barna: "Implement the masked IT approach for now"; 0.1.35; deployed as the DEFAULT test after Barna's card choice 13:33 UTC, ?test=0 = wheel):
