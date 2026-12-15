@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.44';
+export const APP_VERSION = '0.1.45';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.

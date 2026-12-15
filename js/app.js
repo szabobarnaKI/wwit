@@ -337,8 +337,8 @@ async function runOneIt(t) {
     const now = await raf();
     if (state.aborted) { resp = 'aborted'; break; }
     if (layoutChanged) { resp = 'interrupted'; break; }
+    if (k <= t.itFrames + 1) ts.push(now);   // before the answer check: a tap within one frame of the mask keeps the trial complete
     if (resp) break;
-    if (k <= t.itFrames + 1) ts.push(now);
     if (k < t.itFrames) wheel.target(t.dir);
     else if (k === t.itFrames) { wheel.mask(); maskAt = now; }
     else if (now - maskAt < cfg.itMaskMs) wheel.mask();
@@ -348,10 +348,18 @@ async function runOneIt(t) {
   respond = null; setButtons(false); wheel.clear(false);
   const f = frameStats(ts, state.calib.nominalMs, cfg.maxGapMs);
   const rateOk = !(f.medianHz < cfg.minHz) && !(f.medianHz > cfg.maxHz);
-  const frameOk = f.gaps === 0 && rateOk && ts.length === t.itFrames + 2;
+  // 0.1.45 (Barna: "If frame durations do not match the intended, use the duration actually shown rather than dropping
+  // the measurement"): a frame drawn in the callback at ts[i] reaches the screen at the vsync that starts the next
+  // callback, so the figure is on screen from ~ts[1] to ~ts[N + 1]. That span, in whole display frames, is the
+  // duration used for the trial (shownFrames); a dropped frame no longer makes the trial invalid. Only an incomplete
+  // trial (answer impossible before the mask, interruption) or a wrong refresh rate does.
+  const complete = ts.length === t.itFrames + 2;
+  const shownMs = complete ? ts[t.itFrames + 1] - ts[1] : NaN;
+  const shownFrames = complete ? Math.max(1, Math.round(shownMs / state.calib.nominalMs)) : undefined;
+  const frameOk = rateOk && complete;
   const rec = state.session.record({
     response: resp, rtMs: (resp === 'cw' || resp === 'ccw') ? respAt - maskAt : null,
-    stimMs: maskAt !== null ? maskAt - ts[0] : 0, frames: { ...f, intervals: undefined },
+    stimMs: shownMs, shownFrames, frames: { ...f, intervals: undefined },
     frameOk, frameTimes: ts.map(v => Math.round(v * 100) / 100),
   });
   await wait(cfg.iti, () => wheel.clear(false));

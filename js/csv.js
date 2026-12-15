@@ -22,7 +22,7 @@ export const TRIAL_COLS = [
   'fit_converged', 'fit_valid', 'fit_warnings', 'high_n', 'high_match_share', 'response_flipped', 'psi_v50_mean_dpf', 'psi_v50_sd_dpf',
   'probe_n', 'probe_match_share',
   // 0.1.35 inspection time (?test=1): frames shown, measured ms, side of the long line, estimate in frames and ms
-  'test', 'it_frames', 'it_shown_ms', 'long_side', 'it_est_frames', 'it_lo_frames', 'it_hi_frames', 'it_est_ms',
+  'test', 'it_frames', 'it_frames_shown', 'it_shown_ms', 'long_side', 'it_est_frames', 'it_lo_frames', 'it_hi_frames', 'it_est_ms',
   'it_lo_ms', 'it_hi_ms', 'it_log_sd', 'it_slope', 'it_lapse', 'psi_it_mean_frames', 'psi_it_logsd',
 ];
 
@@ -68,7 +68,7 @@ export function trialRows(meta, attempts, fit) {
     v50_rpm: toRpm(f.v50), v50_lo_rpm: toRpm(f.v50lo), v50_hi_rpm: toRpm(f.v50hi), fit_converged: f.converged, fit_valid: f.validCurve,
     fit_warnings: (f.warnings ?? []).join('; '), high_n: highN, high_match_share: highShare, response_flipped: attempts.some(x => x.flipped),
     psi_v50_mean_dpf: isIt ? undefined : a.psiMean, psi_v50_sd_dpf: isIt ? undefined : a.psiSd, probe_n: probeN, probe_match_share: probeShare,
-    test: isIt ? 'it' : 'wheel', it_frames: a.itFrames, it_shown_ms: isIt ? a.stimMs : undefined,
+    test: isIt ? 'it' : 'wheel', it_frames: a.itFrames, it_frames_shown: a.shownFrames, it_shown_ms: isIt ? a.stimMs : undefined,
     long_side: a.itFrames ? (a.dir === 1 ? 'left' : 'right') : undefined,
     it_est_frames: isIt ? f.it : undefined, it_lo_frames: isIt ? f.itLo : undefined, it_hi_frames: isIt ? f.itHi : undefined,
     it_est_ms: itMs(f.it), it_lo_ms: itMs(f.itLo), it_hi_ms: itMs(f.itHi), it_log_sd: isIt ? f.logItSd : undefined,

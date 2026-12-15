@@ -151,7 +151,7 @@ export class ItSession extends Session {
   sync() {
     for (; this.used < this.attempts.length; this.used++) {
       const a = this.attempts[this.used];
-      if (a.valid) this.psi.update(a.itFrames, a.match);
+      if (a.valid) this.psi.update(a.shownFrames ?? a.itFrames, a.match);   // 0.1.45: duration actually shown
     }
   }
   extend() {
@@ -164,7 +164,7 @@ export class ItSession extends Session {
   }
   fitData() {
     const v = this.attempts.filter(a => a.valid);
-    return { x: v.map(a => a.itFrames), y: v.map(a => a.match) };
+    return { x: v.map(a => a.shownFrames ?? a.itFrames), y: v.map(a => a.match) };
   }
 }
 

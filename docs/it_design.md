@@ -18,8 +18,9 @@ Default since 2026-12-15 13:33 UTC (Barna: "Deploy with IT as default"): the pla
    the full long-leg length, so no length cue is left.
 4. Blank; untimed answer (timeout 30 s, then shown again): tap the left or right half of the screen (each half shows
    a small Pi figure with the long leg on that side). Taps within 10 mm of the centre are ignored.
-5. Validity: every frame interval from figure onset to the first frame after mask onset must be one display frame
-   (<= 25 ms); else invalid (dropped_frames) and shown again later. CSV it_shown_ms = mask onset - figure onset.
+5. Duration (0.1.45, Barna): the duration actually shown is used, not the planned one: figure on screen from the
+   2nd frame callback to the callback after the mask, in whole frames (CSV it_frames_shown, it_shown_ms). A dropped
+   frame no longer invalidates the trial (before 0.1.45 it did, and the trial was shown again).
 
 ## Protocol (80 trials, about 5 min)
 - 4 warm-up trials at 24 frames (400 ms), then 76 main trials: every 8th an easy one at 24 frames (motivation for

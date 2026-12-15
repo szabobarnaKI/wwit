@@ -51,6 +51,11 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D51 2026-12-15 (Barna: "If frame durations do not match the intended, use the duration actually shown rather than
+  dropping the measurement."; 0.1.45): IT trials with a dropped frame stay valid; duration = rAF time from the 2nd
+  callback (figure on screen) to the callback after the mask, in whole frames (CSV it_frames_shown, it_shown_ms);
+  fit and Psi use it. Invalid now only when incomplete (interrupted/timeout) or the refresh rate is wrong. Before
+  0.1.45 all 320 S22 trials were frame-exact (0 invalid). Wheel test unchanged.
 - D50 2026-12-15 (Barna chose on a card "Yes, default 25 mm"; 0.1.44): itShortMm default 25 (long 30). Evidence:
   Barna's runs with 20 mm were at the floor (0.1.35 0.7, 0.1.36 0.8, 0.1.42 0.64 frames; 56/62 correct at 1 frame),
   with 25 mm IT 2.0 frames [1.2-3.2] (20:57). ?itShortMm=20 = old look.

@@ -60,3 +60,13 @@ test('IT session: invalid trials are shown again, not counted', () => {
   while (!s.done) { s.record({ frameOk: true, rtMs: 500, frames: {}, response: 'cw' }); n++; }
   assert.equal(n, 11); assert.equal(s.fitData().x.length, 10);
 });
+
+test('IT session (0.1.45): a trial with a dropped frame counts at the duration actually shown', () => {
+  const { cfg: c } = readConfig('?test=1&itTrials=4&itWarmup=1');
+  const s = new ItSession(c, mulberry32(2), 60);
+  const t = s.next();
+  s.record({ frameOk: true, shownFrames: t.itFrames + 1, rtMs: 500, frames: { gaps: 1 }, response: 'cw' });
+  assert.equal(s.attempts[0].valid, true);
+  assert.equal(s.fitData().x[0], t.itFrames + 1);
+  assert.equal(s.psi.nObs, 1);
+});
