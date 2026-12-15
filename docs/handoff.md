@@ -44,7 +44,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
-- D45 2026-12-15 (Barna after his first IT run, S22 14:00: "The masks were ok, nothing revealed the length of the
+- D45 2026-12-15 (deployed to web-app + main 15:15 UTC, Barna chose on a card "Deploy 0.1.36 now") (Barna after his first IT run, S22 14:00: "The masks were ok, nothing revealed the length of the
   lines. It was difficult. The lines were quite narrow, difficult to see."; result was at the floor, 22/24 correct at
   1 frame): 0.1.36 lines 3 mm (itLineMm, was 1.5), short leg configurable (itShortMm, default 20; closer to 30 =
   harder at full contrast), mask stroke now always covers the leg (0.1.35 left 0.1 mm at the zig-zag peaks).
