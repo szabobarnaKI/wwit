@@ -142,7 +142,7 @@ $('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
 for (const l of LANGS) {
   const b = document.createElement('button');
   b.dataset.lang = l; b.innerHTML = `<span class="fl">${flagSvg(l)}</span>`;
-  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = LANG_NAMES[l]; b.append(nm);
+  b.setAttribute('aria-label', LANG_NAMES[l]); b.title = LANG_NAMES[l];   // 0.1.43 (Barna): flags only, names overlapped in portrait
   b.onclick = e => { e.stopPropagation(); pickLanguage(l); };
   $('lang-flags').append(b);
 }

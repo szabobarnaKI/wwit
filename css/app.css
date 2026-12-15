@@ -72,11 +72,15 @@ button.icon svg circle { fill: #111; }
 #lang-pop { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .45); display: flex;
   align-items: center; justify-content: center; padding: 12px; }
 #lang-pop[hidden] { display: none; }
-#lang-flags { display: flex; gap: 12px; background: #fff; border-radius: 14px; padding: 16px; max-width: 100%; }
-#lang-flags > button { width: 120px; min-width: 0; flex: 0 1 120px; padding: 10px 6px; background: #fff;
+/* 0.1.43 (Barna): flags only (names overlapped in portrait); buttons shrink and wrap on narrow screens */
+#lang-flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 680px; background: #fff; border-radius: 14px; padding: 16px; max-width: 100%; }
+#lang-flags > button { flex: 1 1 0; max-width: 120px; min-width: 52px; padding: 10px 6px; background: #fff;
   border: 3px solid #c8ccd3; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #lang-flags > button .fl { height: 60px; width: 100%; display: flex; align-items: center; justify-content: center; }
-#lang-flags > button .nm { font-size: 1.05rem; }
 #lang-flags > button[aria-pressed="true"] { border-color: #1b4f9c; background: #e6eefa; font-weight: 600; }
 /* 0.1.42 (Barna): IT title = English name; other languages add the translated name smaller, in brackets */
 #start-title .tr { display: block; font-size: .7em; font-weight: 400; margin-top: 2px; }
+/* 0.1.43: portrait (not the test orientation, but the start screen can be seen so): big flags, 3 + 2 */
+@media (orientation: portrait) {
+  #lang-flags > button { flex: 0 0 calc((100% - 24px) / 3); max-width: none; }
+}

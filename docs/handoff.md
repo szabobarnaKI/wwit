@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), on branch
+lang-picker; deploy only after Barna approves.
 2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
 (translated name small in brackets) and one flag button opening a language popup (D51), deployed to web-app + main
 2026-12-15 21:56 UTC (Barna chose "Deploy 0.1.42 now" on a card).
@@ -49,6 +51,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D52 2026-12-15 (Barna: "In portrait format, the language selector texts ar overlapping. It is enough to show the flags
+  only"; 0.1.43): popup flags without names (names kept as aria-label/title); one row of up to 120 px buttons in
+  landscape, 3 + 2 in portrait. Headless check 390x844, 360x780, 320x568, 844x390, 667x375: no overlap, none off screen.
 - D51 2026-12-15 (Barna: "Change the text on the main screen from inspection time test to temporal resolution test,
   and in non-english versions, show the english name and in brackets show the translated name with smaller letters.
   Change the language selector to a single flag-button, that leads to a language selector popup"; 0.1.42): itTitle
