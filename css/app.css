@@ -64,3 +64,10 @@ button.arrow.chosen svg path { fill: #0057d9; }
 button.icon svg circle { fill: #111; }
 /* 0.1.30: longer translations (sv/nb/da/hu) must still fit the result column without scrolling */
 #fallback { flex-wrap: nowrap; } #fallback > button { padding: 8px 10px; font-size: .85rem; }
+/* 0.1.41 (Barna): flag language picker on the start screen; big targets for elderly users, the chosen flag is framed */
+#lang-flags { display: flex; gap: 8px; }
+#lang-flags > button { flex: 1; min-width: 0; height: 72px; padding: 6px; background: #fff; border: 3px solid transparent;
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+#lang-flags > button[aria-pressed="true"] { border-color: #1b4f9c; background: #e6eefa; }
+#lang-flags svg { height: 100%; max-width: 100%; display: block; box-shadow: 0 0 0 1px #8a94a3; border-radius: 2px; }
+@media (orientation: landscape) { #lang-flags > button { padding: 6px; } }

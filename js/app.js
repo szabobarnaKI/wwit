@@ -8,7 +8,7 @@ import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
-import { t, num, LANG, applyStatic } from './i18n.js';
+import { t, num, LANG, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
 
 const $ = id => document.getElementById(id);
@@ -48,8 +48,11 @@ function show(id) {
 }
 
 // ---------- start screen ----------
-$('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) +
-  (Object.keys(overrides).length ? ` · ${t('overrides')}: ${JSON.stringify(overrides)}` : '');
+function versionLine() {
+  $('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) +
+    (Object.keys(overrides).length ? ` · ${t('overrides')}: ${JSON.stringify(overrides)}` : '');
+}
+versionLine();
 function sizeStatus() {
   const sc = state.scale;
   $('size-status').textContent = sc
@@ -121,6 +124,29 @@ function stopScan() {
   $('qr-video').hidden = true; $('btn-scan').textContent = t('scanQr');
 }
 $('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
+
+// ---------- language flags (0.1.41, Barna) ----------
+// Tapping a flag switches every text at once and is remembered on this phone (localStorage wwit.lang);
+// first run = phone language, else English (js/i18n.js resolveLang).
+function markFlags() {
+  for (const b of document.querySelectorAll('#lang-flags > button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+    b.setAttribute('aria-label', LANG_NAMES[b.dataset.lang]); b.title = LANG_NAMES[b.dataset.lang];
+  }
+}
+for (const b of document.querySelectorAll('#lang-flags > button')) {
+  b.onclick = () => {
+    chooseLang(b.dataset.lang);
+    const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
+    if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
+    applyStatic();
+    if (IT) document.title = t('itTitle');
+    versionLine(); sizeStatus(); $('pid-msg').textContent = '';
+    $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
+    markFlags();
+  };
+}
+markFlags();
 
 // ---------- fullscreen / wake lock ----------
 let wakeLock = null;

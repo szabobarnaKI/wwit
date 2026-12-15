@@ -89,6 +89,7 @@ const S = {
     histNotUploaded: 'not uploaded',
     openBtn: 'Open',
     back: 'Back',
+    language: 'Language',
   },
   sv: {
     title: 'Test av vagnshjulsillusionen',
@@ -172,6 +173,7 @@ const S = {
     histNotUploaded: 'inte uppladdad',
     openBtn: 'Öppna',
     back: 'Tillbaka',
+    language: 'Språk',
   },
   nb: {
     title: 'Test av vognhjulsillusjonen',
@@ -255,6 +257,7 @@ const S = {
     histNotUploaded: 'ikke lastet opp',
     openBtn: 'Åpne',
     back: 'Tilbake',
+    language: 'Språk',
   },
   da: {
     title: 'Test af vognhjulsillusionen',
@@ -338,6 +341,7 @@ const S = {
     histNotUploaded: 'ikke uploadet',
     openBtn: 'Åbn',
     back: 'Tilbage',
+    language: 'Sprog',
   },
   hu: {
     title: 'Kocsikerék-illúzió teszt',
@@ -421,6 +425,7 @@ const S = {
     histNotUploaded: 'nincs feltöltve',
     openBtn: 'Megnyitás',
     back: 'Vissza',
+    language: 'Nyelv',
   },
 };
 
@@ -434,15 +439,37 @@ export function pickLang(list) {
   return 'en';
 }
 
+// 0.1.41 (Barna 2026-12-15: "Add language choice settings to the first page ... flag-button format ... Remember the
+// language choice between runs. At first run, default to the phone's language, and use english as a fallback"):
+// order = ?lang= (testing) > the flag last tapped on this phone (localStorage) > phone languages > English.
+export const LS_LANG = 'wwit.lang';
+/** Native names, used as the flag buttons' accessible labels (never translated). */
+export const LANG_NAMES = Object.freeze({ en: 'English', sv: 'Svenska', nb: 'Norsk', da: 'Dansk', hu: 'Magyar' });
+
+/** Language from a ?lang= value, the stored flag choice and the phone's language list, in that order. */
+export function resolveLang({ query = null, stored = null, languages = [] } = {}) {
+  if (query) return pickLang([query]);
+  if (stored && LANGS.includes(stored)) return stored;
+  return pickLang(languages);
+}
+
+function storedLang() { try { return localStorage.getItem(LS_LANG); } catch { return null; } }
+
 function detect() {
   if (typeof navigator === 'undefined') return 'en';
-  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
-  if (q) return pickLang([q]);
-  return pickLang(navigator.languages?.length ? navigator.languages : [navigator.language]);
+  const query = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
+  return resolveLang({ query, stored: storedLang(),
+    languages: navigator.languages?.length ? navigator.languages : [navigator.language] });
 }
 
 export let LANG = detect();
 export function setLang(l) { LANG = LANGS.includes(l) ? l : 'en'; }
+/** Flag tapped: switch now and remember it on this phone for later runs. */
+export function chooseLang(l) {
+  setLang(l);
+  try { localStorage.setItem(LS_LANG, LANG); } catch { /* private mode: not remembered */ }
+  return LANG;
+}
 
 /** Translated text for key, {placeholders} filled from p. Falls back to English, then the key. */
 export function t(key, p = {}, lang = LANG) {

@@ -31,3 +31,13 @@ test('placeholders and number format', () => {
   assert.equal(num(12.234, 2, 'en'), '12.23');
   assert.equal(num(NaN, 2, 'en'), '–');
 });
+
+test('0.1.41 language order: ?lang= > remembered flag > phone language > English', async () => {
+  const { resolveLang, LANG_NAMES } = await import('../js/i18n.js');
+  assert.equal(resolveLang({ languages: ['sv-SE'] }), 'sv');                         // first run: phone language
+  assert.equal(resolveLang({ languages: ['de-DE', 'fr'] }), 'en');                   // unsupported phone: English
+  assert.equal(resolveLang({ stored: 'hu', languages: ['sv-SE'] }), 'hu');           // remembered flag wins
+  assert.equal(resolveLang({ stored: 'xx', languages: ['da'] }), 'da');              // junk in storage ignored
+  assert.equal(resolveLang({ query: 'nb', stored: 'hu', languages: ['sv'] }), 'nb'); // test link wins
+  for (const l of LANGS) assert.ok(LANG_NAMES[l]);
+});

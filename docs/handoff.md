@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-15 thread "Add flag language picker to start page": 0.1.41 = 0.1.40 + five flag buttons (en/sv/nb/da/hu) on the
+start screen (D50), on branch lang-picker; deploy to web-app + main only after Barna approves.
 2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 deployed to web-app + main (Barna chose on a card
 13:33 UTC "Deploy with IT as default") = 0.1.32 + masked inspection time (D43, docs/it_design.md), now the DEFAULT test;
 ?test=0 = wagon wheel.
@@ -44,6 +46,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D50 2026-12-15 (Barna: "Add language choice settings to the first page. Prefer flag-button format rather than text
+  choices. Remember the language choice between runs. At first run, default to the phone's language, and use english
+  as a fallback"; 0.1.41): inline SVG flags (UK, SE, NO, DK, HU; emoji flags do not show on Windows) in the start
+  screen's right column, 72 px tall, chosen one framed blue; tapping switches all texts at once (no reload) and saves
+  localStorage wwit.lang. Order (js/i18n.js resolveLang): ?lang= > saved flag > navigator.languages > en. Tapping a
+  flag drops ?lang= from the address. Headless check 844x390, 667x375, 780x360: no scrolling, choice survives reload.
 - D49 2026-12-15 (Barna: "Keep the confidence interval calculation but hide the values. CI shall be visible using a
   run command option during the development phase only."; 0.1.40): result screen shows the CI line only with ?dev=1
   (both tests); CI still computed and in the CSV. Before a study: decide whether ?dev stays in the code (G5).
