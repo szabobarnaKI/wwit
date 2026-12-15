@@ -55,7 +55,8 @@ export const DEFAULTS = Object.freeze({
   stim: 1,
   // 0.1.35 (Barna 2026-12-15: "Implement the masked IT approach for now"): test 0 = wagon wheel (unchanged default),
   // 1 = masked inspection time (js/it.js, docs/it_design.md). IT values are in display FRAMES.
-  test: 0,
+  // Barna chose on a card 2026-12-15 13:33 UTC "Deploy with IT as default": IT is the default, ?test=0 = wheel.
+  test: 1,
   itWarmup: 4,        // first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
   itWarmFrames: 24,   // 400 ms at 60 Hz
   itTrials: 76,       // trials after the warm-up (total 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)

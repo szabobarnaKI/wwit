@@ -8,7 +8,7 @@ tests (wagon wheel, flicker fusion) sit at ceiling for healthy people; "how shor
 not, because older adults' thresholds are many frames long.
 
 ## How to run
-`index.html?test=1` (default test=0 keeps the wagon wheel). All IT settings in js/config.js (it*), URL-overridable.
+Default since 2026-12-15 13:33 UTC (Barna: "Deploy with IT as default"): the plain link runs IT; `?test=0` = wagon wheel. All IT settings in js/config.js (it*), URL-overridable.
 
 ## Trial
 1. Fixation cross 1000 ms (itFixation). Response halves already active, answers accepted only from mask onset.

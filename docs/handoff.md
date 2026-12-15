@@ -1,6 +1,7 @@
 # wwit web app handoff
-2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 on branch inspection-time ONLY (not on web-app/main,
-not live) = 0.1.32 + masked inspection time mode ?test=1 (D43, docs/it_design.md); default test=0 keeps the wheel.
+2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 deployed to web-app + main (Barna chose on a card
+13:33 UTC "Deploy with IT as default") = 0.1.32 + masked inspection time (D43, docs/it_design.md), now the DEFAULT test;
+?test=0 = wagon wheel.
 Barna: TOJ is the second alternative to explore after IT (D44). npm test 58/58 (4 new in tests/it.test.mjs).
 2026-12-15 thread "Add new default wheel image": 0.1.31 deployed to web-app + main 2026-12-15 11:17 UTC (Barna chose "Deploy now as a pilot" on a card) =
 0.1.30 + sinusoidal radial grating as default stimulus (D39); old dot wheel with ?stim=0. Re-analysis of all runs:
@@ -45,7 +46,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 ## Decisions
 - D44 2026-12-15 (Barna): visual temporal order judgement is the second alternative, to explore after IT
   (docs/it_design.md, last section). Not built.
-- D43 2026-12-15 (Barna: "Implement the masked IT approach for now"; 0.1.35, branch inspection-time, not deployed):
+- D43 2026-12-15 (Barna: "Implement the masked IT approach for now"; 0.1.35; deployed as the DEFAULT test after Barna's card choice 13:33 UTC, ?test=0 = wheel):
   ?test=1 = masked inspection time (js/it.js): Pi figure for N frames, zig-zag mask 500 ms, untimed left/right answer;
   4 warm-up + 76 trials (every 8th easy), Psi-marginal placement 1-30 frames, result = posterior median IT in frames
   and ms with 95% credible interval (lapse 0-0.06 marginalised). Validated vs tools/it_ref.py; sim and design in

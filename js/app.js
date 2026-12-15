@@ -27,7 +27,7 @@ catch (e) { document.body.textContent = e.message; throw e; }
 const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
 
-// 0.1.35: ?test=1 = masked inspection time (js/it.js) instead of the wagon wheel
+// 0.1.35: test 1 (default since Barna's card choice) = masked inspection time (js/it.js); ?test=0 = wagon wheel
 const IT = cfg.test === 1;
 if (IT) {
   for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3'], ['title', 'itTitle']])
