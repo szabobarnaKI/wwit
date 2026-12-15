@@ -1,6 +1,6 @@
 # wwit web app handoff
 2026-12-15 thread "Add flag language picker to start page": 0.1.41 = 0.1.40 + five flag buttons (en/sv/nb/da/hu) on the
-start screen (D50), on branch lang-picker; deploy to web-app + main only after Barna approves.
+start screen (D50), deployed to web-app + main 2026-12-15 21:47 UTC (Barna chose "Deploy" on a card).
 2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 deployed to web-app + main (Barna chose on a card
 13:33 UTC "Deploy with IT as default") = 0.1.32 + masked inspection time (D43, docs/it_design.md), now the DEFAULT test;
 ?test=0 = wagon wheel.
