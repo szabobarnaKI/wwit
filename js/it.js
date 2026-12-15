@@ -174,7 +174,7 @@ export class ItSession extends Session {
 // the line wherever the zig-zag swings (0.1.35 left a 0.1 mm edge of the leg at the swing peaks).
 export const ZIG_MM = 1.6;
 export function itFigureFrom(cfg = {}) {
-  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0, fix = cfg.itFix ?? 0;
+  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 25, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0, fix = cfg.itFix ?? 0;
   return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, fix, fixMm: 6, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
 }
 export const IT_FIGURE = itFigureFrom();

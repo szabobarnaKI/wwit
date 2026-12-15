@@ -51,6 +51,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D50 2026-12-15 (Barna chose on a card "Yes, default 25 mm"; 0.1.44): itShortMm default 25 (long 30). Evidence:
+  Barna's runs with 20 mm were at the floor (0.1.35 0.7, 0.1.36 0.8, 0.1.42 0.64 frames; 56/62 correct at 1 frame),
+  with 25 mm IT 2.0 frames [1.2-3.2] (20:57). ?itShortMm=20 = old look.
 - D52 2026-12-15 (Barna: "In portrait format, the language selector texts ar overlapping. It is enough to show the flags
   only"; 0.1.43): popup flags without names (names kept as aria-label/title); one row of up to 120 px buttons in
   landscape, 3 + 2 in portrait. Headless check 390x844, 360x780, 320x568, 844x390, 667x375: no overlap, none off screen.

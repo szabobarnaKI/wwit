@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.43';
+export const APP_VERSION = '0.1.44';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -58,7 +58,7 @@ export const DEFAULTS = Object.freeze({
   // Barna chose on a card 2026-12-15 13:33 UTC "Deploy with IT as default": IT is the default, ?test=0 = wheel.
   test: 1,
   itLineMm: 3,        // 0.1.36 (Barna: lines "quite narrow, difficult to see" at 1.5 mm)
-  itShortMm: 20,      // short leg (long leg 30 mm); closer to 30 = harder at the same contrast
+  itShortMm: 25,      // short leg (long leg 30 mm); closer to 30 = harder. 0.1.44 (Barna, card): 25 (20 left healthy runs at the 1-frame floor)
   // 0.1.39 (Barna 2026-12-15 21:01: "Use the center point and new shape as default"): itShape 1 and itFix 1 default.
   itShape: 1,         // 0.1.37 (Barna: parallel black lines hard to focus on): 0 = parallel legs (standard Pi), 1 = diverging (open Lambda)
   itTiltDeg: 12,      // itShape 1: each leg turned outwards by this angle
