@@ -40,6 +40,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D43 2026-12-15 (0.1.34, branch grating-stimulus, built while Barna's card was open; Barna asked whether the range can
+  be widened on 60 Hz for young healthy subjects with good contrast and 5-10 s wheels): the 30 Hz cap (half period per
+  frame) is physical; instead cfg.lum (default 1) dims the grating (black to lum x white, contrast stays 1) with a dark
+  test screen and dim arrows, since temporal resolution falls ~10 Hz per log unit of light (Ferry-Porter). Screen
+  brightness must be fixed by hand (web apps cannot set it). Confound: older eyes (pupil, lens) get less light.
+  Render check lum 0.05 / 0.01: 100% contrast, no harmonics. npm test 55/55.
 - D42 2026-12-15 (Barna, card): elderly patients need good contrast and 5-10 s per wheel, so low contrast (D40 setting
   stays, default 1) and brief wheels (0.1.33, branch only, NOT live) are out. Barna chose: pilot 0.1.32 (grating, full
   contrast) on older testers first; if they fall below 9 deg/frame the healthy ceiling may not matter for grading

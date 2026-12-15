@@ -47,6 +47,12 @@ button.arrow svg { position: absolute; left: 0; top: 0; overflow: visible; point
 button.arrow svg path { fill: #000; }
 button.arrow:disabled svg path { fill: #b0b0b0; }
 button.arrow.chosen svg path { fill: #0057d9; }
+/* 0.1.34 dim mode (?lum<1): dark test screen, dim arrows and counter */
+body.dim .screen.test { background: #000; }
+body.dim button.arrow svg path { fill: var(--arrow); }
+body.dim button.arrow:disabled svg path { fill: var(--arrow-off); }
+body.dim button.arrow.chosen svg path { fill: var(--arrow-on); }
+body.dim #progress { color: var(--arrow-off); }
 #progress { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); }
 #rotate-msg { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; padding: 20px; }

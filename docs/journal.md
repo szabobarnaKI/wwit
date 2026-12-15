@@ -66,3 +66,4 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   pairs, otherwise steady), 8.58-8.7 -> 10/10, high 6/6; probe 4/6 (pooled with 11:29: 8/12, p 0.19 one-sided). Fit v50
   12.86 extrapolated, CI open: ceiling again. Contrast 0.15 did not bring the threshold below 9 deg/frame (= 30 Hz).
 - 0.1.33: ?stimMs= brief presentation (Barna: contrast 0.15 barely visible). Branch grating-stimulus.
+- 0.1.34 (branch): ?lum= dim mode (dark test screen, contrast 1). 55/55.

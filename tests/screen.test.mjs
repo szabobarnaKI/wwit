@@ -70,3 +70,13 @@ test('0.1.31 grating: 20 luminance cycles per turn, sinusoidal', async () => {
   assert.ok(Math.abs(gratingLum(Math.PI / 10) - gratingLum(0)) < 1e-12);
   assert.ok(Math.abs(gratingLum(Math.PI / 20)) < 1e-12);
 });
+
+test('0.1.34 dim mode: lum scales the grating, contrast stays', async () => {
+  globalThis.window ??= {};
+  const { gratingLum, GRATING } = await import('../js/wheel.js');
+  const g = { ...GRATING, lum: 0.05 };
+  const hi = gratingLum(0, g), lo = gratingLum(Math.PI / 20, g);
+  assert.ok(Math.abs(hi - 0.05) < 1e-12 && Math.abs(lo) < 1e-12);         // black to 5% white: Michelson 1
+  assert.equal(readConfig('?lum=0.05').cfg.lum, 0.05);
+  assert.throws(() => readConfig('?lum=0')); assert.throws(() => readConfig('?lum=2'));
+});

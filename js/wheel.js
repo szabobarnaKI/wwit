@@ -95,10 +95,10 @@ export const GRATING = Object.freeze({
   cycles: 20, inner: 0.235, contrast: 1, centreCircle: 0.104, fixDotMm: 1.6,
   surround: '#1b1e24', rim: 1.06,   // thin dark rim around the grating as in the image (arrows stay clear of it)
 });
-const srgb = L => (L <= 0.0031308 ? 12.92 * L : 1.055 * Math.pow(L, 1 / 2.4) - 0.055);
+export const srgb = L => (L <= 0.0031308 ? 12.92 * L : 1.055 * Math.pow(L, 1 / 2.4) - 0.055);
 
 /** grating luminance (linear, 0..1) at polar angle a (radians); exported for tests */
-export function gratingLum(a, g = GRATING) { return 0.5 + 0.5 * g.contrast * Math.cos(g.cycles * a); }
+export function gratingLum(a, g = GRATING) { return (g.lum ?? 1) * (0.5 + 0.5 * g.contrast * Math.cos(g.cycles * a)); }
 
 export class GratingWheel extends Wheel {
   /** outer radius in device px */
@@ -107,7 +107,7 @@ export class GratingWheel extends Wheel {
     const R = this.R, n = Math.ceil(R) * 2 + 2, c = n / 2, rIn = GRATING.inner * R;
     const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
     const ctx = off.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
-    const g = { ...GRATING, contrast: this.o.contrast ?? GRATING.contrast };
+    const g = { ...GRATING, contrast: this.o.contrast ?? GRATING.contrast, lum: this.o.lum ?? 1 };
     // 0.1.31: fixed ordered dither (+-0.5 of an 8-bit step, 4x4 Bayer) so a low-contrast sinusoid is not cut into a
     // few flat bands (which would add harmonics that alias below the ceiling); it is part of the raster, so it turns with it
     const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -122,14 +122,16 @@ export class GratingWheel extends Wheel {
       }
     }
     ctx.putImageData(img, 0, 0);
-    this.off = off; this.offKey = `${R}/${g.contrast}`; this.offC = c;
+    this.off = off; this.offKey = `${R}/${g.contrast}/${g.lum}`; this.offC = c;
   }
   centre(cx, cy, R) {
     const { ctx, dpr } = this;
     ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(cx, cy, GRATING.inner * R + 1, 0, 2 * Math.PI); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 0.6 * dpr);
+    // 0.1.34 dim mode: circle and dot no brighter than the grating's peak
+    const v = Math.round(255 * srgb(this.o.lum ?? 1));
+    ctx.strokeStyle = `rgb(${v},${v},${v})`; ctx.lineWidth = Math.max(1, 0.6 * dpr);
     ctx.beginPath(); ctx.arc(cx, cy, GRATING.centreCircle * R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.fillStyle = '#e30613'; ctx.beginPath(); ctx.arc(cx, cy, GRATING.fixDotMm / 2 * this.pxPerMm * dpr, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = (this.o.lum ?? 1) < 1 ? `rgb(${v},0,0)` : '#e30613'; ctx.beginPath(); ctx.arc(cx, cy, GRATING.fixDotMm / 2 * this.pxPerMm * dpr, 0, 2 * Math.PI); ctx.fill();
   }
   frame(fix, angleDeg) {
     this.fit();
@@ -139,7 +141,7 @@ export class GratingWheel extends Wheel {
     if (!fix && angleDeg === null) return;
     ctx.fillStyle = GRATING.surround; ctx.beginPath(); ctx.arc(cx, cy, GRATING.rim * R, 0, 2 * Math.PI); ctx.fill();
     if (angleDeg !== null) {
-      if (!this.off || this.offKey !== `${R}/${this.o.contrast ?? GRATING.contrast}`) this.build();
+      if (!this.off || this.offKey !== `${R}/${this.o.contrast ?? GRATING.contrast}/${this.o.lum ?? 1}`) this.build();
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.translate(cx, cy); ctx.rotate(angleDeg * Math.PI / 180);
       ctx.drawImage(this.off, -this.offC, -this.offC);

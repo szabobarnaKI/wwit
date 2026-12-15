@@ -6,7 +6,7 @@ import { frameStats, missedInARow } from './framestats.js';
 import { firthLogit } from './firth.js';
 import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
-import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
+import { WHEEL_DEFAULTS, makeWheel, srgb } from './wheel.js';
 import { detectScale } from './screensize.js';
 import { t, num, LANG, applyStatic } from './i18n.js';
 
@@ -27,6 +27,11 @@ const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
 
 if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
+if (cfg.lum < 1) {   // 0.1.34 dim mode: dark test screen, arrows at the grating's peak level (chosen = blue at that level)
+  const v = Math.round(255 * srgb(cfg.lum)), d = Math.round(255 * srgb(cfg.lum * 0.25));
+  document.body.classList.add('dim');
+  for (const [k, c] of [['--arrow', `rgb(${v},${v},${v})`], ['--arrow-off', `rgb(${d},${d},${d})`], ['--arrow-on', `rgb(0,${Math.round(v * 0.45)},${v})`]]) document.body.style.setProperty(k, c);
+}
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
 
 function show(id) {
@@ -134,7 +139,7 @@ let afterCheck = 'instr';
 async function runCheck(next) {
   afterCheck = next; show('scr-check');
   $('btn-check-ok').hidden = true; $('btn-check-retry').hidden = true; $('check-result').textContent = '';
-  const w = makeWheel(cfg.stim, $('check-canvas'), { diameterMm: 30, contrast: cfg.contrast }); w.setScale(state.pxPerMm);
+  const w = makeWheel(cfg.stim, $('check-canvas'), { diameterMm: 30, contrast: cfg.contrast, lum: cfg.lum }); w.setScale(state.pxPerMm);
   const s = await measureRate(w);
   w.clear();
   const hz = s.medianHz;
@@ -301,7 +306,7 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast }); wheel.setScale(state.pxPerMm);
+  wheel = makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast, lum: cfg.lum, ...(cfg.lum < 1 ? { background: '#000000' } : {}) }); wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();
   const s = state.session;
