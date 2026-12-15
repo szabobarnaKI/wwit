@@ -44,3 +44,10 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
 - Runs 18:56 / 19:39: v50 11.93 [11.87, 11.97] / 11.97 [11.91, 12.05] deg/frame, slope -24 / -16, 0/6 high matched.
 - Run 18:52: every answer non-match (0.6-2.6 deg/frame): arrows swapped; Psi then put 26 wheels at 0.6. -> D37, 0.1.29.
 - Barna chose to keep 0.1.27 live (not 0.1.28 calibrated CI, branch ci-calibration).
+
+## 2026-12-15 Grating stimulus (thread "Add new default wheel image", 0.1.31, branch grating-stimulus)
+- Barna's AI-generated image: 20 cycles (FFT at 5 radii, crossings 18.0 +- 0.2 deg), grating 0.235-1 of outer radius.
+- 0.1.31: GratingWheel (procedural, luminance sinusoid), default; ?stim=0 dot wheel; speeds x0.6; ceiling 9 deg/frame.
+- Headless render check: harmonic 20 amplitude 0.50, harmonics 40/60 < 0.0002, rotation by 7.3 deg exact. npm test 53/53.
+- Re-analysis (docs/reversal_vs_guess.md): dot-wheel v50 11.3-12.2 for both testers = spiral nearest-neighbour crossover
+  12.4-12.8 (tools/dot_wheel_geometry.py). Barna 2026-12-15 10:34 (0.1.30): 62/62 matched, 31 at 14.9: learned cue (zoom?).

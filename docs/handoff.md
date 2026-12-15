@@ -1,4 +1,9 @@
 # wwit web app handoff
+2026-12-15 thread "Add new default wheel image": 0.1.31 on branch grating-stimulus (NOT deployed; ask Barna first) =
+0.1.30 + sinusoidal radial grating as default stimulus (D39); old dot wheel with ?stim=0. Re-analysis of all runs:
+docs/reversal_vs_guess.md (2026-12-15 section): dot-wheel v50 ~12 is set by the spiral geometry, Barna's 12-15 10:34 run
+matched everything up to 14.9. OPEN: with the grating, guessing (not reversal) is expected below the 9 deg/frame
+ceiling; the 1->0 fit may not suit it. Pilot runs decide (possible guessing model, 75% point).
 2026-12-15 thread "Translate app into five languages": 0.1.30 = 0.1.29 + five languages (D38), deployed to web-app + main
 2026-12-15 05:52 UTC (Barna chose on a card "Deploy now").
 Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
@@ -35,6 +40,16 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D39 2026-12-15 (Barna: "Add an alternative test image ... Use the new image as default ... recalculate rotation
+  speeds based on the new spoke distribution"; 0.1.31): stimulus 1 = sinusoidal radial grating, 20 cycles (counted in
+  Barna's image by FFT: period 18.0 deg, SD 0.2), drawn procedurally (js/wheel.js GratingWheel), NOT the JPEG: its text,
+  degree labels and 2-deg tick ring would rotate too (ticks alias at 1 deg/frame) and its spokes are uneven. Luminance
+  sinusoid (sRGB-encoded) so no 2nd harmonic; raster built once per scale and rotated; static black centre, white circle,
+  red fixation dot (also shown alone during fixation), thin dark rim. Outer diameter 50 mm, inner 0.235. cfg.stim
+  (default 1; ?stim=0 = dot wheel); cfg.dots = periods per turn from STIMULI (20) -> ceiling 9 deg/frame (90 rpm at
+  60 Hz). Every speed default scaled by period/30 = 0.6 (slope grid by 1/0.6), URL values unscaled (config.js
+  SPEED_KEYS). Sim (tools/sim_protocol.mjs SIM_STIM, 100 reps, psi-marg): same wheel counts and coverage as the dot
+  wheel, errors x0.6. Instruction text instr1g in 5 languages. CSV protocol JSON stimulus = grating20.
 - D38 2026-12-14 (Barna: "Add multi-language covering, including english, swedish, norwegian, danish, hungarian.
   Choose the language based on the phone settings."; 0.1.30): js/i18n.js holds EVERY user-visible string (en, sv, nb,
   da, hu; Hungarian formal Ön form). Language = first supported entry of navigator.languages (no/nn -> nb), else en;

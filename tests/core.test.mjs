@@ -94,7 +94,8 @@ test('config overrides from URL', () => {
   const { cfg: c, overrides } = readConfig('?rampStart=4&denseA=20&junk=1');
   assert.equal(c.rampStart, 4); assert.equal(c.denseA, 20); assert.deepEqual(overrides, { rampStart: 4, denseA: 20 });
   assert.throws(() => readConfig('?rampWidth=0'));
-  assert.throws(() => readConfig('?rampStart=15'));   // 15 deg per frame = half the dot spacing
+  assert.throws(() => readConfig('?stim=0&rampStart=15'));   // 15 deg per frame = half the dot spacing
+  assert.throws(() => readConfig('?rampStart=9'));            // grating (default): 9 = half the 18 deg period
 });
 
 test('frameStats: maxGapFrame = frame that ends the longest interval', () => {

@@ -82,3 +82,74 @@ export class Wheel {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
+
+// ---------- 0.1.31: sinusoidal radial grating (Barna 2026-12-15) ----------
+// After Barna's AI-generated image (1024 px): 20 cycles measured in the image itself (FFT and zero crossings at
+// 5 radii: one dominant harmonic 20, crossings 18.0 deg apart, SD 0.2 deg), grating from 0.235 to 1 of the outer
+// radius, black centre disc with a thin white circle (0.104) and a red fixation dot. The image is NOT rotated as a
+// raster: its text, degree labels and fine tick ring (2 deg ticks, would alias at 1 deg/frame) would turn with it, and
+// its spokes are only about even (JPEG, +-0.4 deg). Here the grating is computed once per scale as a LUMINANCE
+// sinusoid (gamma-encoded to sRGB, so the screen light has no 2nd harmonic that would alias at a quarter period),
+// rotated each frame; the centre with the fixation dot is drawn on top and does not move.
+export const GRATING = Object.freeze({
+  cycles: 20, inner: 0.235, contrast: 1, centreCircle: 0.104, fixDotMm: 1.6,
+  surround: '#1b1e24', rim: 1.06,   // thin dark rim around the grating as in the image (arrows stay clear of it)
+});
+const srgb = L => (L <= 0.0031308 ? 12.92 * L : 1.055 * Math.pow(L, 1 / 2.4) - 0.055);
+
+/** grating luminance (linear, 0..1) at polar angle a (radians); exported for tests */
+export function gratingLum(a, g = GRATING) { return 0.5 + 0.5 * g.contrast * Math.cos(g.cycles * a); }
+
+export class GratingWheel extends Wheel {
+  /** outer radius in device px */
+  get R() { return this.o.diameterMm / 2 * this.pxPerMm * this.dpr; }
+  build() {
+    const R = this.R, n = Math.ceil(R) * 2 + 2, c = n / 2, rIn = GRATING.inner * R;
+    const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
+    const ctx = off.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
+    const lut = new Uint8ClampedArray(4096);
+    for (let i = 0; i < 4096; i++) lut[i] = Math.round(255 * srgb(i / 4095));
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy);
+        const cover = Math.min(1, Math.max(0, R - r + 0.5));        // anti-aliased outer edge
+        if (cover <= 0 || r < rIn - 1) continue;                   // inside is covered by the centre disc
+        const v = lut[Math.round(gratingLum(Math.atan2(dy, dx)) * 4095)], k = 4 * (y * n + x);
+        d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = Math.round(255 * cover);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    this.off = off; this.offKey = `${R}`; this.offC = c;
+  }
+  centre(cx, cy, R) {
+    const { ctx, dpr } = this;
+    ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(cx, cy, GRATING.inner * R + 1, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 0.6 * dpr);
+    ctx.beginPath(); ctx.arc(cx, cy, GRATING.centreCircle * R, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = '#e30613'; ctx.beginPath(); ctx.arc(cx, cy, GRATING.fixDotMm / 2 * this.pxPerMm * dpr, 0, 2 * Math.PI); ctx.fill();
+  }
+  frame(fix, angleDeg) {
+    this.fit();
+    const { ctx } = this, R = this.R, cx = this.c.width / 2, cy = this.c.height / 2;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = this.o.background; ctx.fillRect(0, 0, this.c.width, this.c.height);
+    if (!fix && angleDeg === null) return;
+    ctx.fillStyle = GRATING.surround; ctx.beginPath(); ctx.arc(cx, cy, GRATING.rim * R, 0, 2 * Math.PI); ctx.fill();
+    if (angleDeg !== null) {
+      if (!this.off || this.offKey !== `${R}`) this.build();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.translate(cx, cy); ctx.rotate(angleDeg * Math.PI / 180);
+      ctx.drawImage(this.off, -this.offC, -this.offC);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    this.centre(cx, cy, R);
+  }
+  /** fix = true: dark disc with the fixation dot only (no grating) before each wheel */
+  clear(fix = false) { this.frame(fix, null); }
+  draw(angleDeg) { this.frame(false, angleDeg); }
+}
+
+/** the stimulus chosen by cfg.stim (config.js STIMULI): 1 grating (default since 0.1.31), 0 dot wheel */
+export function makeWheel(stim, canvas, opts) {
+  return stim === 0 ? new Wheel(canvas, opts) : new GratingWheel(canvas, opts);
+}

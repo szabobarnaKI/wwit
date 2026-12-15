@@ -6,14 +6,18 @@
 // 'psi-marg' = Psi-marginal (entropy of v50 alone). Usage: node tools/sim_protocol.mjs [reps]
 // Env: SIM_CFG='{"psiWheels":40}' overrides settings for every protocol; SIM_ONLY='10.7,3' runs one condition;
 // SIM_PROT='psi,interval' picks protocols; SIM_LAPSE='0.1' changes the observers' lapse.
-import { DEFAULTS } from '../js/config.js';
+// 0.1.31: SIM_STIM=1 (grating, default as in the app) or 0 (dot wheel); observer v50s and slopes are given for the dot
+// wheel (period 30 deg) and scaled to the chosen stimulus's period, so results are comparable in period units.
+import { readConfig } from '../js/config.js';
 import { IntervalSession, BayesSession, mulberry32 } from '../js/trials.js';
 import { firthLogit } from '../js/firth.js';
 
 const reps = Number(process.argv[2] || 200);
 const HZ = 60;
 const interim = (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 });
-const BASE = { ...DEFAULTS, ...JSON.parse(process.env.SIM_CFG || '{}') };
+const STIM = Number(process.env.SIM_STIM ?? 1);
+const BASE = { ...readConfig(`?stim=${STIM}`).cfg, ...JSON.parse(process.env.SIM_CFG || '{}') };
+const K = (360 / BASE.dots) / 30;   // period / 30 deg
 const all = {
   interval: rng => new IntervalSession(BASE, rng, interim, HZ),
   psi: rng => new BayesSession({ ...BASE, psiTarget: 0 }, rng, interim, HZ),
@@ -36,7 +40,7 @@ function run(make, v50, slope, lapse, rng) {
 
 const lapse = Number(process.env.SIM_LAPSE || 0.04);
 const conds = [];
-for (const v50 of [4, 7, 10.7, 13.5]) for (const slope of [1, 3, 8]) conds.push({ v50, slope, lapse });
+for (const v50 of [4, 7, 10.7, 13.5]) for (const slope of [1, 3, 8]) conds.push({ v50: +(v50 * K).toFixed(6), slope: +(slope / K).toFixed(6), lapse });
 if (process.env.SIM_ONLY) { const [v, sl] = process.env.SIM_ONLY.split(',').map(Number);
   conds.splice(0, conds.length, ...conds.filter(c => c.v50 === v && c.slope === sl)); }
 const med = a => { const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };

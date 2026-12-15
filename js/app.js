@@ -1,12 +1,12 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
-import { APP_VERSION, UPLOAD, readConfig } from './config.js';
+import { APP_VERSION, UPLOAD, STIMULI, readConfig } from './config.js';
 import { buildPayload, postRun, runBase, getDeviceId } from './upload.js';
 import { mulberry32, IntervalSession, BayesSession } from './trials.js';
 import { frameStats, missedInARow } from './framestats.js';
 import { firthLogit } from './firth.js';
 import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
-import { Wheel, WHEEL_DEFAULTS } from './wheel.js';
+import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
 import { t, num, LANG, applyStatic } from './i18n.js';
 
@@ -26,6 +26,7 @@ catch (e) { document.body.textContent = e.message; throw e; }
 const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
 
+if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
 
 function show(id) {
@@ -133,7 +134,7 @@ let afterCheck = 'instr';
 async function runCheck(next) {
   afterCheck = next; show('scr-check');
   $('btn-check-ok').hidden = true; $('btn-check-retry').hidden = true; $('check-result').textContent = '';
-  const w = new Wheel($('check-canvas'), { diameterMm: 30 }); w.setScale(state.pxPerMm);
+  const w = makeWheel(cfg.stim, $('check-canvas'), { diameterMm: 30 }); w.setScale(state.pxPerMm);
   const s = await measureRate(w);
   w.clear();
   const hz = s.medianHz;
@@ -166,7 +167,7 @@ $('btn-go').onclick = () => {
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
-    protocol: JSON.stringify({ ...cfg, stimulus: 'variante-s', diameterMm: WHEEL_DEFAULTS.diameterMm,
+    protocol: JSON.stringify({ ...cfg, stimulus: STIMULI[cfg.stim].name, diameterMm: WHEEL_DEFAULTS.diameterMm,
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
       scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
@@ -295,7 +296,8 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = new Wheel($('stim'), {}); wheel.setScale(state.pxPerMm);
+  wheel = makeWheel(cfg.stim, $('stim'), {}); wheel.setScale(state.pxPerMm);
+  wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();
   const s = state.session;
   // speeds in deg/s follow the refresh rate measured in the last check (also after a pause), so every wheel moves

@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.30';
+export const APP_VERSION = '0.1.31';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -46,7 +46,11 @@ export const DEFAULTS = Object.freeze({
   high: 6,          // Barna 2026-12-14 (0.1.18): wheels uniform in [v50 + highAbove, ceiling) after dense B, to tell
   highAbove: 1,     // reversal (match -> 0) from guessing (-> 0.5); not in the v50 fit; 0 = off
   highMinWidth: 1,  // the high window is at least this wide (deg/frame) below the ceiling
-  dots: 12,         // dots per ring in the stimulus (js/wheel.js); used for the speed rule
+  dots: 12,         // pattern periods per revolution (12 dots per ring / 20 grating cycles); sets the speed ceiling.
+                    // Taken from the stimulus (STIMULI) unless given in the URL.
+  // 0.1.31 (Barna 2026-12-15): stimulus. 1 = sinusoidal radial grating, 20 cycles (default; drawn procedurally after
+  // Barna's AI-generated image, js/wheel.js GratingWheel); 0 = the 0.1.0-0.1.30 dot wheel variante-s (?stim=0).
+  stim: 1,
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
@@ -69,6 +73,19 @@ export const DEFAULTS = Object.freeze({
 // frame of the refresh rate measured in that run (IntervalSession.setHz).
 export const halfSpacingDeg = dots => 180 / dots;
 
+// 0.1.31: stimuli. `periods` = repeats per revolution (the spatial period is 360/periods deg). The speed defaults above
+// were set for the dot wheel (period 30 deg); for another stimulus every speed default is scaled by period/30 (and the
+// slope grid by 30/period), so the protocol is the same in units of the pattern period (e.g. the grating, period
+// 18 deg: ramp starts at 1.2 deg/frame, ceiling 9 deg/frame = 90 rpm at 60 Hz). URL values are never scaled.
+export const STIMULI = Object.freeze({
+  0: Object.freeze({ name: 'variante-s', periods: 12 }),
+  1: Object.freeze({ name: 'grating20', periods: 20 }),
+});
+const REF_PERIOD = 30;
+const SPEED_KEYS = ['rampStart', 'rampWidth', 'denseBelow', 'denseAbove', 'denseHalf', 'psiMinX', 'psiStep',
+  'psiAlphaMin', 'psiAlphaMax', 'psiAlphaStep', 'flipLo', 'flipHi', 'highAbove', 'highMinWidth'];
+const SLOPE_KEYS = ['psiBetaMin', 'psiBetaMax'];
+
 export function readConfig(search = (typeof location !== 'undefined' ? location.search : '')) {
   const cfg = { ...DEFAULTS };
   const overrides = {};
@@ -78,6 +95,15 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
       const v = Number(q.get(k));
       if (Number.isFinite(v)) { cfg[k] = v; overrides[k] = v; }
     }
+  }
+  const stim = STIMULI[cfg.stim];
+  if (!stim) throw new Error(`unknown stimulus ${cfg.stim}`);
+  if (!('dots' in overrides)) cfg.dots = stim.periods;
+  const k = (360 / stim.periods) / REF_PERIOD;
+  if (k !== 1) {
+    const r6 = v => Math.round(v * 1e6) / 1e6;
+    for (const key of SPEED_KEYS) if (!(key in overrides)) cfg[key] = r6(cfg[key] * k);
+    for (const key of SLOPE_KEYS) if (!(key in overrides)) cfg[key] = r6(cfg[key] / k);
   }
   const pos = ['rampStart', 'rampWidth', 'rampWheels', 'denseA', 'denseB', 'denseHalf'];
   if (pos.some(k => !(cfg[k] > 0)) || cfg.rampConfirm < 0 || cfg.denseBelow < 0 || cfg.denseAbove < 0

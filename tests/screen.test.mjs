@@ -20,8 +20,10 @@ test('iPhone keys', () => {
 
 test('speed rule: step per 120 Hz frame below half the dot spacing', () => {
   assert.equal(halfSpacingDeg(DEFAULTS.dots), 15);   // absolute ceiling, deg/frame (IntervalSession.ceiling)
-  assert.doesNotThrow(() => readConfig('?rampStart=14.9'));
-  assert.throws(() => readConfig('?rampStart=15'), /half the dot spacing/);
+  assert.doesNotThrow(() => readConfig('?stim=0&rampStart=14.9'));
+  assert.throws(() => readConfig('?stim=0&rampStart=15'), /half the dot spacing/);
+  assert.throws(() => readConfig('?rampStart=9'), /half the dot spacing/);           // grating: 18 deg period
+  assert.doesNotThrow(() => readConfig('?rampStart=8.9'));
   assert.throws(() => readConfig('?rampStart=8&dots=24'), /half the dot spacing/); // 7.5 deg ceiling
 });
 
@@ -36,4 +38,35 @@ test('stimulus geometry: 10 rings x 12 dots, 30 deg within ring, 15 deg between 
   const outer = Math.max(...g.map(p => Math.hypot(p.x, p.y) + p.r));
   assert.ok(Math.abs(outer - 1) < 1e-12);
   for (let k = 1; k < RINGS.length; k++) assert.ok(RINGS[k][0] > RINGS[k - 1][0] && RINGS[k][1] > RINGS[k - 1][1]);
+});
+
+test('0.1.31 stimuli: grating default (20 cycles, ceiling 9 deg/frame), dot wheel with stim=0, speeds scaled by period', () => {
+  const g = readConfig('').cfg, d = readConfig('?stim=0').cfg;
+  assert.equal(g.stim, 1); assert.equal(g.dots, 20); assert.equal(halfSpacingDeg(g.dots), 9);
+  assert.equal(d.dots, 12); assert.equal(halfSpacingDeg(d.dots), 15);
+  for (const k of ['rampStart', 'rampWidth', 'denseBelow', 'denseAbove', 'denseHalf', 'psiMinX', 'psiStep', 'psiAlphaMin',
+    'psiAlphaMax', 'psiAlphaStep', 'flipLo', 'flipHi', 'highAbove', 'highMinWidth']) {
+    assert.equal(d[k], DEFAULTS[k], k);
+    assert.ok(Math.abs(g[k] - DEFAULTS[k] * 0.6) < 1e-9, k);           // 18 / 30
+  }
+  assert.ok(Math.abs(g.psiBetaMax - DEFAULTS.psiBetaMax / 0.6) < 1e-6);
+  assert.equal(g.rampStart, 1.2);
+  // the same speeds in pattern periods per frame
+  assert.ok(Math.abs(g.rampStart / 18 - d.rampStart / 30) < 1e-12);
+  // URL values are taken as given, not scaled
+  assert.equal(readConfig('?rampStart=2').cfg.rampStart, 2);
+  assert.throws(() => readConfig('?stim=7'), /unknown stimulus/);
+});
+
+test('0.1.31 grating: 20 luminance cycles per turn, sinusoidal', async () => {
+  globalThis.window ??= {};
+  const { gratingLum, GRATING } = await import('../js/wheel.js');
+  assert.equal(GRATING.cycles, 20);
+  const N = 3600, v = Array.from({ length: N }, (_, i) => gratingLum(2 * Math.PI * i / N));
+  const amp = h => Math.hypot(...[Math.cos, Math.sin].map(f => v.reduce((s, x, i) => s + x * f(2 * Math.PI * h * i / N), 0) * 2 / N));
+  assert.ok(Math.abs(amp(20) - 0.5) < 1e-9);
+  for (const h of [10, 19, 21, 40, 60]) assert.ok(amp(h) < 1e-9, `harmonic ${h}`);
+  // period 18 deg: luminance repeats every 18 deg, and is mirrored at 9 deg (half a period = darkest)
+  assert.ok(Math.abs(gratingLum(Math.PI / 10) - gratingLum(0)) < 1e-12);
+  assert.ok(Math.abs(gratingLum(Math.PI / 20)) < 1e-12);
 });
