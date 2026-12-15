@@ -40,6 +40,15 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D42 2026-12-15 (Barna, card): elderly patients need good contrast and 5-10 s per wheel, so low contrast (D40 setting
+  stays, default 1) and brief wheels (0.1.33, branch only, NOT live) are out. Barna chose: pilot 0.1.32 (grating, full
+  contrast) on older testers first; if they fall below 9 deg/frame the healthy ceiling may not matter for grading
+  patients. Not chosen for now: 8 s continuous-WWI mode (hold the seen arrow, share of time reversed, 5-15 Hz).
+  Healthy (Barna) grating runs 11:18 / 11:29 / 11:35: ceiling, and sticky bistable streaks at contrast 1 (journal).
+- D41 2026-12-15 (0.1.33; contrast 0.15 was "barely visible" for Barna yet still at ceiling, so lower contrast is not
+  practical): cfg.stimMs (default 0 = unchanged) = brief presentation: the wheel turns stimMs ms, then only the
+  fixation stays and the answer is taken until the timeout. Aim: make direction harder for healthy observers and stop
+  the sticky bistable percept seen at 11:29 (needs seconds to build). Try ?stimMs=300.
 - D40 2026-12-15 (deployed to web-app + main 11:28 UTC, Barna chose "Deploy now") (Barna: "both" = leak-check wheel at exactly 9 deg/frame + lower grating contrast; 0.1.32): after the
   high wheels, cfg.probe (6) wheels at EXACTLY half the period per frame (Session.addProbe, phase 'probe'), drawn
   frame-locked (angle = start + dir x half-period x round(elapsed / frame)), so both directions show identical frames:
