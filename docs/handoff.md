@@ -1,7 +1,7 @@
 # wwit web app handoff
 2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
-(translated name small in brackets) and one flag button opening a language popup (D51), on branch lang-picker;
-deploy only after Barna approves.
+(translated name small in brackets) and one flag button opening a language popup (D51), deployed to web-app + main
+2026-12-15 21:56 UTC (Barna chose "Deploy 0.1.42 now" on a card).
 2026-12-15 thread "Add flag language picker to start page": 0.1.41 = 0.1.40 + five flag buttons (en/sv/nb/da/hu) on the
 start screen (D50), deployed to web-app + main 2026-12-15 21:47 UTC (Barna chose "Deploy" on a card).
 2026-12-15 thread "Compare phone tests of temporal vision": 0.1.35 deployed to web-app + main (Barna chose on a card
