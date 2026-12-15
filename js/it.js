@@ -174,8 +174,8 @@ export class ItSession extends Session {
 // the line wherever the zig-zag swings (0.1.35 left a 0.1 mm edge of the leg at the swing peaks).
 export const ZIG_MM = 1.6;
 export function itFigureFrom(cfg = {}) {
-  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0;
-  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
+  const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 20, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0, fix = cfg.itFix ?? 0;
+  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, fix, fixMm: 6, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
 }
 export const IT_FIGURE = itFigureFrom();
 
@@ -191,6 +191,21 @@ export class ItFigure extends Wheel {
     ctx.fillStyle = '#000';
     return ctx;
   }
+  /** 0.1.38 (Barna: a fixation mark that makes it easier to look at the screen's distance): fig.fix 1 = bull's-eye
+   *  with a cross hair (Thaler et al. 2013 Vision Res 76:31-42, doi:10.1016/j.visres.2012.10.012: black disc, white
+   *  cross, black centre dot), fixMm across, at the screen centre, on screen for the WHOLE trial (fixation, figure,
+   *  mask, answer), drawn on top of everything. fix 0 = the small cross, shown only before the figure. */
+  _fix(ctx, g) {
+    const R = g.fixMm / 2;
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-R, -R / 6, 2 * R, R / 3); ctx.fillRect(-R / 6, -R, R / 3, 2 * R);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, R / 5, 0, 2 * Math.PI); ctx.fill();
+  }
+  clear(fix = false) {
+    const g = this.o.fig ?? IT_FIGURE;
+    if (!g.fix) return super.clear(fix);
+    this._fix(this._g(), g);
+  }
   /** dir +1: longer leg on the left. 0.1.37: with fig.tiltDeg > 0 the legs diverge (open Lambda; Barna: parallel
    *  black lines are hard to focus on with both eyes). Each leg is drawn in its own frame: origin at its top, y along
    *  the leg; the left leg turns clockwise on screen (its foot goes left), the right leg counter-clockwise. */
@@ -203,6 +218,7 @@ export class ItFigure extends Wheel {
     const len = { [-1]: dir === 1 ? g.longMm : g.shortMm, [1]: dir === 1 ? g.shortMm : g.longMm };
     ctx.fillRect(-g.gapMm / 2 - w / 2, -g.longMm / 2, g.gapMm + w, w);   // cross bar
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => ctx.fillRect(-w / 2, 0, w, len[side]));
+    if (g.fix) this._fix(ctx, g);
   }
   /** two identical "lightning" bars along both legs over the full long-leg length (no length cue left) */
   mask() {
@@ -213,6 +229,7 @@ export class ItFigure extends Wheel {
       for (let i = 1; i <= 6; i++) ctx.lineTo((i % 2 ? ZIG_MM : -ZIG_MM) * (i < 6 ? 1 : 0), top + i * h);
       ctx.stroke();
     });
+    if (g.fix) this._fix(ctx, g);
   }
   draw() { /* the wheel's draw(angle) is not used in IT mode */ }
 }

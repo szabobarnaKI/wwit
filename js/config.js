@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.37';
+export const APP_VERSION = '0.1.38';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -61,6 +61,7 @@ export const DEFAULTS = Object.freeze({
   itShortMm: 20,      // short leg (long leg 30 mm); closer to 30 = harder at the same contrast
   itShape: 0,         // 0.1.37 (Barna: parallel black lines hard to focus on): 0 = parallel legs (standard Pi), 1 = diverging (open Lambda)
   itTiltDeg: 12,      // itShape 1: each leg turned outwards by this angle
+  itFix: 0,           // 0.1.38 (Barna): 0 = small cross before the figure, 1 = 6 mm bull's-eye + cross hair for the whole trial
   itWarmup: 4,        // first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
   itWarmFrames: 24,   // 400 ms at 60 Hz
   itTrials: 76,       // trials after the warm-up (total 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)
@@ -149,7 +150,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && Number.isInteger(cfg.itWarmFrames) && Number.isInteger(cfg.itMaxFrames) && cfg.itAlphaMin > 0
     && cfg.itAlphaMax > cfg.itAlphaMin && cfg.itAlphaN >= 2 && cfg.itFitAlphaN >= 2 && cfg.itBetaMin > 0
     && cfg.itBetaMax > cfg.itBetaMin && cfg.itBetaN >= 2 && cfg.itPsiLapse >= 0 && cfg.itPsiLapse < 0.5
-    && (cfg.itShape === 0 || cfg.itShape === 1) && cfg.itTiltDeg >= 0 && cfg.itTiltDeg <= 30 && cfg.itLineMm > 0 && cfg.itLineMm <= 6 && cfg.itShortMm > 0 && cfg.itShortMm < 30
+    && (cfg.itShape === 0 || cfg.itShape === 1) && (cfg.itFix === 0 || cfg.itFix === 1) && cfg.itTiltDeg >= 0 && cfg.itTiltDeg <= 30 && cfg.itLineMm > 0 && cfg.itLineMm <= 6 && cfg.itShortMm > 0 && cfg.itShortMm < 30
     && cfg.itLapseMax >= 0 && cfg.itLapseMax < 0.5 && cfg.itLapseStep > 0 && cfg.itEasyEvery >= 0)) {
     throw new Error('invalid inspection-time parameters in URL');
   }

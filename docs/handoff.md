@@ -44,6 +44,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D47 2026-12-15 (Barna: "Can the cross in the middle be exchanged to something that makes it easier to look at the
+  screen's distance?"; yes to a link option; 0.1.38, deployed to web-app + main): ?itFix=1 = 6 mm bull's-eye with
+  cross hair (Thaler et al. 2013, doi:10.1016/j.visres.2012.10.012) on screen for the whole trial; default itFix 0.
 - D46 2026-12-15 (Barna: "Parallel black lines make it very difficult to focus with both eyes"; said yes to a link
   option; 0.1.37, deployed to web-app + main): ?itShape=1 = diverging legs (open Lambda), each leg turned outwards by
   itTiltDeg (12); masks follow the legs. Default itShape 0 (standard parallel Pi) unchanged.
