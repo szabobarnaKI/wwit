@@ -40,7 +40,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
-- D40 2026-12-15 (Barna: "both" = leak-check wheel at exactly 9 deg/frame + lower grating contrast; 0.1.32): after the
+- D40 2026-12-15 (deployed to web-app + main 11:28 UTC, Barna chose "Deploy now") (Barna: "both" = leak-check wheel at exactly 9 deg/frame + lower grating contrast; 0.1.32): after the
   high wheels, cfg.probe (6) wheels at EXACTLY half the period per frame (Session.addProbe, phase 'probe'), drawn
   frame-locked (angle = start + dir x half-period x round(elapsed / frame)), so both directions show identical frames:
   probe_match_share (CSV) must be ~0.5, more = the direction leaks another way. Not in the fit or the Psi posterior.
