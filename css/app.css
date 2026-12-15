@@ -62,3 +62,5 @@ button.arrow.chosen svg path { fill: #0057d9; }
 #fallback[hidden] { display: none; }
 .row > button.icon { flex: 0 0 auto; padding: 8px 12px; display: flex; align-items: center; justify-content: center; }
 button.icon svg circle { fill: #111; }
+/* 0.1.30: longer translations (sv/nb/da/hu) must still fit the result column without scrolling */
+#fallback { flex-wrap: nowrap; } #fallback > button { padding: 8px 10px; font-size: .85rem; }

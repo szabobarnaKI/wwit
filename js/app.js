@@ -8,6 +8,7 @@ import { parseQrPayload, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { Wheel, WHEEL_DEFAULTS } from './wheel.js';
 import { detectScale } from './screensize.js';
+import { t, num, LANG, applyStatic } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -25,18 +26,20 @@ catch (e) { document.body.textContent = e.message; throw e; }
 const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
 
+applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
+
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
 }
 
 // ---------- start screen ----------
-$('version').textContent = `Version ${APP_VERSION} · phone ID ${DEVICE_ID}` +
-  (Object.keys(overrides).length ? ` · protocol overrides: ${JSON.stringify(overrides)}` : '');
+$('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) +
+  (Object.keys(overrides).length ? ` · ${t('overrides')}: ${JSON.stringify(overrides)}` : '');
 function sizeStatus() {
   const sc = state.scale;
   $('size-status').textContent = sc
-    ? `Screen scale: ${sc.method} (${sc.model || 'model unknown'}), accuracy ${sc.accuracy}.`
-    : 'Detecting the screen…';
+    ? t('sizeStatus', { method: sc.method, model: sc.model || t('modelUnknown'), acc: sc.accuracy })
+    : t('detecting');
 }
 detectScale().then(sc => {
   state.scale = sc; state.pxPerMm = sc.pxPerMm; sizeStatus();
@@ -58,8 +61,8 @@ $('btn-change-user').onclick = () => { showUser('entry'); $('pid').focus(); };
 
 $('btn-begin').onclick = () => {
   const id = cleanId($('pid').value);
-  if (!id) { $('pid-msg').textContent = 'Enter an ID: letters, digits, - _ . (up to 64 characters).'; return; }
-  if (!state.pxPerMm) { $('pid-msg').textContent = 'Still detecting the screen, try again.'; return; }
+  if (!id) { $('pid-msg').textContent = t('idInvalid'); return; }
+  if (!state.pxPerMm) { $('pid-msg').textContent = t('stillDetecting'); return; }
   state.userId = id; $('pid-msg').textContent = '';
   try { localStorage.setItem(LS_USER, id); } catch { /* private mode: not remembered */ }
   stopScan();
@@ -70,12 +73,12 @@ $('btn-begin').onclick = () => {
 // ---------- QR scanning ----------
 let scanStream = null, scanning = false;
 async function startScan() {
-  if (!navigator.mediaDevices?.getUserMedia) { $('pid-msg').textContent = 'Camera not available; type the ID.'; return; }
+  if (!navigator.mediaDevices?.getUserMedia) { $('pid-msg').textContent = t('noCamera'); return; }
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-  } catch { $('pid-msg').textContent = 'Camera permission denied; type the ID.'; return; }
+  } catch { $('pid-msg').textContent = t('cameraDenied'); return; }
   const v = $('qr-video'); v.srcObject = scanStream; v.hidden = false; await v.play();
-  scanning = true; $('btn-scan').textContent = 'Stop scanning';
+  scanning = true; $('btn-scan').textContent = t('stopScan');
   const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   while (scanning) {
@@ -93,14 +96,14 @@ async function startScan() {
     if (text) {
       const id = parseQrPayload(text);
       if (id) { showUser('entry'); $('pid').value = id; stopScan(); }
-      else $('pid-msg').textContent = 'QR code found, but it holds no valid ID.';
+      else $('pid-msg').textContent = t('qrNoId');
     }
   }
 }
 function stopScan() {
   scanning = false;
   scanStream?.getTracks().forEach(t => t.stop()); scanStream = null;
-  $('qr-video').hidden = true; $('btn-scan').textContent = 'Scan QR code';
+  $('qr-video').hidden = true; $('btn-scan').textContent = t('scanQr');
 }
 $('btn-scan').onclick = () => (scanning ? stopScan() : startScan());
 
@@ -136,20 +139,17 @@ async function runCheck(next) {
   const hz = s.medianHz;
   state.calib = { hz, nominalMs: s.medianMs, meanHz: s.meanHz, gaps: s.gaps, dropped: s.dropped };
   const okRate = hz >= cfg.minHz && hz <= cfg.maxHz;
-  $('check-result').innerHTML = `Refresh rate: <b>${hz.toFixed(1)} Hz</b> (mean ${s.meanHz.toFixed(1)} Hz, `
-    + `${s.gaps} frame gaps over ${cfg.maxGapMs} ms in ${(s.nFrames)} frames).<br>`
-    + (okRate ? `<span class="ok">The display runs at ${cfg.targetHz} Hz.</span>`
-      : `<span class="bad">The test needs the display at ${cfg.targetHz} Hz (${cfg.minHz}-${cfg.maxHz} Hz). `
-        + (hz > cfg.maxHz
-          ? 'On Samsung: Settings > Display > Motion smoothness > Standard. On other phones set the screen refresh '
-            + 'rate to 60 Hz (Settings > Display). Then measure again.</span>'
-          : 'Turn off battery saver / Low Power Mode, plug in the charger, and measure again.</span>'));
+  $('check-result').innerHTML = t('refreshHtml', { hz: num(hz), mean: num(s.meanHz), gaps: s.gaps,
+    max: cfg.maxGapMs, n: s.nFrames }) + '<br>'
+    + (okRate ? `<span class="ok">${t('rateOk', { hz: cfg.targetHz })}</span>`
+      : `<span class="bad">${t('rateNeed', { hz: cfg.targetHz, min: cfg.minHz, max: cfg.maxHz })} `
+        + t(hz > cfg.maxHz ? 'rateTooHigh' : 'rateTooLow') + '</span>');
   $('btn-check-retry').hidden = false; $('btn-check-ok').hidden = !okRate;
 }
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    $('instr-n').textContent = 'About 45-65 wheels, about 5 minutes. Slow wheels first, then faster ones.';
+    $('instr-n').textContent = t('instrN');
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };
@@ -168,7 +168,7 @@ $('btn-go').onclick = () => {
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
     protocol: JSON.stringify({ ...cfg, stimulus: 'variante-s', diameterMm: WHEEL_DEFAULTS.diameterMm,
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
-      scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy }),
+      scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
     dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
   };
@@ -310,8 +310,7 @@ async function runTrials() {
     if (rec.reason === 'aborted' || !rateOk) {
       running = false;
       $('pause-msg').textContent = rec.reason === 'aborted'
-        ? 'The test was interrupted (the app was hidden). The interrupted wheel will be shown again.'
-        : `The display left ${cfg.targetHz} Hz. The display will be checked again.`;
+        ? t('pauseHidden') : t('pauseRate', { hz: cfg.targetHz });
       show('scr-pause'); return;
     }
   }
@@ -332,16 +331,16 @@ function finish() {
   renderResult(state.meta, state.session.attempts, state.fit);
 }
 
-const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+const f2 = (v, d = 1) => num(v, d);   // 0.1.30: decimal comma in sv/nb/da/hu
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
-  const ci = v => (Number.isFinite(v) ? f2(v, d) : 'open');
-  const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? '° per frame' : 'rpm';
+  const ci = v => (Number.isFinite(v) ? f2(v, d) : t('open'));
+  const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? t('unitDpf') : t('rpm');
   $('res-main').innerHTML = fit.validCurve
-    ? `<div class="small">50% reversal step</div><div class="est">${f2(fit.v50, d)} ${u}</div>`
-      + `<div class="ci">95% CI ${ci(fit.v50lo)} to ${ci(fit.v50hi)} ${u}</div>`
-      + (dpf ? `<div class="small">= ${f2(fit.v50 * fit.hz / 6)} rpm at ${f2(fit.hz)} Hz</div>` : '')
-    : '<div class="bad">No valid 50% point</div>';
+    ? `<div class="small">${t('res50')}</div><div class="est">${f2(fit.v50, d)} ${u}</div>`
+      + `<div class="ci">${t('ci', { lo: ci(fit.v50lo), hi: ci(fit.v50hi), u: dpf ? t('unitDpfShort') : u })}</div>`
+      + (dpf ? `<div class="small">${t('rpmAt', { rpm: f2(fit.v50 * fit.hz / 6), hz: f2(fit.hz) })}</div>` : '')
+    : `<div class="bad">${t('noV50')}</div>`;
   show('scr-result');          // plot needs the screen visible to know its size
   plot(valid, fit, meta);
   meta = { ...meta, deviceId: meta.deviceId ?? DEVICE_ID };   // runs saved before 0.1.21 were made on this phone
@@ -382,16 +381,16 @@ function plot(valid, fit, meta) {
   // points show the match share per bin (0.5 deg/frame or 10 rpm) at the bin's mean speed.
   const dpf = fit.units === 'dpf', hz = fit.hz || meta.calibHz || 120;
   const xOf = a => (dpf ? (a.dpf ?? a.speed / hz) : (fit.units === 'rpm' ? rpm(a.speed) : a.speed));
-  const bw = dpf ? 0.5 : 10, unit = dpf ? '°/frame' : 'rpm';
+  const bw = dpf ? 0.5 : 10, unit = dpf ? t('unitDpfShort') : t('rpm');
   const bins = new Map();
   for (const a of valid) { const k = Math.floor(xOf(a) / bw); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(a); }
   const all = valid.map(xOf);
   const lo = Math.max(0, Math.min(...all) - bw / 2), hi = Math.max(...all) + bw / 2;
   const X = v => L + (v - lo) / (hi - lo) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
   g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
-  for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(String(p), 8, Y(p) + 4); }
-  g.fillText(`${f2(lo, dpf ? 1 : 0)}`, L - 4, H - 8); g.fillText(`${f2(hi, dpf ? 1 : 0)} ${unit}`, W - Rm - 60, H - 8);
-  g.fillText('P(match)', L + 4, T + 12);
+  for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(f2(p, p === 0.5 ? 1 : 0), 8, Y(p) + 4); }
+  g.fillText(`${f2(lo, dpf ? 1 : 0)}`, L - 4, H - 8); g.textAlign = 'right'; g.fillText(`${f2(hi, dpf ? 1 : 0)} ${unit}`, W - Rm, H - 8); g.textAlign = 'left';
+  g.fillText(t('pMatch'), L + 4, T + 12);
   if (fit.b1 !== undefined && Number.isFinite(fit.b1)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
     for (let k = 0; k <= 100; k++) { const v = lo + (hi - lo) * k / 100; const p = 1 / (1 + Math.exp(-(fit.b0 + fit.b1 * v)));
@@ -414,7 +413,6 @@ function download(name, text) {
 }
 
 // ---------- upload to GitHub (0.1.20; pressing the button = consent; failed sends retried at next start) ----------
-const UP_CONSENT = 'Sends this run\'s two files (participant ID, responses, phone model; no name) to the study\'s GitHub repository.';
 function histEntry(h, startedAt) { return h.find(s => s.meta.startedAt === startedAt); }
 function setUploadState(startedAt, upload) {
   const h = loadHistory(), s = histEntry(h, startedAt);
@@ -422,10 +420,12 @@ function setUploadState(startedAt, upload) {
   try { localStorage.setItem(LS_HIST, JSON.stringify(h)); } catch { /* full: state not kept */ }
 }
 function upText(u) {
-  if (!u) return UP_CONSENT;
-  if (u.status === 'done') return `Uploaded ${new Date(u.at).toLocaleString()}.`;
-  if (u.status === 'sending') return 'Uploading…';
-  return `Not uploaded yet (${u.error}). It will be retried when the app is next opened, or press the button again.`;
+  if (!u) return t('upConsent');
+  if (u.status === 'done') return t('upDone', { at: new Date(u.at).toLocaleString(LANG) });
+  if (u.status === 'sending') return t('uploading');
+  // errors are stored in English (history); translated when shown
+  const err = u.error === 'timeout' ? t('errTimeout') : u.error === 'no connection' ? t('errNoConn') : u.error;
+  return t('upPending', { err });
 }
 let shownRun = null;
 function showUpload(meta) {
@@ -436,14 +436,14 @@ function showUpload(meta) {
   const u = histEntry(loadHistory(), meta.startedAt)?.upload;
   $('up-status').textContent = upText(u);
   $('btn-upload').disabled = u?.status === 'done';
-  $('btn-upload').textContent = u?.status === 'done' ? 'Uploaded' : 'Upload to GitHub';
+  $('btn-upload').textContent = u?.status === 'done' ? t('uploaded') : t('upload');
   $('btn-upload').onclick = () => uploadRun(meta.startedAt);
 }
 const sendingNow = new Set();
 async function uploadRun(startedAt) {
   if (!UPLOAD.url || sendingNow.has(startedAt)) return;
   const s = histEntry(loadHistory(), startedAt);
-  if (!s) { if (shownRun === startedAt) $('up-status').textContent = 'This run is no longer stored on the phone; use Download.'; return; }
+  if (!s) { if (shownRun === startedAt) $('up-status').textContent = t('upGone'); return; }
   sendingNow.add(startedAt);
   if (shownRun === startedAt) { $('up-status').textContent = upText({ status: 'sending' }); $('btn-upload').disabled = true; }
   const res = await postRun(UPLOAD.url, buildPayload(UPLOAD.key, s.meta, s.attempts, s.fit, DEVICE_ID));
@@ -472,12 +472,12 @@ function saveHistory() {
 $('btn-history').onclick = () => {
   const ul = $('hist-list'); ul.innerHTML = '';
   const h = loadHistory();
-  if (!h.length) ul.innerHTML = '<li>No sessions stored.</li>';
+  if (!h.length) ul.innerHTML = `<li>${t('noSessions')}</li>`;
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString()} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)}°/frame` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} rpm`}`;
-    if (UPLOAD.url) li.textContent += s.upload?.status === 'done' ? ' · uploaded' : ' · not uploaded';
-    const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Open';
+    li.textContent = `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;
+    if (UPLOAD.url) li.textContent += ` · ${t(s.upload?.status === 'done' ? 'histUploaded' : 'histNotUploaded')}`;
+    const b = document.createElement('button'); b.className = 'secondary'; b.textContent = t('openBtn');
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);
   });

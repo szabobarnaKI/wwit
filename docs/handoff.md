@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-15 thread "Translate app into five languages": 0.1.30 = 0.1.29 + five languages (D38) on branch i18n,
+NOT yet on web-app/main (waits for Barna's go on a card).
 Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
 Versions: app 0.1.29 (swapped-arrow correction, D37; web-app = main); app 0.1.27 (Bayesian placement, D35; on web-app = main); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
 Tests: `npm test` 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
@@ -33,6 +35,14 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D38 2026-12-14 (Barna: "Add multi-language covering, including english, swedish, norwegian, danish, hungarian.
+  Choose the language based on the phone settings."; 0.1.30): js/i18n.js holds EVERY user-visible string (en, sv, nb,
+  da, hu; Hungarian formal Ön form). Language = first supported entry of navigator.languages (no/nn -> nb), else en;
+  ?lang=xx overrides. Static HTML texts via data-i18n / data-i18n-html / data-i18n-placeholder / data-i18n-aria,
+  dynamic texts via t(key, params); numbers on screen via num() (decimal comma in sv/nb/da/hu); CSV unchanged
+  (English, dot decimals). Language recorded in the CSV protocol JSON as lang. New UI text MUST get a key in all five
+  languages (tests/i18n.test.mjs checks keys and placeholders). Fit checked headless at 667x375 and 780x360 in all
+  languages: no screen scrolls. Samsung menu names in sv/nb/da/hu (rateTooHigh) are best guesses, not verified on a phone.
 - D37 2026-12-14 (Barna: "Do not add a practice wheel. Identify when arrows are used in the opposite way and correct
   for it automatically"; 0.1.29, branch arrow-flip on top of 0.1.27): slow check (4 wheels 0.5-1 deg/frame) after a
   first ramp interval with <= 50% matched; <= 25% matched there -> all answers read reversed, ramp restarted; CSV
@@ -144,6 +154,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
 
 ## Files
 - docs/study_questions.md: living list of questions a validation study must answer (Barna's S22 runs = development only).
+- js/i18n.js: all on-screen texts in 5 languages (D38).
 - index.html, css/app.css, js/app.js: UI flow. js/wheel.js stimulus. js/screensize.js physical scale.
 - js/psi.js Psi posterior/placement (0.1.27), tools/psi_ref.py its reference; js/trials.js BayesSession (0.1.27), IntervalSession (protocol) + base Session, tools/sim_protocol.mjs (simulation), js/framestats.js, js/firth.js, js/csv.js, js/qrpayload.js, js/config.js.
 - tests/*.test.mjs, tests/fixtures/firth_cases.json; tools/firth_ref.py (reference: Firth 1993 penalized likelihood),
