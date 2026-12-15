@@ -1,6 +1,6 @@
 # wwit web app handoff
 Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
-Versions: app 0.1.27 (Bayesian placement, D35; on web-app = main); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
+Versions: app 0.1.29 (swapped-arrow correction, D37; web-app = main); app 0.1.27 (Bayesian placement, D35; on web-app = main); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
 Tests: `npm test` 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
 deg/frame, CSV has speed_dpf/v50_dpf, no console errors. Simulation: docs/sim_0.1.17.md.
@@ -37,7 +37,7 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
   for it automatically"; 0.1.29, branch arrow-flip on top of 0.1.27): slow check (4 wheels 0.5-1 deg/frame) after a
   first ramp interval with <= 50% matched; <= 25% matched there -> all answers read reversed, ramp restarted; CSV
   response_flipped. Sim docs/sim_0.1.29.md: swapped caught 97-100% (v50 >= 4), no false flips for v50 >= 1.5.
-  Not deployed until Barna says go. 0.1.28 (calibrated CI, D36) is NOT in this branch: Barna kept 0.1.27's CI.
+  Deployed to web-app + main 2026-12-15 05:50 UTC (Barna chose "Deploy 0.1.29" on a card). 0.1.28 (calibrated CI, D36) is NOT in this branch: Barna kept 0.1.27's CI.
   The i18n thread takes 0.1.30.
 - D35 2026-12-14 (Barna: "Do the bayesian placement"; 0.1.27, deployed after Barna's card choice "Deploy 0.1.27 now"): after the ramp's tipping interval,
   psiWheels 30 wheels (= dense A + B) each at the step with the smallest expected entropy of the v50 posterior
