@@ -51,3 +51,8 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
 - Headless render check: harmonic 20 amplitude 0.50, harmonics 40/60 < 0.0002, rotation by 7.3 deg exact. npm test 53/53.
 - Re-analysis (docs/reversal_vs_guess.md): dot-wheel v50 11.3-12.2 for both testers = spiral nearest-neighbour crossover
   12.4-12.8 (tools/dot_wheel_geometry.py). Barna 2026-12-15 10:34 (0.1.30): 62/62 matched, 31 at 14.9: learned cue (zoom?).
+- Barna run 2026-12-15 11:18 UTC (0.1.31 grating, S22, 59.9 Hz, 64 wheels, 62 valid): ramp matched everything up to the
+  ceiling (27/27 to 8.77), then Psi put every wheel at 8.6-8.94: 8.94 -> 16/20 matched, 8.6-8.7 -> 10/10, high 5/6.
+  No reversal; matching stays well above chance at 8.94, where both directions are almost equally near (8.94 vs 9.06).
+  Frame steps steady (SD 0.03 deg, all < 9). Fit: v50 12.97 extrapolated, CI open (>= 8.98) -> no threshold: ceiling effect.
+  Ceiling = half period per frame = 30 Hz temporal frequency at 60 Hz for ANY periodic stimulus.
