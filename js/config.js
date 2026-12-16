@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.48';
+export const APP_VERSION = '0.1.49';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -56,6 +56,7 @@ export const DEFAULTS = Object.freeze({
   // 0.1.35 (Barna 2026-12-15: "Implement the masked IT approach for now"): test 0 = wagon wheel (unchanged default),
   // 1 = masked inspection time (js/it.js, docs/it_design.md). IT values are in display FRAMES.
   // Barna chose on a card 2026-12-15 13:33 UTC "Deploy with IT as default": IT is the default, ?test=0 = wheel.
+  // 0.1.49: ?test=2 = temporal order judgement (TOJ, settings toj* below).
   test: 1,
   itLineMm: 3,        // 0.1.36 (Barna: lines "quite narrow, difficult to see" at 1.5 mm)
   itShortMm: 25,      // short leg (long leg 30 mm); closer to 30 = harder. 0.1.44 (Barna, card): 25 (20 left healthy runs at the 1-frame floor)
@@ -90,6 +91,34 @@ export const DEFAULTS = Object.freeze({
   itLapseMax: 0.06,   // estimate: lapse marginalised over 0, itLapseStep, ..., itLapseMax (0.1 biased IT -12%)
   itLapseStep: 0.01,
   itMinFit: 20,       // fewer valid trials -> no result shown
+  // 0.1.49 (Barna 2026-12-16: "Add the TOJ test to the existing app: a run command option shall switch between the
+  // current test and the new one"): test 2 = visual temporal order judgement (js/toj.js, docs/design.md). ?test=2.
+  // Values in display FRAMES; SOA signed, > 0 = left disc first.
+  tojDiscMm: 10,      // black disc diameter
+  tojOffsetMm: 20,    // disc centre to screen centre (horizontal)
+  tojFixation: 1000,  // ms bull's-eye + empty rings before the first disc
+  tojHoldMs: 500,     // ms both discs stay on after the second onset, then both go together
+  tojTimeout: 30000,  // ms to answer after the discs go (re-queued after it); otherwise untimed
+  tojPractice: 6,     // slow practice trials with feedback (own button, like IT D54); 0 = no practice button
+  tojPracticeStart: 40, // |SOA| frames of the first practice trial (667 ms at 60 Hz) ...
+  tojPracticeEnd: 15,   // ... and of the last (= tojWarmFrames)
+  tojPracticeFeedbackMs: 2500,
+  tojWarmup: 4,       // first trials at |SOA| tojWarmFrames (in the estimate)
+  tojWarmFrames: 15,  // 250 ms at 60 Hz
+  tojTrials: 76,      // trials after the warm-up (total 80)
+  tojEasyEvery: 8,    // every 8th main trial is an easy one; 0 = off
+  tojMaxFrames: 20,   // longest |SOA| Psi may choose (333 ms at 60 Hz)
+  tojJndMin: 0.25,    // JND grid (frames), log-spaced
+  tojJndMax: 40,
+  tojJndN: 50,        // placement grid
+  tojFitJndN: 121,    // estimate grid
+  tojPssMax: 8,       // PSS grid -tojPssMax .. tojPssMax frames
+  tojPssStep: 0.5,    // placement grid step
+  tojFitPssStep: 0.25,  // estimate grid step
+  tojPsiLapse: 0.04,  // lapse assumed for placement
+  tojLapseMax: 0.06,  // estimate: lapse marginalised over 0, tojLapseStep, ..., tojLapseMax
+  tojLapseStep: 0.01,
+  tojMinFit: 20,      // fewer valid trials -> no result shown
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
@@ -154,7 +183,16 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && cfg.psiAlphaMax > cfg.psiAlphaMin && cfg.psiMinX > 0 && cfg.psiMinX < halfSpacingDeg(cfg.dots)))) {
     throw new Error('invalid Bayesian placement parameters in URL');
   }
-  if (cfg.test !== 0 && cfg.test !== 1) throw new Error(`unknown test ${cfg.test}`);
+  if (cfg.test !== 0 && cfg.test !== 1 && cfg.test !== 2) throw new Error(`unknown test ${cfg.test}`);
+  const int = v => Number.isInteger(v);
+  if (cfg.test === 2 && !(cfg.tojWarmup >= 0 && cfg.tojTrials >= 1 && int(cfg.tojWarmFrames) && cfg.tojWarmFrames >= 1
+    && int(cfg.tojMaxFrames) && cfg.tojMaxFrames >= 2 && cfg.tojJndMin > 0 && cfg.tojJndMax > cfg.tojJndMin
+    && cfg.tojJndN >= 2 && cfg.tojFitJndN >= 2 && cfg.tojPssMax > 0 && cfg.tojPssStep > 0 && cfg.tojFitPssStep > 0
+    && cfg.tojPsiLapse >= 0 && cfg.tojPsiLapse < 1 && cfg.tojLapseMax >= 0 && cfg.tojLapseMax < 1 && cfg.tojLapseStep > 0
+    && cfg.tojEasyEvery >= 0 && cfg.tojDiscMm > 0 && cfg.tojDiscMm <= 20 && cfg.tojOffsetMm > cfg.tojDiscMm / 2
+    && cfg.tojPractice >= 0 && int(cfg.tojPracticeStart) && int(cfg.tojPracticeEnd) && cfg.tojPracticeEnd >= 1)) {
+    throw new Error('invalid temporal-order parameters in URL');
+  }
   if (cfg.test === 1 && !(cfg.itWarmup >= 0 && cfg.itTrials >= 1 && cfg.itWarmFrames >= 1 && cfg.itMaxFrames >= 2
     && Number.isInteger(cfg.itWarmFrames) && Number.isInteger(cfg.itMaxFrames) && cfg.itAlphaMin > 0
     && cfg.itAlphaMax > cfg.itAlphaMin && cfg.itAlphaN >= 2 && cfg.itFitAlphaN >= 2 && cfg.itBetaMin > 0

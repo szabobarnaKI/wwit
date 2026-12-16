@@ -11,6 +11,7 @@ import { detectScale } from './screensize.js';
 import { t, num, LANG, LANGS, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
 import { flagSvg } from './flags.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
+import { TojSession, TojFigure, tojEstimate, tojIconSvg, pLeft, tojFigureFrom } from './toj.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -30,16 +31,35 @@ const state = { userId: null, pxPerMm: null, scale: null,
 
 // 0.1.35: test 1 (default since Barna's card choice) = masked inspection time (js/it.js); ?test=0 = wagon wheel
 const IT = cfg.test === 1;
+// 0.1.49 (Barna 2026-12-16: "Add the TOJ test ... a run command option shall switch between the current test and the new
+// one"): ?test=2 = visual temporal order judgement (js/toj.js). It shares the IT trial loop: first disc = "figure",
+// second disc = "mask" onset, both discs held tojHoldMs (the IT mask time), untimed answer.
+const TOJ = cfg.test === 2;
+const BRIEF = IT || TOJ;   // brief-target tests (frames-based trial loop, practice, two-half answer screen)
 // 0.1.40 (Barna 2026-12-15: "Keep the confidence interval calculation but hide the values. CI shall be visible using a
 // run command option during the development phase only."): the 95% interval is computed and saved in the CSV as
 // before, but shown on the result screen only with ?dev=1.
 const DEV = new URLSearchParams(location.search).has('dev');
 const IT_FIGURE = itFigureFrom(cfg);   // 0.1.36: line width / short leg from the config
+const TOJ_FIGURE = tojFigureFrom(cfg);
+// per-test trial settings for the shared brief-target loop (runOneIt, runPractice)
+const B = TOJ
+  ? { fig: TOJ_FIGURE, Figure: TojFigure, fixation: cfg.tojFixation, holdMs: cfg.tojHoldMs, timeout: cfg.tojTimeout,
+    practice: cfg.tojPractice, pStart: cfg.tojPracticeStart, pEnd: cfg.tojPracticeEnd, fbMs: cfg.tojPracticeFeedbackMs,
+    n: cfg.tojWarmup + cfg.tojTrials, frames: t => t.tojFrames }
+  : { fig: IT_FIGURE, Figure: ItFigure, fixation: cfg.itFixation, holdMs: cfg.itMaskMs, timeout: cfg.itTimeout,
+    practice: cfg.itPractice, pStart: cfg.itPracticeStart, pEnd: cfg.itPracticeEnd, fbMs: cfg.itPracticeFeedbackMs,
+    n: cfg.itWarmup + cfg.itTrials, frames: t => t.itFrames };
 if (IT) {
   for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3']])
     document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
   document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'itInstr2Html');
   $('btn-cw').setAttribute('data-i18n-aria', 'itLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'itRight');
+} else if (TOJ) {
+  for (const [k, v] of [['instr1', 'tojInstr1'], ['instr3', 'tojInstr3']])
+    document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
+  document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'tojInstr2Html');
+  $('btn-cw').setAttribute('data-i18n-aria', 'tojLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'tojRight');
 } else if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
 
@@ -206,7 +226,7 @@ async function runCheck(next) {
 $('btn-check-retry').onclick = () => runCheck(afterCheck);
 $('btn-check-ok').onclick = () => {
   if (afterCheck === 'instr') {
-    $('instr-n').textContent = IT ? t('itInstrN', { n: cfg.itWarmup + cfg.itTrials, min: Math.round((cfg.itWarmup + cfg.itTrials) * 3.5 / 60) }) : t('instrN');
+    $('instr-n').textContent = BRIEF ? t('itInstrN', { n: B.n, min: Math.round(B.n * 3.5 / 60) }) : t('instrN');
     show('scr-instr');
   } else { show('scr-test'); runTrials(); }
 };
@@ -215,7 +235,7 @@ $('btn-check-ok').onclick = () => {
 // 0.1.46 (Barna): slow practice (runPractice). 0.1.47 (Barna: "Move the practice run to a separate button, so that the
 // user can decide whether to practice or to start the test at once"): Start = test at once; "Practice first" = practice.
 $('btn-go').onclick = () => startSession();
-$('btn-practice').hidden = !(IT && cfg.itPractice > 0);
+$('btn-practice').hidden = !(BRIEF && B.practice > 0);
 $('btn-practice').onclick = () => { practiceRounds = []; runPractice(); };
 $('btn-practice-again').onclick = () => runPractice();
 $('btn-practice-go').onclick = () => startSession();
@@ -227,15 +247,16 @@ function startSession() {
   const interim = (x, y) => ({ v50: firthLogit(x, y, { ci: false }).v50 });
   // 0.1.27: Bayesian placement after the ramp (BayesSession); ?bayes=0 runs the 0.1.17 dense A/B protocol
   const Protocol = cfg.bayes ? BayesSession : IntervalSession;
-  state.session = IT ? new ItSession(cfg, rng, state.calib.hz) : new Protocol(cfg, rng, interim, state.calib.hz);
+  state.session = TOJ ? new TojSession(cfg, rng, state.calib.hz) : IT ? new ItSession(cfg, rng, state.calib.hz)
+    : new Protocol(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
-    protocol: JSON.stringify({ ...cfg, stimulus: IT ? 'itPi' : STIMULI[cfg.stim].name,
-      ...(IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
+    protocol: JSON.stringify({ ...cfg, stimulus: TOJ ? 'tojDiscs' : IT ? 'itPi' : STIMULI[cfg.stim].name,
+      ...(TOJ ? { tojFigure: TOJ_FIGURE } : IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
       scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG,
-      ...(IT && practiceRounds.length ? { practice: practiceRounds.join(' ') } : {}) }),
+      ...(BRIEF && practiceRounds.length ? { practice: practiceRounds.join(' ') } : {}) }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
     dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
   };
@@ -252,10 +273,10 @@ async function runPractice() {
   if (running) return;
   running = true; state.aborted = false;
   show('scr-test');
-  wheel = new ItFigure($('stim'), { fig: IT_FIGURE });
+  wheel = new B.Figure($('stim'), { fig: B.fig });
   wheel.setScale(state.pxPerMm); wheel.clear(false);
   drawArrows();
-  const n = cfg.itPractice, a = cfg.itPracticeStart, b = cfg.itPracticeEnd;
+  const n = B.practice, a = B.pStart, b = B.pEnd;
   const frames = Array.from({ length: n }, (_, i) => Math.round(n > 1 ? a * (b / a) ** (i / (n - 1)) : a));
   const dirs = Array.from({ length: n }, (_, i) => (i % 2 ? -1 : 1));
   for (let i = dirs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [dirs[i], dirs[j]] = [dirs[j], dirs[i]]; }
@@ -264,7 +285,7 @@ async function runPractice() {
     $('progress').textContent = t('practiceLabel', { i: i + 1, n });
     setButtons(false); await waitLandscape(); if (state.aborted) break;
     wheel.clear(true); setButtons(true); layoutChanged = false;
-    await wait(cfg.itFixation, () => wheel.clear(true));
+    await wait(B.fixation, () => wheel.clear(true));
     let resp = null, maskAt = null, f = 0;
     respond = r => { if (maskAt !== null && resp === null) resp = r; };
     for (;; f++) {
@@ -272,24 +293,27 @@ async function runPractice() {
       if (state.aborted || resp) break;
       if (f < frames[i]) wheel.target(dirs[i]);
       else if (f === frames[i]) { wheel.mask(); maskAt = now; }
-      else if (now - maskAt < cfg.itMaskMs) wheel.mask();
+      else if (now - maskAt < B.holdMs) wheel.mask();
       else wheel.clear(false);
     }
     respond = null; setButtons(false);
     if (state.aborted) break;
     const ok = (resp === 'cw') === (dirs[i] === 1);
     if (ok) k++;
-    $('fb').textContent = ok ? t('practiceOk') : t(dirs[i] === 1 ? 'practiceWrongLeft' : 'practiceWrongRight');
+    $('fb').textContent = ok ? t('practiceOk') : t((TOJ ? 'tojWrong' : 'practiceWrong') + (dirs[i] === 1 ? 'Left' : 'Right'));
     $('fb').className = ok ? 'good' : 'wrong'; $('fb').hidden = false;
     $('progress').style.visibility = 'hidden';
-    await wait(cfg.itPracticeFeedbackMs, () => wheel.target(dirs[i]));   // the answer, shown unmasked
+    if (TOJ) {   // the answer, replayed slowly: first disc 600 ms, both 600 ms, empty rings 300 ms
+      const t0 = performance.now();
+      await wait(B.fbMs, () => { const e = (performance.now() - t0) % 1500; e < 600 ? wheel.target(dirs[i]) : e < 1200 ? wheel.mask() : wheel.clear(); });
+    } else await wait(B.fbMs, () => wheel.target(dirs[i]));   // the answer, shown unmasked
     $('fb').hidden = true;
     await wait(cfg.iti, () => wheel.clear(false));
   }
   respond = null; running = false; $('fb').hidden = true;
   if (state.aborted) { show('scr-instr'); return; }   // hidden mid-practice: back to the instructions
   practiceRounds.push(`${k}/${n}`);
-  $('practice-msg').textContent = t('practiceDone', { k, n });
+  $('practice-msg').textContent = t(TOJ ? 'tojPracticeDone' : 'practiceDone', { k, n });
   show('scr-practice');
 }
 
@@ -314,6 +338,7 @@ function arcArrowPath(cx, cy, R, w, a0, a1, head) {
     + `A${f(Ri)},${f(Ri)} 0 0 ${1 - sw} ${f(i0[0])},${f(i0[1])} Z`;
 }
 function drawArrows() {
+  if (TOJ) { drawTojIcons(); return; }
   if (IT) { drawItIcons(); return; }
   const W = window.innerWidth, H = window.innerHeight, cx = W / 2, cy = H / 2;
   const wheelR = WHEEL_DEFAULTS.diameterMm / 2 * (state.pxPerMm || 5.5);
@@ -342,6 +367,17 @@ function drawItIcons() {
   }
 }
 
+// 0.1.49 temporal order: each half shows a black disc with "1" (= this side came first) at the disc's place
+function drawTojIcons() {
+  const W = window.innerWidth, H = window.innerHeight, k = state.pxPerMm || 5.5;
+  const strip = Math.max(0, W / 2 - (TOJ_FIGURE.offsetMm + TOJ_FIGURE.discMm) * k);   // free strip outside a ring
+  const r = Math.max(14, Math.min(TOJ_FIGURE.discMm * k * 0.8, H * 0.16, strip / 2 - 6));
+  for (const [id, cx] of [['btn-cw', Math.max(r + 6, strip / 2)], ['btn-ccw', W - Math.max(r + 6, strip / 2)]]) {
+    const b = $(id), rc = b.getBoundingClientRect();
+    b.innerHTML = `<svg width="${rc.width}" height="${rc.height}" aria-hidden="true">${tojIconSvg(cx - rc.left, H / 2 - rc.top, r)}</svg>`;
+  }
+}
+
 const isPortrait = () => window.innerHeight > window.innerWidth;
 async function waitLandscape() {
   if (!isPortrait()) return;
@@ -362,7 +398,7 @@ for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
     // only the first tap of a trial counts; buttons stay disabled until the next wheel, so a double tap
     // cannot answer the next trial
     // each button is one half of the screen; a touch on the wheel itself is ignored
-    const wheelR = (IT ? IT_FIGURE.ignoreMm : WHEEL_DEFAULTS.diameterMm / 2) * (state.pxPerMm || 5.5);
+    const wheelR = (BRIEF ? B.fig.ignoreMm : WHEEL_DEFAULTS.diameterMm / 2) * (state.pxPerMm || 5.5);
     if (Math.hypot(e.clientX - window.innerWidth / 2, e.clientY - window.innerHeight / 2) < wheelR) return;
     if (respond && !$(id).disabled) {
       $(id).classList.add('chosen');                  // the chosen arrow stays highlighted until the next wheel
@@ -383,24 +419,25 @@ async function wait(ms, each) {
 // The figure's duration counts only if every frame interval from figure onset to the first frame after the mask onset
 // is a single display frame (no frame dropped); otherwise the trial is invalid and shown again later.
 async function runOneIt(t) {
+  const N = B.frames(t);   // IT: figure frames; TOJ: |SOA| frames before the second disc
   setButtons(false);
   await waitLandscape();
   wheel.clear(true);
   setButtons(true);            // DOM changes at fixation onset, never during the figure (see runOne)
   layoutChanged = false;
-  await wait(cfg.itFixation, () => wheel.clear(true));
+  await wait(B.fixation, () => wheel.clear(true));
   const ts = []; let k = 0, resp = null, respAt = null, maskAt = null;
   respond = (r, at) => { if (maskAt !== null && resp === null) { resp = r; respAt = at; } };   // answers from mask onset
   for (;; k++) {
     const now = await raf();
     if (state.aborted) { resp = 'aborted'; break; }
     if (layoutChanged) { resp = 'interrupted'; break; }
-    if (k <= t.itFrames + 1) ts.push(now);   // before the answer check: a tap within one frame of the mask keeps the trial complete
+    if (k <= N + 1) ts.push(now);   // before the answer check: a tap within one frame of the mask keeps the trial complete
     if (resp) break;
-    if (k < t.itFrames) wheel.target(t.dir);
-    else if (k === t.itFrames) { wheel.mask(); maskAt = now; }
-    else if (now - maskAt < cfg.itMaskMs) wheel.mask();
-    else if (now - maskAt >= cfg.itMaskMs + cfg.itTimeout) { resp = 'timeout'; break; }
+    if (k < N) wheel.target(t.dir);
+    else if (k === N) { wheel.mask(); maskAt = now; }   // TOJ: second disc onset (both on)
+    else if (now - maskAt < B.holdMs) wheel.mask();
+    else if (now - maskAt >= B.holdMs + B.timeout) { resp = 'timeout'; break; }
     else wheel.clear(false);
   }
   respond = null; setButtons(false); wheel.clear(false);
@@ -411,8 +448,8 @@ async function runOneIt(t) {
   // callback, so the figure is on screen from ~ts[1] to ~ts[N + 1]. That span, in whole display frames, is the
   // duration used for the trial (shownFrames); a dropped frame no longer makes the trial invalid. Only an incomplete
   // trial (answer impossible before the mask, interruption) or a wrong refresh rate does.
-  const complete = ts.length === t.itFrames + 2;
-  const shownMs = complete ? ts[t.itFrames + 1] - ts[1] : NaN;
+  const complete = ts.length === N + 2;
+  const shownMs = complete ? ts[N + 1] - ts[1] : NaN;
   const shownFrames = complete ? Math.max(1, Math.round(shownMs / state.calib.nominalMs)) : undefined;
   const frameOk = rateOk && complete;
   const rec = state.session.record({
@@ -425,7 +462,7 @@ async function runOneIt(t) {
 }
 
 async function runOne(t) {
-  if (IT) return runOneIt(t);
+  if (BRIEF) return runOneIt(t);
   setButtons(false);
   await waitLandscape();
   wheel.clear(true);
@@ -474,7 +511,7 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = IT ? new ItFigure($('stim'), { fig: IT_FIGURE }) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
+  wheel = BRIEF ? new B.Figure($('stim'), { fig: B.fig }) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
   wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();
@@ -504,7 +541,7 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 function finish() {
   const { x, y } = state.session.fitData();
   // fitted in deg/frame (Barna 0.1.17: primary measure); rpm values in the CSV are converted with the run's Hz
-  try { state.fit = IT ? { ...itEstimate(x, y, cfg), hz: state.calib.hz } : { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
+  try { state.fit = TOJ ? { ...tojEstimate(x, y, cfg), hz: state.calib.hz } : IT ? { ...itEstimate(x, y, cfg), hz: state.calib.hz } : { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }
@@ -516,6 +553,7 @@ const f2 = (v, d = 1) => num(v, d);   // 0.1.30: decimal comma in sv/nb/da/hu
 function renderResult(meta, attempts, fit) {
   const valid = attempts.filter(a => a.valid);
   if (fit.units === 'itframes') return renderItResult(meta, attempts, fit, valid);
+  if (fit.units === 'tojframes') return renderTojResult(meta, attempts, fit, valid);
   const ci = v => (Number.isFinite(v) ? f2(v, d) : t('open'));
   const dpf = fit.units === 'dpf', d = dpf ? 2 : 1, u = dpf ? t('unitDpf') : t('rpm');
   $('res-main').innerHTML = fit.validCurve
@@ -542,6 +580,57 @@ function renderItResult(meta, attempts, fit, valid) {
   show('scr-result');
   plotIt(valid, fit);
   resultButtons(meta, attempts, fit);
+}
+
+// 0.1.49 temporal order result: JND in frames (75% point beyond the PSS) and in ms; CI only with ?dev=1 (D49)
+function renderTojResult(meta, attempts, fit, valid) {
+  const ms = v => v * 1000 / (fit.hz || meta.calibHz || 60);
+  let maxF = 20; try { maxF = JSON.parse(meta.protocol).tojMaxFrames ?? 20; } catch { /* old record */ }
+  const est = fit.jnd > maxF ? `> ${maxF}` : f2(fit.jnd, 1);
+  $('res-main').innerHTML = fit.validCurve
+    ? `<div class="small">${t('tojRes')}</div><div class="est">${est} ${t('itFrames')}</div>`
+      + (DEV ? `<div class="ci">${t('ci', { lo: f2(fit.jndLo, 1), hi: f2(fit.jndHi, 1), u: t('itFrames') })}</div>`
+        + `<div class="small">PSS ${f2(fit.pss, 1)} [${f2(fit.pssLo, 1)}; ${f2(fit.pssHi, 1)}]</div>` : '')
+      + `<div class="small">${t('itMs', { ms: fit.jnd > maxF ? `> ${f2(ms(maxF), 0)}` : f2(ms(fit.jnd), 0), hz: f2(fit.hz || meta.calibHz) })}</div>`
+    : `<div class="bad">${t('itNoRes')}</div>`;
+  show('scr-result');
+  plotToj(valid, fit);
+  resultButtons(meta, attempts, fit);
+}
+
+/** P(answer "left first") against the signed SOA in frames (> 0 = left first), with the fitted curve */
+function plotToj(valid, fit) {
+  const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const W = r.width, H = r.height, L = 40, B2 = 28, T = 10, Rm = 10;
+  const sx = a => a.dir * (a.shownFrames ?? a.tojFrames);
+  const hi = Math.max(5, ...valid.map(a => Math.abs(sx(a)))) + 1;
+  const X = v => L + (v + hi) / (2 * hi) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B2);
+  g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
+  for (const p of [0, 0.5, 1]) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - Rm, Y(p)); g.stroke(); g.fillText(f2(p, 1), 4, Y(p) + 4); }
+  g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(1)); g.stroke();
+  const step = hi > 24 ? 10 : 5;
+  const axisW = g.measureText(t('tojAxis')).width + 12;
+  for (let v = -Math.floor(hi / step) * step; v <= hi; v += step) if (X(v) < W - Rm - axisW) g.fillText(String(v), X(v) - 4, H - 8);
+  g.textAlign = 'right'; g.fillText(t('tojAxis'), W - Rm, H - 8); g.textAlign = 'left';
+  g.fillText(t('tojPLeft'), L + 4, T + 12);
+  if (Number.isFinite(fit.jnd)) {
+    g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
+    for (let k = 0; k <= 200; k++) { const v = -hi + 2 * hi * k / 200, p = pLeft(v, fit.jnd, fit.pss, fit.lapse);
+      k ? g.lineTo(X(v), Y(p)) : g.moveTo(X(v), Y(p)); }
+    g.stroke();
+    if (fit.validCurve) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
+      for (const v of [fit.pss - fit.jnd, fit.pss + fit.jnd]) { g.beginPath(); g.moveTo(X(v), Y(0)); g.lineTo(X(v), Y(1)); g.stroke(); }
+      g.setLineDash([]); }
+  }
+  const bins = new Map();
+  for (const a of valid) { const v = sx(a); if (!bins.has(v)) bins.set(v, []); bins.get(v).push(a.response === 'cw' ? 1 : 0); }
+  g.fillStyle = '#000';
+  for (const [x, m] of bins) {
+    const p = m.reduce((q, v) => q + v, 0) / m.length;
+    g.beginPath(); g.arc(X(x), Y(p), 2 + 1.5 * Math.sqrt(m.length), 0, 2 * Math.PI); g.fill();
+  }
 }
 
 function plotIt(valid, fit) {
@@ -707,7 +796,9 @@ $('btn-history').onclick = () => {
   if (!h.length) ul.innerHTML = `<li>${t('noSessions')}</li>`;
   h.forEach((s) => {
     const li = document.createElement('li');
-    li.textContent = s.fit?.units === 'itframes'
+    li.textContent = s.fit?.units === 'tojframes'
+      ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · TOJ ${f2(s.fit.jnd, 1)} ${t('itFrames')}`
+      : s.fit?.units === 'itframes'
       ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · IT ${f2(s.fit.it, 1)} ${t('itFrames')}`
       : `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;
     if (UPLOAD.url) li.textContent += ` · ${t(s.upload?.status === 'done' ? 'histUploaded' : 'histNotUploaded')}`;

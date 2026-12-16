@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
+?test=2 (D56); plain link still IT. Branch `toj` only, NOT deployed (awaiting Barna's card). npm test 66/66.
 2026-12-16 thread "Add flag language picker to start page": 0.1.48 = 0.1.47 + app renamed "Temporal Resolution Test"
 (D55), deployed to web-app + main 2026-12-16 17:21 UTC (Barna chose "Deploy 0.1.48 now" on a card).
 2026-12-16 thread "Add flag language picker to start page": 0.1.47 = 0.1.46 + practice only on its own button (D54),
@@ -57,6 +59,16 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D56 2026-12-16 (Barna: "Add the TOJ test to the existing app: a run command option shall switch between the current
+  test and the new one"; 0.1.49): ?test=2 = visual TOJ (js/toj.js; docs/design.md Section 22). Two empty grey rings at
+  +-20 mm + bull's-eye; black 10 mm discs, second onset N frames after the first, both held 500 ms, then off together;
+  untimed answer = tap the half whose disc came first (light grey "1" icons). Signed SOA (> 0 = left first), no SOA 0.
+  4 warm-up + 76 (every 8th easy) at |SOA| 15; Psi-marginal on JND with first side from balanced pairs, |SOA| 1-20.
+  Model P(left) = lapse/2 + (1-lapse) expit(ln3 (s - PSS)/JND); result = posterior median JND (frames, ms), CI only
+  with ?dev=1; PSS in CSV. Shares the IT trial loop (B settings in app.js: second disc = "mask" onset, hold = mask time,
+  shown SOA measured like D51) and practice (6 trials 40 -> 15 frames, slow replay as feedback). Validated vs
+  tools/toj_ref.py (tests/toj.test.mjs); headless 80-trial run with a pixel-reading observer: 80/80 valid, shown SOA =
+  planned; sim: SD log JND ~0.3, bias -8 to -16% (JND 3-10 frames), floor below ~2 frames. Not tried on a phone yet.
 - D55 2026-12-16 (Barna: "Rename the app to temporal resolution test, as it no longer uses the wagon wheel illusion";
   0.1.48): page title, home-screen name (application-name, apple-mobile-web-app-title), start heading (English name +
   translated name in brackets, now for both tests) and i18n key title in all 5 languages = Temporal Resolution Test.

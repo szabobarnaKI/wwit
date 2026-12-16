@@ -57,7 +57,6 @@ instructions and result fit without scrolling. Wagon wheel mode unchanged (instr
   testers after the run; if common, change to the "flash" mask variants used in the IT literature.
 - Young fast observers may reach 1-2 frames (floor); not the target group.
 
-## Next alternative: visual temporal order judgement (TOJ), not built
-Barna: explore after IT. Two high-contrast discs left and right, onset gap N frames, tap the side that came first
-(same two-button screen). Young thresholds about 1-2 frames (floor), older adults clearly more (Busey et al. 2010;
-Ulbrich et al. 2008; Feher da Silva et al. 2015). Needs a bias (PSS) term in the model.
+## Second test: visual temporal order judgement (TOJ), built in 0.1.49
+`?test=2` (D56). Design, model, validation and simulation: docs/design.md Section 22; code js/toj.js,
+reference tools/toj_ref.py.

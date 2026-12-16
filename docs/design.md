@@ -1,6 +1,6 @@
 # Temporal Resolution Test: design document
 
-App version described: **0.1.48** (2026-12-16). Repository `szabobarnaKI/wwit` (the name is historical: the app began
+App version described: **0.1.49** (2026-12-16; Section 22 describes the second test, TOJ, added in 0.1.49). Repository `szabobarnaKI/wwit` (the name is historical: the app began
 as a Wagon Wheel Illusion Test). Live app: https://szabobarnaki.github.io/wwit/.
 
 This document is written for someone who was not involved in development and needs to write the Methods/Design
@@ -31,7 +31,8 @@ Contents
 19. [Limitations and open questions](#19-limitations-and-open-questions)
 20. [Development timeline](#20-development-timeline)
 21. [Draft Methods paragraph](#21-draft-methods-paragraph)
-22. [References](#22-references)
+22. [Second test: visual temporal order judgement (TOJ)](#22-second-test-visual-temporal-order-judgement-toj-test2)
+23. [References](#23-references)
 
 ---
 
@@ -86,7 +87,7 @@ alternative to explore (D44, not built). Critical flicker fusion was excluded (n
 
 **Inspection time in medical research.** Because the answer is untimed, IT measures how fast visual information is
 taken in, independently of motor speed (Johnson et al. 2004; Ebaid et al. 2017; Low et al. 2017). It has been used as
-an outcome in many clinical groups (full list with PubMed IDs in Section 22.2): longer IT in elderly untreated
+an outcome in many clinical groups (full list with PubMed IDs in Section 23.2): longer IT in elderly untreated
 hypertensive patients than in controls (Kalra et al. 1993), in Alzheimer's disease (Deary et al. 1991; Bailon et al.
 2010), Lewy body dementia (Bailon et al. 2010), mild cognitive impairment (Bonney et al. 2006), Parkinson's disease
 (Johnson et al. 2004; Alhassan et al. 2020), stroke (Godefroy et al. 2010) and schizophrenia (Badcock et al. 2004,
@@ -519,8 +520,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 - **Apparent-motion cue at mask onset** (Section 8): to be checked by asking participants.
 - **Reliability, norms and validity** (healthy age norms, known-groups differences in heart disease, convergent
   validity with processing-speed tests, responsiveness) are not established yet (`docs/study_questions.md`).
-- **Second measure.** Visual temporal order judgement is the planned next alternative (D44, design notes in
-  `docs/it_design.md`).
+- **Second measure.** Visual temporal order judgement is built as test 2 (`?test=2`, 0.1.49, D56; Section 22).
 
 ## 20. Development timeline
 
@@ -539,6 +539,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.46 | 2026-12-16 | slow practice round with feedback | D53 |
 | 0.1.47 | 2026-12-16 | practice only on its own button | D54 |
 | 0.1.48 | 2026-12-16 | renamed Temporal Resolution Test | D55 |
+| 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
 
 (D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)
 
@@ -566,12 +567,93 @@ The following is a starting point, to be adapted to the study's actual devices, 
 > with a 95% credible interval, and expressed in frames and milliseconds. [Before the test, participants could
 > complete an optional practice round of six slow trials (1500-400 ms) with feedback.]
 
-## 22. References
+## 22. Second test: visual temporal order judgement (TOJ, `?test=2`)
+
+Added in 0.1.49 (D56; Barna 2026-12-16: "Add the TOJ test to the existing app: a run command option shall switch
+between the current test and the new one"). TOJ was ranked as the second alternative after IT (D44). The plain link
+still runs inspection time; `?test=2` runs TOJ, `?test=1` IT, `?test=0` the old wagon wheel. Everything not listed here
+is shared with IT: platform and 60 Hz check (Section 3), session flow and pause rules (Section 4), physical size from
+the device without calibration (Section 6), answer by tapping a screen half (Section 10), repeat rules
+(Section 11), five languages (Section 14), upload and file names (Section 16). Code: `js/toj.js`; settings `toj*` in
+`js/config.js`, all overridable in the URL.
+
+**Why TOJ.** The person reports which of two stimuli appeared first. Like IT it asks "how much time do you need" and
+not "up to which rate can you follow", so a 60 Hz screen does not cap it for older people. Visual TOJ thresholds are
+clearly longer in older adults and relate to processing speed and to sensory measures (Busey et al. 2010, 261
+participants; Ulbrich et al. 2009). Unlike IT it needs no mask, and the stimulus is two large high-contrast discs.
+
+**Screen.** White background. A bull's-eye fixation mark (6 mm, as in IT, Section 7) at the centre and two empty grey
+rings (placeholders, line 0.6 mm, #777) with centres 20 mm left and right of the centre stay on screen for the whole
+trial, so that only the discs change. Discs: black, 10 mm across, filling a ring.
+
+**Trial.**
+1. Fixation 1000 ms (`tojFixation`): bull's-eye and the two empty rings.
+2. The first disc appears in one ring. After N whole display frames (the onset asynchrony, SOA) the second disc
+   appears in the other ring (`tojMaxFrames` = 20 frames, 333 ms at 60 Hz, is the longest SOA placed).
+3. Both discs stay on for 500 ms after the second onset (`tojHoldMs`), then both disappear together, so only the
+   onsets carry the order.
+4. Untimed answer (timeout 30 s, then the trial is shown again): tap the half of the screen on the side whose disc came
+   FIRST. Each half shows a light grey circle with a dark "1"; kept light so it never looks like a stimulus disc.
+   Answers count from the second onset. Taps within 10 mm of the centre are ignored.
+5. Duration actually shown (as D51 for IT): the SOA used is measured from the frame callbacks (first disc on screen to
+   second disc on screen), in whole frames (CSV `toj_soa_shown_frames`, `toj_soa_shown_ms`).
+
+Sign convention: SOA > 0 = the left disc came first. There are no simultaneous (SOA 0) trials, so every trial has a
+correct answer.
+
+**Protocol (80 trials, about 4-5 min).** 4 warm-up trials at |SOA| 15 frames (250 ms), then 76 main trials, every
+8th an easy one at 15 frames, the rest placed by Psi-marginal (Prins 2013). Which side comes first is balanced in
+random pairs (40 left, 40 right in a full run); Psi then chooses the best |SOA| (1-20 frames) for that side.
+Practice: as IT (D53/D54), an optional "Practice first" button runs 6 slow trials (SOA 40 -> 15 frames) with feedback
+("Correct!" or "the LEFT/RIGHT dot came first") and a slow replay of the trial; not in the estimate.
+
+**Model and estimate.** P(answer "left first" | s) = lapse/2 + (1 - lapse) / (1 + exp(-ln 3 (s - PSS) / JND)),
+s = signed SOA in frames. PSS = point of subjective simultaneity (a side preference in the answers also lands here).
+JND = just noticeable difference: the SOA beyond the PSS at which the order is reported correctly 75% of the time
+without lapses (half the 25-75% distance). The reported result is the JND, the usual TOJ threshold. Grid posterior:
+JND log-uniform 0.25-40 frames (121 points), PSS uniform -8 to 8 frames (step 0.25), lapse 0, 0.01, ..., 0.06.
+Result: posterior median of the JND and its 2.5 / 97.5% quantiles (95% credible interval), in frames and in ms
+(x 1000 / measured Hz); PSS likewise (CSV only). Placement uses a coarser grid (JND 50 points, PSS step 0.5, lapse fixed
+0.04). Above 20 frames the screen shows "> 20 frames". As for IT, the interval is shown only with `?dev=1` (D49).
+
+**Validation.** `tools/toj_ref.py` (numpy, written from the method) produces `tests/fixtures/toj_cases.json`;
+`tests/toj.test.mjs` replays them: placement entropies, the chosen SOA for each side and every estimate value agree with
+the JS to 1e-7. A headless Chrome run (844 x 390 and 667 x 375, 60 Hz) with a simulated observer that read the disc
+onsets from the canvas pixels: 80/80 trials valid, every shown SOA equal to the planned SOA, no console errors, no
+screen scrolls in en, sv, hu.
+
+**Simulation (40 simulated runs per cell, 80 trials, true lapse 0.02).**
+
+| True JND (frames) | True PSS | JND coverage | JND bias | SD of log JND | CI width (hi/lo) | PSS SD (frames) |
+|---|---|---|---|---|---|---|
+| 1.5 | 0 | 85% | -26% | 0.43 | x5.8 | 1.0 |
+| 3 | 0 | 88% | -16% | 0.35 | x3.8 | 1.2 |
+| 3 | 2 | 90% | -14% | 0.31 | x3.9 | 1.2 |
+| 6 | 0 | 95% | -11% | 0.30 | x3.4 | 1.8 |
+| 6 | -3 | 95% | -11% | 0.27 | x2.8 | 1.7 |
+| 10 | 1 | 90% | -8% | 0.25 | x2.4 | 2.7 |
+| 6 (lapse 0.06) | 0 | 90% | -2% | 0.33 | x2.9 | 2.2 |
+
+TOJ is less precise per trial than IT (SD of log threshold about 0.3 against 0.18) because the model has one more
+free parameter (PSS) and the answer is not a two-interval choice. Below about 2 frames (33 ms, young observers) the
+1-frame SOA step limits the estimate. The bias is a fixed fraction (as for IT, from the lapse prior), so it shifts
+all results alike.
+
+**CSV columns (in addition to the shared ones).** `test` = toj; `toj_soa_frames` (planned, signed),
+`toj_soa_shown_frames`, `toj_soa_shown_ms`, `first_side`; `toj_jnd_frames`, `toj_jnd_lo_frames`, `toj_jnd_hi_frames`
+and the same in ms; `toj_jnd_log_sd`; `toj_pss_frames` with `_lo_`/`_hi_` and `toj_pss_ms`; `toj_lapse`;
+`psi_toj_jnd_mean_frames`, `psi_toj_jnd_logsd`, `psi_toj_pss_frames` (placement posterior before the trial).
+`response` is `cw` for the left half, `ccw` for the right half (as in IT); `match` = 1 when the order was right.
+
+**Open points.** Not yet run on a phone; no human data. Disc size, distance and the 500 ms hold are first choices,
+not tuned. Whether the PSS (side bias) is useful on its own, as seen in the older IT testers, is a study question.
+
+## 23. References
 
 Every reference below was checked against PubMed on 2026-12-16 (PMID given), except the one marked otherwise. Links
 go to the DOI.
 
-### 22.1 Sources of the design
+### 23.1 Sources of the design
 
 Inspection time paradigm and its interpretation
 - Vickers D, Nettelbeck T, Willson RJ (1972). Perceptual indices of performance: the measurement of 'inspection time'
@@ -618,7 +700,15 @@ Choice of IT for elderly and cardiac patients (Section 2)
   meta-analysis and systematic review. *Neuropsychology Review* 31(2):312-330. PMID 33428163.
   [doi:10.1007/s11065-020-09463-3](https://doi.org/10.1007/s11065-020-09463-3).
 
-### 22.2 Studies using inspection time in medical research
+Temporal order judgement (Section 22)
+- Busey T, Craig J, Clark C, Humes L (2010). Age-related changes in visual temporal order judgment performance:
+  relation to sensory and cognitive capacities. *Vision Research* 50(17):1628-1640. PMID 20580644.
+  [doi:10.1016/j.visres.2010.05.003](https://doi.org/10.1016/j.visres.2010.05.003). Large age differences in visual TOJ.
+- Ulbrich P, Churan J, Fink M, Wittmann M (2009). Perception of temporal order: the effects of age, sex, and cognitive
+  factors. *Aging, Neuropsychology, and Cognition* 16(2):183-202. PMID 19105053.
+  [doi:10.1080/13825580802411758](https://doi.org/10.1080/13825580802411758). Longer temporal-order thresholds in the elderly.
+
+### 23.2 Studies using inspection time in medical research
 
 | Condition | Study | Finding | PMID, DOI |
 |---|---|---|---|

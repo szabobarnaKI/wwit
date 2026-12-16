@@ -24,6 +24,12 @@ export const TRIAL_COLS = [
   // 0.1.35 inspection time (?test=1): frames shown, measured ms, side of the long line, estimate in frames and ms
   'test', 'it_frames', 'it_frames_shown', 'it_shown_ms', 'long_side', 'it_est_frames', 'it_lo_frames', 'it_hi_frames', 'it_est_ms',
   'it_lo_ms', 'it_hi_ms', 'it_log_sd', 'it_slope', 'it_lapse', 'psi_it_mean_frames', 'psi_it_logsd',
+  // 0.1.49 temporal order judgement (?test=2): signed SOA in frames (> 0 = left disc first), planned and shown;
+  // JND (75% point beyond the PSS) and PSS in frames (and ms), lapse; Psi state before the trial
+  'toj_soa_frames', 'toj_soa_shown_frames', 'toj_soa_shown_ms', 'first_side', 'toj_jnd_frames', 'toj_jnd_lo_frames',
+  'toj_jnd_hi_frames', 'toj_jnd_ms', 'toj_jnd_lo_ms', 'toj_jnd_hi_ms', 'toj_jnd_log_sd', 'toj_pss_frames',
+  'toj_pss_lo_frames', 'toj_pss_hi_frames', 'toj_pss_ms', 'toj_lapse', 'psi_toj_jnd_mean_frames', 'psi_toj_jnd_logsd',
+  'psi_toj_pss_frames',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -32,7 +38,7 @@ export const TRIAL_COLS = [
 // always hold deg/frame (0.1.22 fix: a 0.1.15 run uploaded with rpm values in the _dpf columns).
 export function fitInDpf(fit, meta) {
   const f = { ...(fit ?? {}) };
-  if (!fit || fit.units === 'dpf' || fit.units === 'itframes') return f;
+  if (!fit || fit.units === 'dpf' || fit.units === 'itframes' || fit.units === 'tojframes') return f;
   const hz = f.hz || meta?.calibHz, k = fit.units === 'rpm' ? hz / 6 : hz;   // old units per deg/frame
   const ok = k > 0;   // refresh rate unknown: speed-scaled fit values left blank, the rest kept
   for (const n of ['v50', 'v50se', 'v50lo', 'v50hi', 'v50loWald', 'v50hiWald']) f[n] = ok && Number.isFinite(f[n]) ? f[n] / k : undefined;
@@ -48,6 +54,9 @@ export function trialRows(meta, attempts, fit) {
   const pr = attempts.filter(a => a.valid && a.phase === 'probe');   // 0.1.31 leak check
   const probeN = pr.length, probeShare = probeN ? pr.reduce((n, a) => n + a.match, 0) / probeN : undefined;
   const isIt = fit?.units === 'itframes', itMs = v => (isIt && Number.isFinite(v) ? v * 1000 / (f.hz || meta.calibHz) : undefined);
+  const isToj = fit?.units === 'tojframes' || attempts.some(a => a.tojFrames !== undefined);
+  const fr = v => (isToj && Number.isFinite(v) ? v * 1000 / (f.hz || meta.calibHz) : undefined);
+  const tf = v => (fit?.units === 'tojframes' ? v : undefined);
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
   return attempts.map(a => ({
     session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, app_version: meta.appVersion,
@@ -67,13 +76,23 @@ export function trialRows(meta, attempts, fit) {
     // secondary (Barna 0.1.17): rpm = deg/frame x the run's measured refresh rate / 6
     v50_rpm: toRpm(f.v50), v50_lo_rpm: toRpm(f.v50lo), v50_hi_rpm: toRpm(f.v50hi), fit_converged: f.converged, fit_valid: f.validCurve,
     fit_warnings: (f.warnings ?? []).join('; '), high_n: highN, high_match_share: highShare, response_flipped: attempts.some(x => x.flipped),
-    psi_v50_mean_dpf: isIt ? undefined : a.psiMean, psi_v50_sd_dpf: isIt ? undefined : a.psiSd, probe_n: probeN, probe_match_share: probeShare,
-    test: isIt ? 'it' : 'wheel', it_frames: a.itFrames, it_frames_shown: a.shownFrames, it_shown_ms: isIt ? a.stimMs : undefined,
+    psi_v50_mean_dpf: isIt || isToj ? undefined : a.psiMean, psi_v50_sd_dpf: isIt || isToj ? undefined : a.psiSd, probe_n: probeN, probe_match_share: probeShare,
+    test: isToj ? 'toj' : isIt ? 'it' : 'wheel', it_frames: a.itFrames, it_frames_shown: isToj ? undefined : a.shownFrames, it_shown_ms: isIt ? a.stimMs : undefined,
     long_side: a.itFrames ? (a.dir === 1 ? 'left' : 'right') : undefined,
     it_est_frames: isIt ? f.it : undefined, it_lo_frames: isIt ? f.itLo : undefined, it_hi_frames: isIt ? f.itHi : undefined,
     it_est_ms: itMs(f.it), it_lo_ms: itMs(f.itLo), it_hi_ms: itMs(f.itHi), it_log_sd: isIt ? f.logItSd : undefined,
     it_slope: isIt ? f.slope : undefined, it_lapse: isIt ? f.lapse : undefined,
     psi_it_mean_frames: isIt ? a.psiMean : undefined, psi_it_logsd: isIt ? a.psiSd : undefined,
+    toj_soa_frames: isToj ? a.soa : undefined,
+    toj_soa_shown_frames: isToj && a.shownFrames !== undefined ? a.dir * a.shownFrames : undefined,
+    toj_soa_shown_ms: isToj && Number.isFinite(a.stimMs) ? a.dir * a.stimMs : undefined,
+    first_side: isToj ? (a.dir === 1 ? 'left' : 'right') : undefined,
+    toj_jnd_frames: tf(f.jnd), toj_jnd_lo_frames: tf(f.jndLo), toj_jnd_hi_frames: tf(f.jndHi),
+    toj_jnd_ms: fr(tf(f.jnd)), toj_jnd_lo_ms: fr(tf(f.jndLo)), toj_jnd_hi_ms: fr(tf(f.jndHi)),
+    toj_jnd_log_sd: tf(f.logJndSd), toj_pss_frames: tf(f.pss), toj_pss_lo_frames: tf(f.pssLo), toj_pss_hi_frames: tf(f.pssHi),
+    toj_pss_ms: fr(tf(f.pss)), toj_lapse: tf(f.lapse),
+    psi_toj_jnd_mean_frames: isToj ? a.psiMean : undefined, psi_toj_jnd_logsd: isToj ? a.psiSd : undefined,
+    psi_toj_pss_frames: isToj ? a.psiPss : undefined,
   }));
 }
 
