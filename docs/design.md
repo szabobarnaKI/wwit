@@ -1,0 +1,582 @@
+# Temporal Resolution Test: design document
+
+App version described: **0.1.48** (2026-12-16). Repository `szabobarnaKI/wwit` (the name is historical: the app began
+as a Wagon Wheel Illusion Test). Live app: https://szabobarnaki.github.io/wwit/.
+
+This document is written for someone who was not involved in development and needs to write the Methods/Design
+section of a paper. Every design element is described with its exact parameters and the reason it was chosen.
+Decision numbers (D43, D50, ...) refer to `docs/handoff.md`, where each decision is recorded with the date and the
+request that led to it. Source files are named so every number can be checked in the code.
+
+Contents
+
+1. [Summary](#1-summary)
+2. [Why inspection time: the history of the measure](#2-why-inspection-time-the-history-of-the-measure)
+3. [Platform and display requirements](#3-platform-and-display-requirements)
+4. [Session flow](#4-session-flow)
+5. [Trial structure](#5-trial-structure)
+6. [The stimulus figure](#6-the-stimulus-figure)
+7. [Fixation mark](#7-fixation-mark)
+8. [Backward mask (cover strips)](#8-backward-mask-cover-strips)
+9. [Display timing](#9-display-timing)
+10. [Response](#10-response)
+11. [Trial counts, placement and repeats](#11-trial-counts-placement-and-repeats)
+12. [Psychometric model and estimate](#12-psychometric-model-and-estimate)
+13. [Practice round](#13-practice-round)
+14. [Languages and text](#14-languages-and-text)
+15. [Result screen](#15-result-screen)
+16. [Data output](#16-data-output)
+17. [Repeated runs and retests](#17-repeated-runs-and-retests)
+18. [Parameter reference](#18-parameter-reference)
+19. [Limitations and open questions](#19-limitations-and-open-questions)
+20. [Development timeline](#20-development-timeline)
+21. [Draft Methods paragraph](#21-draft-methods-paragraph)
+22. [References](#22-references)
+
+---
+
+## 1. Summary
+
+The Temporal Resolution Test is a **masked visual inspection time (IT) task** run in the browser of an ordinary
+smartphone held in landscape orientation. On each trial a figure of two lines joined at the top, one line longer than
+the other, is shown for a whole number of display frames and is then covered by a backward mask. The participant
+taps the left or right half of the screen to say which line was longer; there is no time limit for the answer.
+Eighty trials are run (about 5 minutes). The presentation time of each trial is chosen by a Bayesian adaptive
+procedure (Psi-marginal), and the result is the **inspection time: the presentation time, in display frames and in
+milliseconds, at which the participant would be 75% correct** (the midpoint between guessing, 50%, and perfect
+performance), with a 95% credible interval.
+
+The intended use is research on the **severity of neural effects of heart disease**, mainly in elderly patients.
+That target group drove many choices: full-contrast black-on-white stimuli, large lines and buttons, untimed
+answers, half-screen tap targets, no scrolling, and an optional slow practice round.
+
+![Trial sequence](figures/it_trial_sequence.svg)
+
+*Figure 1. One trial, drawn to scale from the app's default geometry (version 0.1.48). The figure in panel 2 has its
+long line on the left. In the app, a small copy of the figure with the long line on the left (in the left half) and
+on the right (in the right half) is shown beside the stimulus as the answer buttons (Section 10).*
+
+## 2. Why inspection time: the history of the measure
+
+The project started (versions 0.1.0 to 0.1.34, 2026-12-13 to 2026-12-15) as a **wagon wheel illusion** test: a
+rotating wheel of dots, and later a radial sinusoidal grating, was shown at increasing speeds and the participant
+reported its direction of rotation; the speed at which the perceived direction reversed was the outcome. This was
+abandoned for a reason that matters for any phone-based test of temporal vision:
+
+- A screen refreshing at 60 Hz can show temporal frequencies only up to 30 Hz (Nyquist limit). Healthy temporal
+  resolution for luminance (critical flicker fusion about 35-45 Hz) lies above that, so healthy observers saw the
+  true direction right up to the physical limit of the display. Pilot runs confirmed this: with the dot wheel the
+  reversal speed (about 12 degrees per frame) was the same for two very different observers and was set by the
+  geometry of the dot pattern, and with the grating healthy observers were at ceiling.
+- 120 Hz could not be used: no web method held a phone at 120 Hz for more than about 3 seconds after the last touch
+  (Samsung Galaxy S22), which is too short for elderly participants. The whole app was therefore fixed at 60 Hz (D34).
+- Lowering contrast or shortening the wheel would have moved thresholds off the ceiling, but elderly patients need
+  good contrast and the wheel needed seconds to be judged (D42).
+
+A literature review (2026-12-15) ranked replacements that work at 60 Hz. Tests of the form "up to what rate can you
+still see X" (wagon wheel, flicker fusion) are capped at 30 Hz on a phone. Tests of the form "how short an exposure do
+you need" are not, because older adults need many frames. **Masked inspection time** ranked first because it has (a)
+a long literature on ageing, cognition and mild cognitive impairment, including prediction of everyday function in
+people aged 74-88 (Bonney et al. 2006; Gregory et al. 2009; Deary & Stough 1996), (b) thresholds in older adults of
+several frames at 60 Hz, so no ceiling, (c) full-contrast black-on-white figures, and (d) a two-alternative left/right
+answer that fitted the existing two-button screen. Processing speed is among the domains most affected in heart
+failure, which is the construct IT targets. **Visual temporal order judgement** ranked second and is kept as the next
+alternative to explore (D44, not built). Critical flicker fusion was excluded (needs a dedicated LED device).
+
+IT became the default test on 2026-12-15 (version 0.1.35, D43). The wagon wheel can still be run with `?test=0` but
+is not described further here. The app was renamed Temporal Resolution Test in 0.1.48 (D55).
+
+## 3. Platform and display requirements
+
+**Web app.** The test is a static web page (HTML/JavaScript, no server-side code) opened in the phone's browser
+(Android Chrome, iPhone Safari or Chrome). It was chosen over a native app for speed of development and because it
+runs on both platforms without installation. Results stay on the phone until the participant presses an upload
+button (Section 16).
+
+**Refresh rate: 60 Hz, checked before every run.** Stimulus durations are counted in display frames, so the refresh
+rate must be known and stable. Before the instructions (and again after any pause) the app draws an animation for
+3 s and measures the interval between `requestAnimationFrame` callbacks (first 0.5 s discarded as warm-up). The run is
+allowed only if the median rate is **55-65 Hz** (`minHz`, `maxHz`). Phones running at 90 or 120 Hz are refused with a
+hint to change the display setting (Samsung: "Motion smoothness > Standard"). Reason: at 120 Hz the S22 dropped to
+60 Hz a few seconds after each touch, which would silently halve or double durations (D33, D34). The measured median
+frame duration of this check (`calib_hz`, about 16.7 ms) is the unit used to convert frames to milliseconds.
+
+**Physical size without calibration.** All stimulus sizes are specified in millimetres. The scale (pixels per mm)
+comes from the device, not from a calibration step: an iPhone table keyed by CSS screen size and pixel ratio
+(Apple specifications), and for Android the model code from the browser's User-Agent Client Hints looked up in a
+pixel-density table (currently the Galaxy S22, 425 ppi). Unknown Android models fall back to the nominal 160 CSS px per
+inch (about +-15%). The method and its expected accuracy are written to the data (`js/screensize.js`). A credit-card
+calibration step was considered and **rejected by the PI**, because it adds a difficult step for elderly patients
+(D4). For a study, the phone models used must be in the tables (see Section 19).
+
+**Viewing conditions set by the app.** Landscape orientation only (a "turn the phone sideways" message appears in
+portrait; Android also locks landscape in full screen). Full screen is requested, and a screen wake lock keeps the
+display on. All screens are white (`#fff`) with black text and stimuli (D28: earlier grey backgrounds were hard to
+read for elderly readers). Viewing distance and ambient light are not controlled by the app; the protocol of a study
+should fix them (for example, phone held at a comfortable reading distance, about 30-40 cm, in normal room light).
+
+## 4. Session flow
+
+1. **Start screen.** Title, language button (Section 14), participant ID (typed or scanned from a QR code; the
+   phone remembers the last ID and offers "Change participant", D29), and the phone ID (a random 8-character code
+   made once per phone, D31).
+2. **Display check** (Section 3): refresh rate and frame stability; OK only at 55-65 Hz.
+3. **Instructions** (one screen, no scrolling): look at the mark in the middle; a figure with two lines flashes
+   very briefly and is then covered by a pattern; tap the left half of the screen if the left line was longer, the
+   right half if the right line was longer; take your time; if unsure, guess. The screen states the number of trials
+   and the approximate duration. Two buttons: **Start** (test at once) and **Practice first** (Section 13).
+4. **Test**: 80 trials (Section 11). A small trial counter is shown only in the blank interval between trials.
+5. **Result screen** (Section 15) with upload and, for administrators, download buttons.
+
+If the app is hidden (phone call, home button) or the refresh rate changes during the run, the run pauses; "Resume"
+repeats the display check and continues with the remaining trials. The interrupted trial is shown again later.
+
+## 5. Trial structure
+
+| Phase | Duration | Screen |
+|---|---|---|
+| Fixation | 1000 ms (`itFixation`) | bull's-eye fixation mark in the centre; answer buttons become active (black) |
+| Target | N display frames, N = 1-30 in the main trials (16.7-500 ms at 60 Hz) | figure + fixation mark |
+| Mask | 500 ms (`itMaskMs`) | two zig-zag bars over both lines + fixation mark |
+| Answer | untimed (time-out 30 s, `itTimeout`) | fixation mark only; answers accepted from mask onset |
+| Inter-trial interval | 500 ms (`iti`) | fixation mark only; chosen button stays blue; trial counter shown |
+
+A trial lasts about 3.5 s on average. The figure, mask and fixation mark are drawn on one full-screen canvas,
+centred. The fixation mark stays on screen during the whole trial (Section 7).
+
+**Why untimed answers.** The measure is the presentation time needed to make the discrimination, not how fast the
+answer is given. Elderly participants must be able to answer at their own pace without losing the trial. Response
+time from mask onset is still recorded (`rt_ms`) but not used in the estimate.
+
+## 6. The stimulus figure
+
+**Shape.** The figure is the classic inspection-time "Pi" figure (Vickers, Nettelbeck & Willson 1972): two lines
+hanging from a horizontal cross bar, one clearly longer than the other. The participant reports which side was
+longer. The task is a simple, untimed two-alternative forced choice (2AFC) that needs no reading, no counting and no
+motor speed, which is why it has been used across age groups and in cognitive ageing research. Its difficulty
+depends only on how long the figure is visible before it is masked.
+
+**Default geometry (0.1.48, `js/it.js` `itFigureFrom`)**
+
+| Element | Size | Config key |
+|---|---|---|
+| Long line | 30 mm | fixed |
+| Short line | **25 mm** | `itShortMm` |
+| Line width (all lines and cross bar) | 3 mm | `itLineMm` |
+| Distance between the tops of the two lines | 16 mm (centre to centre) | fixed |
+| Outward tilt of each line | 12 degrees (each foot turned away from the midline) | `itShape` = 1, `itTiltDeg` |
+| Vertical placement | top of the figure 15 mm above the screen centre | fixed |
+| Colour | black (#000) on white (#fff), Michelson contrast about 1 | fixed |
+| Side of the long line | left or right, balanced in random pairs | per trial |
+
+**Why each element looks as it does**
+
+- *Black on white, full contrast.* The target group is elderly patients, many with reduced contrast sensitivity or
+  cataract. The PI required good contrast (D42), and full contrast makes the result reflect timing rather than
+  contrast detection.
+- *Line width 3 mm.* The first version used 1.5 mm lines. After the first run the developer reported "the lines were
+  quite narrow, difficult to see", so the width was doubled in 0.1.36 (D45). At 35 cm, 3 mm is about 0.5 degrees of
+  visual angle, easily resolved with presbyopic or mildly impaired vision.
+- *Diverging lines (open Lambda, 12 degrees) instead of parallel lines.* With two parallel thick black lines the
+  developer found it "very difficult to focus with both eyes" (a repetitive vertical pattern invites binocular
+  mis-fusion, the "wallpaper" effect). Turning each line 12 degrees outwards removes the repetition while keeping the
+  left/right length comparison unchanged. Introduced as an option in 0.1.37 (D46) and made the default in 0.1.39
+  (D48) together with the bull's-eye fixation mark.
+- *Long line 30 mm, short line 25 mm (difference 5 mm, about 17%).* The length difference sets how hard the
+  discrimination is at a given duration. It must be large enough that every participant can do it perfectly when the
+  figure is shown long (so errors come from too little time, not from poor length discrimination), but small enough
+  that young healthy observers do not reach the 1-frame floor. Pilot evidence (developer, young adult, Galaxy S22,
+  60 Hz; same figure otherwise):
+
+  | Short line | Runs | Inspection time | Observation |
+  |---|---|---|---|
+  | 20 mm (default 0.1.36-0.1.43) | 3 | 0.73, 0.80, 0.64 frames | at the floor: 22/24, 29/34 and 56/62 correct at the shortest possible duration, 1 frame |
+  | 25 mm | 1 | 2.0 frames (95% CrI 1.2-3.2) | off the floor |
+
+  The 0.1.42 run (parallel vs diverging lines and fixation mark changed, short line still 20 mm) showed that the
+  short-line length, not the shape or the fixation mark, decided whether the result sat at the floor. The default was
+  therefore changed to 25 mm in 0.1.44 (D50). A floor matters because a 60 Hz display cannot show anything shorter
+  than one frame (16.7 ms): if healthy people are at 1 frame, the test cannot separate them, and less impaired
+  patients would be indistinguishable from healthy controls. With 25 mm, all items still have a perfect or near-perfect
+  score at 24 frames (400 ms) (13 of 13 in the developer's 25 mm run). First pilot runs in older adults were well off the floor and below
+  the 30-frame ceiling; those data are kept in the private data repository and are not reported here.
+- *Size in millimetres from the device, centred.* The figure has the same physical size on every supported phone
+  (Section 3), so visual angle depends only on viewing distance.
+
+## 7. Fixation mark
+
+**Default: a 6 mm bull's-eye with a cross hair** (black disc, white cross, black centre dot; `itFix` = 1), drawn at
+the screen centre on top of everything for the **whole trial**: fixation, target, mask and answer phases.
+
+- *Why this shape.* The developer asked for a fixation mark that "makes it easier to look at the screen" from the
+  viewing distance. The bull's-eye with cross hair is the fixation target that gave the most stable fixation among
+  several shapes tested by Thaler et al. (2013) (D47).
+- *Why for the whole trial.* The mark is identical in every phase, so its presence carries no information about the
+  answer, and keeping it on screen means the eyes have a constant anchor between the two lines. The onset of the
+  target is the only change at the centre of interest.
+- *Where it sits.* The centre of the mark is at the screen centre, between the two lines, 15 mm below the top of the
+  figure, so both lines are at the same distance from fixation. At 35 cm the lines lie about 2 to 3.5 degrees from
+  fixation (parafoveal), and the whole figure spans about 5 degrees.
+
+Before 0.1.38 the fixation was a small cross shown only during the 1000 ms fixation phase (`itFix` = 0, still
+available).
+
+## 8. Backward mask (cover strips)
+
+After the target, both lines are covered for 500 ms by **two identical zig-zag ("lightning") bars**, one along each
+line, drawn in place of the figure (the cross bar is not redrawn). Each bar:
+
+- follows the axis of its line (tilted 12 degrees like the line), from 1 mm above the top of the line to 2 mm below
+  the end of the **long** line (33 mm along the axis);
+- zig-zags six times with an amplitude of 1.6 mm either side of the axis;
+- has a stroke width of 2 x (1.6 + line width / 2 + 0.8) = 7.8 mm, so the black stroke covers the full width of the
+  line everywhere along the zig-zag, with 0.8 mm to spare.
+
+**Why a mask.** Without a mask, the image of the figure persists in the visual system (iconic memory) after it
+leaves the screen, so presentation time would not limit how long the information is available. A backward mask that
+overlaps the figure's contours stops further processing at mask onset; that is what makes inspection time a measure
+of processing speed (Vickers et al. 1972; Deary & Stough 1996).
+
+**Why these masks.** Both bars are identical and both extend past the end of the long line, so the mask itself gives
+no cue to which line was longer. The zig-zag gives the mask strong contours at many orientations over the exact place
+of both lines. In 0.1.35 a 0.1 mm edge of the line could remain visible at the peaks of the zig-zag; the stroke rule
+above was introduced in 0.1.36 to make sure the line is always fully covered (D45). After the first run the developer
+confirmed that "the masks were ok, nothing revealed the length of the lines".
+
+**Known risk.** In masked IT, some observers learn to use an apparent-motion cue at mask onset (the short line seeming
+to "grow" into the mask). Testers should be asked after the run; if common, flash masks from the IT literature are
+the alternative (Section 19).
+
+## 9. Display timing
+
+**Frame-locked presentation.** The duration of the target is specified as a whole number of display frames, never in
+milliseconds. The app draws on a canvas inside the browser's `requestAnimationFrame` loop, which calls the drawing code
+once per display refresh. On callback 0 to N-1 the figure is drawn, on callback N the mask is drawn, and from then on
+the mask is redrawn every frame for 500 ms. A frame drawn in callback *k* reaches the screen at the next refresh, so
+the figure is visible from about the time of callback 1 to the time of callback N+1.
+
+**Duration actually shown (since 0.1.45).** The app records the timestamp of every callback during the target. The
+duration used for the trial is the time from callback 1 to callback N+1, converted to whole frames with the median
+frame duration from the display check (`it_frames_shown`, at least 1; milliseconds in `it_shown_ms`). If the
+browser drops a frame, the figure stays on screen one frame longer than planned; the trial is then **scored at the
+duration actually shown**, not discarded (D51, PI's decision: "use the duration actually shown rather than dropping
+the measurement"). Before 0.1.45 such trials were invalid and repeated. In practice frame drops are rare: in the
+first 320 trials on the Galaxy S22 every trial was frame-exact, and pilot runs on iPhones had 0-2 trials per run with
+one frame more or fewer than planned. Both the planned (`it_frames`) and shown (`it_frames_shown`) frame counts are in
+the data, and the full per-frame timestamp log is exported separately (Section 16).
+
+**Reasons for this approach.** Browser timing on phones is not guaranteed; a `setTimeout`-based duration would be
+rounded to frames anyway, and a dropped frame would change the duration without trace. Counting frames and logging
+callback timestamps is the approach recommended for brief stimuli in web experiments (Anwyl-Irvine et al. 2020;
+Pronk et al. 2019). A known limitation is that callback timestamps measure when the browser presents frames, not when
+pixels change; LCD and OLED panels differ in pixel response time (Section 19).
+
+**Other timing safeguards.**
+
+- All page layout changes (button state, counter) are made at fixation onset, never during the target, and the
+  screen is redrawn every frame during fixation and blanks, so the display is already producing a frame per refresh
+  when the target appears (lessons from the wagon wheel versions, which lost one frame at stimulus onset in 11 of 61
+  trials before this was fixed).
+- If the median frame rate during a trial is outside 55-65 Hz, the trial is invalid and the run pauses with a
+  message; Resume repeats the display check.
+- Rotation or resizing of the screen during a trial makes it "interrupted" (invalid, repeated later).
+
+## 10. Response
+
+- **Answer buttons.** The left and right halves of the screen are the two buttons. Each half shows a small copy of
+  the figure (about half size) with the long line on that side: left half = "left line longer", right half = "right
+  line longer". The pictures make the response mapping obvious without reading, which matters for elderly
+  participants and across languages. They are present during the whole trial in both halves, so they carry no
+  information about the current answer.
+- **Large targets.** The whole half of the screen counts, except a circle of 10 mm radius around the centre (taps on
+  the figure itself are ignored). The PI required the interface to be robust for elderly patients (D11).
+- **When answers count.** Taps are accepted only from mask onset; the first tap is the answer, and both buttons then
+  turn grey until the next trial, so a double tap cannot answer the next trial. The chosen button turns blue, with a
+  40 ms vibration where the phone supports it.
+- **Time-out.** If no answer is given within 30 s after the mask, the trial is invalid and repeated later.
+- **Scoring.** Correct = the half on the side of the long line.
+
+## 11. Trial counts, placement and repeats
+
+| Block | Trials | Presentation time | Purpose |
+|---|---|---|---|
+| Warm-up | 4 (`itWarmup`) | 24 frames (400 ms, `itWarmFrames`) | let the participant learn the task on easy items |
+| Main | 76 (`itTrials`) | chosen by Psi-marginal, 1-30 frames | estimate the threshold |
+| of which "easy" | every 8th main trial (`itEasyEvery`), i.e. 9 trials | 24 frames | keep motivation in elderly participants; inform the lapse rate |
+| **Total** | **80** | | about 5 minutes |
+
+All 80 trials (warm-up and easy ones included) enter the estimate. The side of the long line is balanced in random
+pairs (each consecutive pair has one left and one right, in random order).
+
+**Placement: Psi-marginal (Prins 2013).** Before each placed trial, the app computes, for every candidate duration
+1, 2, ..., 30 frames, the expected entropy of the posterior distribution of the threshold after the next answer, and
+shows the duration with the smallest expected entropy. This is the Psi method of Kontsevich & Tyler (1999) in its
+"marginal" form: only the threshold is targeted, while the slope is treated as a nuisance parameter. The placement
+posterior uses a grid of 60 thresholds (log-spaced, 0.5-60 frames), 16 slopes (log-spaced, 1-10) and a fixed lapse
+rate of 0.04. It is updated after every valid trial with the duration actually shown. The upper limit of 30 frames
+(500 ms) keeps the stimulus brief; older adults' IT in the literature lies well below this.
+
+**Why 80 trials.** Simulations of the full procedure (60 simulated runs per condition, true slope 3, lapse 0.02;
+`docs/it_design.md`) gave, for the log threshold, a standard deviation of 0.26-0.30 with 60 trials and 0.17-0.20 with
+80 trials (about 18% of the threshold), with credible-interval coverage of 95-98%. 80 trials, about 5 minutes, was
+judged the longest acceptable for elderly patients.
+
+**Repeats of invalid trials.** A trial is invalid if it was interrupted (app hidden, screen rotated or resized),
+timed out (30 s), or ran at the wrong refresh rate. Invalid trials are added again at the end of the queue, at most
+twice per trial (`maxRepeats` = 2) and at most 25 times per run (`maxExtra`). Invalid trials are kept in the data with
+the reason (`invalid_reason`) but do not enter the estimate. Since 0.1.45 a dropped frame does not make a trial
+invalid (Section 9).
+
+**Minimum data.** A result is shown only if at least 20 valid trials exist (`itMinFit`).
+
+## 12. Psychometric model and estimate
+
+**Model.** For a presentation time of *x* frames, the probability of a correct answer is
+
+  P(correct | x) = 1/2 + (1/2 - λ) · F(x),  F(x) = 1 / (1 + exp(-β (ln x - ln α)))
+
+a logistic function of log duration with guess rate 1/2 (two alternatives), lapse rate λ (errors from inattention at
+any duration), slope β and threshold α. **The inspection time is α**, the duration at which F = 1/2, that is 75% correct
+in the absence of lapses. The log-duration scale was chosen because thresholds of young and old people differ by a
+factor rather than by a fixed amount.
+
+**Estimate.** After the run, a grid posterior is computed from all valid trials: α on 121 log-spaced points from
+0.5 to 60 frames, β on 16 log-spaced points from 1 to 10, λ on 0, 0.01, ..., 0.06 (prior uniform on each grid, i.e.
+log-uniform in α and β). λ and β are marginalised out. Reported:
+
+- **IT** = the median of the marginal posterior of α, in frames (`it_est_frames`) and in ms = frames x 1000 / measured
+  refresh rate (`it_est_ms`);
+- **95% credible interval** = the 2.5% and 97.5% quantiles of the marginal (`it_lo_*`, `it_hi_*`), by linear
+  interpolation of ln α over the cumulative distribution;
+- posterior SD of ln α (`it_log_sd`), posterior mean slope and lapse (`it_slope`, `it_lapse`);
+- warnings if the upper limit reaches the longest duration shown (30 frames) or the lower limit reaches the bottom of
+  the grid (faster than 1 frame).
+
+**Why these choices.** The Bayesian grid estimate works with few trials, gives a credible interval for each run, and
+does not fail when all answers at a duration are correct. The lapse rate is estimated rather than fixed, but limited
+to 0-0.06: simulations showed that allowing lapses up to 0.1 widened the interval (x2.8 vs x2.6 ratio of upper to
+lower limit) and shifted the estimate by -9 to -11% instead of -6 to -8%. The slope prior 1-10 replaced an initial
+0.5-20, which made the interval much wider (x4.5-7.5). The small negative bias is a property of the lapse prior and is
+the same factor at every threshold level, so it does not change rankings or group comparisons.
+
+**Simulated performance of the chosen setting (80 trials)**
+
+| True slope | SD of ln(IT) | CI upper/lower ratio | Coverage of 95% CrI | Bias |
+|---|---|---|---|---|
+| 1.5 | 0.33 | x3.5 | not reported | not reported |
+| 3 | 0.17-0.20 | x2.6-2.7 | 95-98% | -6 to -8% |
+| 6 | 0.11 | x2.1 | not reported | not reported |
+
+Bias depends on the true lapse rate: -9% with no lapses, -1% at 0.05, +5% at 0.08.
+
+**Validation of the code.** The JavaScript implementation (`js/it.js`) is checked against an independent reference
+written in Python/numpy (`tools/it_ref.py`): expected entropies, chosen durations and the final estimates agree to
+1e-7 on stored test cases (`tests/it.test.mjs`, run with `npm test`). Real pilot runs were re-analysed with the
+reference and reproduced exactly.
+
+## 13. Practice round
+
+Added in 0.1.46 (D53) after the first older testers, one of whom made errors at long durations early in the run and
+appeared to learn the task during it. A slow practice was chosen over an explanatory video because it lets the person
+try both answers and receive feedback.
+
+- **Optional** (0.1.47, D54): the instructions screen has **Start** (test at once) and **Practice first**. The PI
+  wanted participants who already know the task, for example on a retest, not to have to practise every time.
+- **6 trials**, long line balanced (3 left, 3 right) in random order.
+- **Slowing presentation**: 90, 69, 52, 40, 31, 24 frames (1.5 s down to 400 ms, geometric steps); the last equals the
+  warm-up duration of the test.
+- Same fixation, figure, mask and answer screen as the test.
+- **Feedback** after each answer: "Correct!" or "The LEFT/RIGHT line was longer", with the figure shown again
+  **unmasked** for 2.5 s.
+- At the end: "Practice finished: k of 6 correct", with **Practise again** or **Start the test**. Rounds can be
+  repeated as often as wanted.
+- Practice trials are **not** part of the test or the estimate. The scores of the practice rounds before a run are
+  stored in the run's protocol record (for example `practice: "4/6 5/6 6/6"`).
+
+## 14. Languages and text
+
+All on-screen text is available in **English, Swedish, Norwegian (Bokmål), Danish and Hungarian** (Hungarian in the
+formal form) (0.1.30, D38). Language choice: a URL parameter `?lang=xx` if given, otherwise the language last chosen
+on this phone, otherwise the first supported language of the phone's settings, otherwise English. A flag button on
+the start screen opens a popup of five large flags (0.1.41-0.1.43, D50-D52); the choice is remembered. Numbers on
+screen use the local decimal comma; the data files are always in English with decimal points. The language used is
+stored with each run. Instructions and results fit every screen without scrolling in all languages (checked at
+several phone sizes). The start screen title shows the English name, with the translated name in smaller letters in
+brackets (D51).
+
+## 15. Result screen
+
+The result screen shows the inspection time in frames ("Inspection time (75% correct)"), its value in milliseconds at
+the measured refresh rate, and a plot of the proportion correct per duration with the fitted curve. The 95% credible
+interval is computed and stored but **hidden from participants**; it is shown only in development mode (`?dev=1`)
+(0.1.40, D49). Results above 30 frames are shown as "> 30 frames", because they are extrapolated beyond the longest
+duration shown.
+
+## 16. Data output
+
+Each run produces two CSV files, named `wwit_<participant ID>_<phone ID>_<start time>_trials.csv` and `..._frames.csv`.
+
+**Trials file** (one row per trial shown, invalid ones included). Main IT columns:
+
+| Column | Meaning |
+|---|---|
+| `session_id`, `user_id`, `device_id`, `app_version`, `started_at` | run identification (participant ID as typed; random phone ID) |
+| `protocol` | JSON with every parameter used (all of Section 18), the figure geometry, language and practice scores |
+| `seed` | random seed (side order) |
+| `calib_hz`, `screen_w`, `screen_h`, `dpr`, `user_agent` | display check and device |
+| `order`, `trial`, `attempt` | order shown, scheduled trial number, repeat number |
+| `level_phase` | `warmup`, `easy` or `psi` |
+| `test` | `it` |
+| `it_frames`, `it_frames_shown`, `it_shown_ms` | planned frames, frames actually shown, time actually shown |
+| `long_side`, `response`, `match`, `rt_ms` | correct side, answer (`cw` = left half, `ccw` = right half; names kept from the wheel test), correct (1/0), response time from mask onset |
+| `n_frames`, `mean_hz`, `median_interval_ms`, `max_interval_ms`, `dropped_frames`, `gaps_over_25ms` | frame statistics of the trial |
+| `valid`, `invalid_reason`, `requeued` | validity and repeat |
+| `psi_it_mean_frames`, `psi_it_logsd` | placement posterior before the trial |
+| `it_est_frames`, `it_lo_frames`, `it_hi_frames`, `it_est_ms`, `it_lo_ms`, `it_hi_ms`, `it_log_sd`, `it_slope`, `it_lapse`, `fit_n`, `fit_valid`, `fit_warnings` | run result (same on every row) |
+
+Wagon-wheel columns (`speed_*`, `v50_*`, ...) are empty in IT runs.
+
+**Frames file**: one row per display frame of every trial (`t_ms`, `interval_ms`), for independent timing checks.
+
+**Storage and upload.** Runs are stored in the phone's browser. After the run the participant presses **Upload**,
+which is also the consent to send; the text under the button says what is sent (participant ID, answers, phone model;
+no name is required). Files go through a small Cloudflare Worker into a **private** GitHub repository
+(`runs/<participant ID>/<phone ID>/`); the app's code is public and holds no credentials, and an upload can never
+overwrite an existing file. Failed uploads are retried automatically. Download buttons are hidden from participants
+(shown by a long press on the result or `?admin=1`). For a study, the participant ID should be a pseudonymous code,
+and the data route must be approved by the institution (both GitHub and Cloudflare are US companies).
+
+## 17. Repeated runs and retests
+
+- **Within a run**: invalid trials are repeated (Section 11); the practice can be repeated (Section 13).
+- **Between runs**: a participant may run the test any number of times. Each run is a separate file, identified by
+  participant ID, phone ID and start time, so repeated runs of one person and people who type the same ID on
+  different phones never mix (D31). The phone remembers the last participant to make repeated testing quick.
+- **Test-retest reliability has not been established yet.** A formal reliability study (within-day and
+  between-day, intraclass correlation, standard error of measurement, practice effects across sessions) is needed. The
+  validation questions a study must answer are listed in `docs/study_questions.md` (written for the wheel test; the
+  same questions apply to IT).
+
+## 18. Parameter reference
+
+All defaults are in `js/config.js`. Any value can be overridden in the URL for piloting (for example
+`?itShortMm=20&itTrials=60`); overrides are recorded in the `protocol` column, so every run documents its own settings.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `test` | 1 | 1 = inspection time, 0 = wagon wheel |
+| `itShortMm` | 25 | short line, mm (long line fixed at 30) |
+| `itLineMm` | 3 | line width, mm |
+| `itShape` / `itTiltDeg` | 1 / 12 | diverging lines, outward tilt in degrees (0 = parallel Pi) |
+| `itFix` | 1 | bull's-eye for the whole trial (0 = small cross before the target only) |
+| `itFixation` | 1000 | fixation, ms |
+| `itMaskMs` | 500 | mask, ms |
+| `itTimeout` | 30000 | answer time-out, ms |
+| `iti` | 500 | blank between trials, ms |
+| `itWarmup` / `itWarmFrames` | 4 / 24 | warm-up trials and their duration (frames) |
+| `itTrials` | 76 | main trials |
+| `itEasyEvery` | 8 | every 8th main trial at `itWarmFrames` |
+| `itMaxFrames` | 30 | longest duration placement may choose |
+| `itAlphaMin`, `itAlphaMax`, `itAlphaN`, `itFitAlphaN` | 0.5, 60, 60, 121 | threshold grid (frames): placement and estimate |
+| `itBetaMin`, `itBetaMax`, `itBetaN` | 1, 10, 16 | slope grid |
+| `itPsiLapse` | 0.04 | lapse assumed for placement |
+| `itLapseMax`, `itLapseStep` | 0.06, 0.01 | lapse grid for the estimate |
+| `itMinFit` | 20 | minimum valid trials for a result |
+| `itPractice`, `itPracticeStart`, `itPracticeEnd`, `itPracticeFeedbackMs` | 6, 90, 24, 2500 | practice round |
+| `targetHz`, `minHz`, `maxHz` | 60, 55, 65 | required refresh rate |
+| `maxRepeats`, `maxExtra` | 2, 25 | repeats of invalid trials per trial / per run |
+| `lang` | (phone) | en, sv, nb, da, hu |
+| `dev`, `admin` | off | show credible interval; show download buttons |
+
+## 19. Limitations and open questions
+
+- **Display technology.** Callback timestamps show when frames are presented, not when pixels change. LCD panels
+  (for example iPhone 8, SE 2nd/3rd generation, XR, 11) respond more slowly than OLED panels (Galaxy S22, newer iPhones), which
+  can lengthen the effective presentation of a 1-2 frame target. Norms should be per display type, or a study should
+  use one phone model. A slow-motion video check of the actual flash length on the study phones is still open.
+- **Phone models.** Physical size is exact only for models in the tables; Android models used in a study must be
+  added (`ANDROID_PPI` in `js/screensize.js`).
+- **Viewing distance and lighting** are not controlled by the app and must be fixed by the study protocol.
+- **Side bias.** Some participants prefer one answer when unsure. The 2AFC model assumes no bias; a bias shifts the
+  estimate only a little in the pilot data, but a model with a side criterion may be worth reporting as a sensitivity
+  analysis.
+- **Floor in young fast observers.** With a 25 mm short line young adults are off the floor, but the fastest may
+  still approach 1-2 frames. They are not the target group.
+- **Apparent-motion cue at mask onset** (Section 8): to be checked by asking participants.
+- **Reliability, norms and validity** (healthy age norms, known-groups differences in heart disease, convergent
+  validity with processing-speed tests, responsiveness) are not established yet (`docs/study_questions.md`).
+- **Second measure.** Visual temporal order judgement is the planned next alternative (D44, design notes in
+  `docs/it_design.md`).
+
+## 20. Development timeline
+
+| Version | Date | Change | Decision |
+|---|---|---|---|
+| 0.1.0-0.1.34 | 2026-12-13 to 15 | wagon wheel illusion test (see Section 2) | D1-D42 |
+| 0.1.35 | 2026-12-15 | masked inspection time, default test; 80 trials, Psi-marginal, Bayesian estimate | D43 |
+| 0.1.36 | 2026-12-15 | lines 3 mm (were 1.5); mask always covers the line | D45 |
+| 0.1.37 | 2026-12-15 | option: diverging lines (12 degrees) | D46 |
+| 0.1.38 | 2026-12-15 | option: bull's-eye fixation for the whole trial | D47 |
+| 0.1.39 | 2026-12-15 | diverging lines and bull's-eye become defaults | D48 |
+| 0.1.40 | 2026-12-15 | credible interval hidden on the result screen | D49 |
+| 0.1.41-0.1.43 | 2026-12-15 | flag language picker | D50-D52 |
+| 0.1.44 | 2026-12-15 | short line 25 mm (was 20) | D50 |
+| 0.1.45 | 2026-12-15 | trials with a dropped frame scored at the duration actually shown | D51 |
+| 0.1.46 | 2026-12-16 | slow practice round with feedback | D53 |
+| 0.1.47 | 2026-12-16 | practice only on its own button | D54 |
+| 0.1.48 | 2026-12-16 | renamed Temporal Resolution Test | D55 |
+
+(D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)
+
+**Studies must report the app version.** Every data row carries `app_version`; results from versions before 0.1.44
+(20 mm short line) or before 0.1.39 (parallel lines, small cross) are not comparable with later versions.
+
+## 21. Draft Methods paragraph
+
+The following is a starting point, to be adapted to the study's actual devices, setting and version.
+
+> Visual inspection time was measured with the Temporal Resolution Test (version 0.1.48), a browser-based task run on
+> a smartphone at a refresh rate of 60 Hz (checked before each run; runs were allowed at 55-65 Hz). The phone was held
+> in landscape orientation at about [35] cm in [normal room lighting]. Stimuli were black on a white background and
+> sized in millimetres from the device's known pixel density. On each trial a bull's-eye fixation mark (6 mm) was shown
+> for 1000 ms and stayed on screen throughout the trial. A figure consisting of a horizontal bar and two lines, each
+> turned 12° outwards (3 mm wide; one 30 mm and one 25 mm long; long line left or right in random balanced order), was
+> then presented for a whole number of display frames and immediately followed by a 500 ms backward mask of two
+> zig-zag bars covering both lines over the full length of the longer line. Participants indicated, without time
+> limit, which line had been longer by tapping the corresponding half of the screen. Each run comprised 80 trials:
+> four warm-up trials and every eighth subsequent trial were presented for 24 frames (400 ms); the remaining 67 trial
+> durations (1-30 frames) were chosen by the Psi-marginal adaptive method (Prins, 2013). Presentation times were
+> verified from frame timestamps, and each trial was scored at the duration actually displayed. Inspection time was
+> defined as the presentation time yielding 75% correct responses, estimated as the posterior median of the threshold
+> of a logistic psychometric function of log duration (guess rate 0.5; slope and lapse rate, 0-0.06, marginalised),
+> with a 95% credible interval, and expressed in frames and milliseconds. [Before the test, participants could
+> complete an optional practice round of six slow trials (1500-400 ms) with feedback.]
+
+## 22. References
+
+- Anwyl-Irvine A, Dalmaijer ES, Hodges N, Evershed JK (2021). Realistic precision and accuracy of online experiment
+  platforms, web browsers, and devices. Behavior Research Methods 53:1407-1425.
+- Bonney KR, Almeida OP, Flicker L, et al. (2006). Inspection time in non-demented older adults with mild cognitive
+  impairment. Neuropsychologia 44. doi:10.1016/j.neuropsychologia.2005.12.002
+- Deary IJ, Stough C (1996). Intelligence and inspection time: achievements, prospects, and problems. American
+  Psychologist 51:599-608.
+- Gregory T, Callaghan A, Nettelbeck T, Wilson C (2009). Inspection time predicts individual differences in everyday
+  functioning among elderly adults. Australasian Journal on Ageing 28.
+  doi:10.1111/j.1741-6612.2009.00366.x
+- Kontsevich LL, Tyler CW (1999). Bayesian adaptive estimation of psychometric slope and threshold. Vision Research
+  39:2729-2737.
+- Prins N (2013). The psi-marginal adaptive method: how to give nuisance parameters the attention they deserve (no
+  more, no less). Journal of Vision 13(7):3.
+- Pronk T, Wiers RW, Molenkamp B, Murre J (2020). Mental chronometry in the pocket? Timing accuracy of web
+  applications on touchscreen and keyboard devices. Behavior Research Methods 52:1371-1382.
+- Thaler L, Schütz AC, Goodale MA, Gegenfurtner KR (2013). What is the best fixation target? The effect of target
+  shape on stability of fixational eye movements. Vision Research 76:31-42. doi:10.1016/j.visres.2012.10.012
+- Vickers D, Nettelbeck T, Willson RJ (1972). Perceptual indices of performance: the measurement of "inspection time"
+  and "noise" in the visual system. Perception 1:263-295.
+- Waiter GD, Fox HC, Murray AD, et al. (2008). Is retaining the youthful functional anatomy underlying speed of
+  information processing a signature of successful cognitive ageing? NeuroImage 41.
+  doi:10.1016/j.neuroimage.2008.02.045
+
+Reference details (titles, pages) should be checked against the publishers' records before citing.
+The literature review behind Section 2 also covers the alternatives considered (temporal order judgement, two-flash
+fusion, choice reaction time, motion coherence, flicker fusion) with their sources.

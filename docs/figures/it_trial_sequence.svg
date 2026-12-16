@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="330" font-family="Arial,Helvetica,sans-serif" font-size="15">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="10" y="40" width="260" height="260" fill="#fff" stroke="#888"/>
+<text x="140.0" y="25" text-anchor="middle">1. Fixation, 1000 ms</text>
+<circle cx="140.0" cy="170.0" r="15.0" fill="#000"/><rect x="125.0" y="167.5" width="30.0" height="5.0" fill="#fff"/><rect x="137.5" y="155.0" width="5.0" height="30.0" fill="#fff"/><circle cx="140.0" cy="170.0" r="3.0" fill="#000"/>
+<rect x="280" y="40" width="260" height="260" fill="#fff" stroke="#888"/>
+<text x="410.0" y="25" text-anchor="middle">2. Target, N frames</text>
+<rect x="362.5" y="95.0" width="95.0" height="15.0" fill="#000"/><polygon points="362.7,93.4 377.3,96.6 346.1,243.3 331.5,240.2" fill="#000"/><polygon points="442.7,96.6 457.3,93.4 483.3,215.7 468.7,218.8" fill="#000"/><circle cx="410.0" cy="170.0" r="15.0" fill="#000"/><rect x="395.0" y="167.5" width="30.0" height="5.0" fill="#fff"/><rect x="407.5" y="155.0" width="5.0" height="30.0" fill="#fff"/><circle cx="410.0" cy="170.0" r="3.0" fill="#000"/>
+<rect x="550" y="40" width="260" height="260" fill="#fff" stroke="#888"/>
+<text x="680.0" y="25" text-anchor="middle">3. Mask, 500 ms</text>
+<polyline points="641.0,90.1 643.1,118.7 621.8,142.2 631.7,172.5 610.3,196.0 620.3,226.3 606.7,251.5" fill="none" stroke="#000" stroke-width="39.0" stroke-linejoin="miter"/><polyline points="719.0,90.1 732.5,115.3 722.6,145.6 743.9,169.1 734.0,199.4 755.4,222.9 753.3,251.5" fill="none" stroke="#000" stroke-width="39.0" stroke-linejoin="miter"/><circle cx="680.0" cy="170.0" r="15.0" fill="#000"/><rect x="665.0" y="167.5" width="30.0" height="5.0" fill="#fff"/><rect x="677.5" y="155.0" width="5.0" height="30.0" fill="#fff"/><circle cx="680.0" cy="170.0" r="3.0" fill="#000"/>
+<rect x="820" y="40" width="260" height="260" fill="#fff" stroke="#888"/>
+<text x="950.0" y="25" text-anchor="middle">4. Answer (untimed)</text>
+<circle cx="950.0" cy="170.0" r="15.0" fill="#000"/><rect x="935.0" y="167.5" width="30.0" height="5.0" fill="#fff"/><rect x="947.5" y="155.0" width="5.0" height="30.0" fill="#fff"/><circle cx="950.0" cy="170.0" r="3.0" fill="#000"/>
+<text x="860" y="245.0" text-anchor="middle" font-size="12" fill="#444">tap left half</text>
+<text x="1040" y="245.0" text-anchor="middle" font-size="12" fill="#444">tap right half</text>
+<line x1="950.0" y1="45" x2="950.0" y2="295" stroke="#bbb" stroke-dasharray="4 4"/>
+<text x="10" y="325" font-size="12" fill="#444">Drawn to scale (5 px = 1 mm). Defaults of version 0.1.48: legs 30 and 25 mm, line 3 mm, legs 16 mm apart at the top and turned 12 deg outwards, bull's-eye 6 mm.</text>
+</svg>

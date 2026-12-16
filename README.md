@@ -9,4 +9,5 @@ No backend: results stay on the phone and leave as CSV.
   (independent direct maximization of the penalized likelihood); `tools/firth_check.do`
   re-runs the same data in Stata `firthlogit`.
 - Protocol simulation: `node tools/sim_protocol.mjs [runs]` (results for 0.1.17 in `docs/sim_0.1.17.md`).
+- Design of the test (for Methods sections): `docs/design.md`.
 - State and decisions: `docs/handoff.md`.
