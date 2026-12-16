@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-16 thread "Add flag language picker to start page": 0.1.47 = 0.1.46 + practice only on its own button (D54),
+on branch it-practice; deploy only after Barna approves.
 2026-12-16 thread "Add flag language picker to start page": 0.1.46 = 0.1.45 + slow IT practice (6 trials with feedback,
 D53) deployed to web-app + main 2026-12-16 10:38 UTC (Barna chose "Deploy 0.1.46 now" on a card). Note: D49-D52 were used twice on 12-15 by two threads.
 2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), deployed to web-app +
@@ -53,6 +55,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D54 2026-12-16 (Barna: "Move the practice run to a separate button, so that the user can decide whether to practice or
+  to start the test at once, without doing the practice before each test run."; 0.1.47): IT instructions screen has
+  Start (test at once) and "Practice first" (D53 practice, then Practise again / Start the test). Button hidden for
+  the wheel test and with ?itPractice=0. protocol.practice is written only for a run that followed a practice.
 - D53 2026-12-16 (Barna: "Can you add either a tutorial task of 5-6 choices that is slow, or a tutorial video showing how
   it looks like during the test, but slowed down?", after the first older testers, one of whom seemed to learn during
   the run; 0.1.46): practice chosen over a video (it lets the person try both answers and get feedback). Start on the IT

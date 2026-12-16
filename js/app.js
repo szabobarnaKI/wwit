@@ -214,10 +214,11 @@ $('btn-check-ok').onclick = () => {
 };
 
 // ---------- session ----------
-// 0.1.46 (Barna): with the IT test, Start runs the slow practice first (runPractice), then the test
-$('btn-go').onclick = () => {
-  if (IT && cfg.itPractice > 0) { practiceRounds = []; runPractice(); } else startSession();
-};
+// 0.1.46 (Barna): slow practice (runPractice). 0.1.47 (Barna: "Move the practice run to a separate button, so that the
+// user can decide whether to practice or to start the test at once"): Start = test at once; "Practice first" = practice.
+$('btn-go').onclick = () => startSession();
+$('btn-practice').hidden = !(IT && cfg.itPractice > 0);
+$('btn-practice').onclick = () => { practiceRounds = []; runPractice(); };
 $('btn-practice-again').onclick = () => runPractice();
 $('btn-practice-go').onclick = () => startSession();
 
@@ -240,6 +241,7 @@ function startSession() {
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
     dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
   };
+  practiceRounds = [];   // a later run on this page counts only its own practice
   show('scr-test'); runTrials();
 }
 
