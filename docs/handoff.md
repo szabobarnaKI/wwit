@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-16 thread "Add flag language picker to start page": 0.1.48 = 0.1.47 + app renamed "Temporal Resolution Test"
+(D55), on branch app-rename; deploy only after Barna approves.
 2026-12-16 thread "Add flag language picker to start page": 0.1.47 = 0.1.46 + practice only on its own button (D54),
 deployed to web-app + main 2026-12-16 10:46 UTC (Barna chose "Deploy 0.1.47 now" on a card).
 2026-12-16 thread "Add flag language picker to start page": 0.1.46 = 0.1.45 + slow IT practice (6 trials with feedback,
@@ -55,6 +57,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D55 2026-12-16 (Barna: "Rename the app to temporal resolution test, as it no longer uses the wagon wheel illusion";
+  0.1.48): page title, home-screen name (application-name, apple-mobile-web-app-title), start heading (English name +
+  translated name in brackets, now for both tests) and i18n key title in all 5 languages = Temporal Resolution Test.
+  "Interrupted wheel" pause text made neutral (item/task). Repository, URL, file names (wwit_...) and CSV unchanged.
 - D54 2026-12-16 (Barna: "Move the practice run to a separate button, so that the user can decide whether to practice or
   to start the test at once, without doing the practice before each test run."; 0.1.47): IT instructions screen has
   Start (test at once) and "Practice first" (D53 practice, then Practise again / Start the test). Button hidden for

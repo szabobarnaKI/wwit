@@ -36,20 +36,19 @@ const IT = cfg.test === 1;
 const DEV = new URLSearchParams(location.search).has('dev');
 const IT_FIGURE = itFigureFrom(cfg);   // 0.1.36: line width / short leg from the config
 if (IT) {
-  for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3'], ['title', 'itTitle']])
+  for (const [k, v] of [['instr1', 'itInstr1'], ['instr3', 'itInstr3']])
     document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
   document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'itInstr2Html');
   $('btn-cw').setAttribute('data-i18n-aria', 'itLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'itRight');
 } else if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
-if (IT) document.title = t('itTitle');
 
 // 0.1.42 (Barna): IT start-screen title = English name; in other languages the translated name follows, smaller, in brackets
+// 0.1.48 (Barna: "Rename the app to temporal resolution test"): same title for both tests (key 'title')
 function startTitle() {
-  if (!IT) return;
-  const h = $('start-title'); h.textContent = t('itTitle', {}, 'en');
-  document.title = LANG === 'en' ? t('itTitle') : `${t('itTitle', {}, 'en')} (${t('itTitle')})`;
-  if (LANG !== 'en') { const s = document.createElement('span'); s.className = 'tr'; s.textContent = `(${t('itTitle')})`; h.append(s); }
+  const h = $('start-title'); h.textContent = t('title', {}, 'en');
+  document.title = LANG === 'en' ? t('title') : `${t('title', {}, 'en')} (${t('title')})`;
+  if (LANG !== 'en') { const s = document.createElement('span'); s.className = 'tr'; s.textContent = `(${t('title')})`; h.append(s); }
 }
 startTitle();
 
@@ -156,8 +155,7 @@ function pickLanguage(l) {
   const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
   if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
   applyStatic();
-  if (IT) document.title = t('itTitle');
-  startTitle(); versionLine(); sizeStatus(); $('pid-msg').textContent = '';
+    startTitle(); versionLine(); sizeStatus(); $('pid-msg').textContent = '';
   $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
   markFlags(); $('lang-pop').hidden = true;
 }

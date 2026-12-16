@@ -1,5 +1,5 @@
 # wwit
-Wagon Wheel Illusion Test as a static web app for phone browsers (Android Chrome, iPhone Safari).
+Temporal Resolution Test (until 0.1.47: Wagon Wheel Illusion Test; the repository keeps the name wwit) as a static web app for phone browsers (Android Chrome, iPhone Safari).
 No backend: results stay on the phone and leave as CSV.
 
 - Open `index.html` over HTTPS (camera/QR and fullscreen need HTTPS). Local: `python3 -m http.server`.
