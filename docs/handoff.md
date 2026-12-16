@@ -1,4 +1,5 @@
 # wwit web app handoff
+2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Branch toj.
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
 ?test=2 (D56); plain link still IT. Deployed to web-app + main 2026-12-16 22:36 UTC (Barna chose "Deploy 0.1.49 now" on a card; 98174c5). npm test 66/66.
 2026-12-16 thread "Add flag language picker to start page": 0.1.48 = 0.1.47 + app renamed "Temporal Resolution Test"
@@ -59,6 +60,11 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D57 2026-12-16 (Barna's first TOJ run, S22 0.1.49: 79/80 correct, JND 0.67 frames = floor, "It felt very easy in all
+  steps"; Barna chose on a card "Build a harder variant"; 0.1.50): tojMode 1 = offset order. Both discs on together
+  after fixation for tojOnMs 600 + uniform 0-tojOnJitterMs 300 ms, then one goes, the other N frames later; answer =
+  side that disappeared first. TojFigure target/mask by o.mode; shared loop waits t.tojOnMs with both discs first.
+  CSV toj_mode, toj_on_ms. Default tojMode 0 (onset). Headless: 80/80 valid, shown SOA = planned. npm test 67/67.
 - D56 2026-12-16 (Barna: "Add the TOJ test to the existing app: a run command option shall switch between the current
   test and the new one"; 0.1.49): ?test=2 = visual TOJ (js/toj.js; docs/design.md Section 22). Two empty grey rings at
   +-20 mm + bull's-eye; black 10 mm discs, second onset N frames after the first, both held 500 ms, then off together;

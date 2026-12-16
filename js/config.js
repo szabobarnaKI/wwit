@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.49';
+export const APP_VERSION = '0.1.50';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -94,6 +94,12 @@ export const DEFAULTS = Object.freeze({
   // 0.1.49 (Barna 2026-12-16: "Add the TOJ test to the existing app: a run command option shall switch between the
   // current test and the new one"): test 2 = visual temporal order judgement (js/toj.js, docs/design.md). ?test=2.
   // Values in display FRAMES; SOA signed, > 0 = left disc first.
+  // 0.1.50 (Barna chose on a card "Build a harder variant" after his first run felt "very easy in all steps", floor at
+  // 1 frame): tojMode 1 = OFFSET order: both discs come on together, stay tojOnMs (+ up to tojOnJitterMs, uniform), then
+  // one disappears and the other N frames later; the answer is the side that disappeared FIRST. 0 = onset order (0.1.49).
+  tojMode: 0,
+  tojOnMs: 600,
+  tojOnJitterMs: 300,
   tojDiscMm: 10,      // black disc diameter
   tojOffsetMm: 20,    // disc centre to screen centre (horizontal)
   tojFixation: 1000,  // ms bull's-eye + empty rings before the first disc
@@ -190,6 +196,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && cfg.tojJndN >= 2 && cfg.tojFitJndN >= 2 && cfg.tojPssMax > 0 && cfg.tojPssStep > 0 && cfg.tojFitPssStep > 0
     && cfg.tojPsiLapse >= 0 && cfg.tojPsiLapse < 1 && cfg.tojLapseMax >= 0 && cfg.tojLapseMax < 1 && cfg.tojLapseStep > 0
     && cfg.tojEasyEvery >= 0 && cfg.tojDiscMm > 0 && cfg.tojDiscMm <= 20 && cfg.tojOffsetMm > cfg.tojDiscMm / 2
+    && (cfg.tojMode === 0 || cfg.tojMode === 1) && cfg.tojOnMs >= 0 && cfg.tojOnJitterMs >= 0
     && cfg.tojPractice >= 0 && int(cfg.tojPracticeStart) && int(cfg.tojPracticeEnd) && cfg.tojPracticeEnd >= 1)) {
     throw new Error('invalid temporal-order parameters in URL');
   }

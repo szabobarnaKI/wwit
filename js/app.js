@@ -42,9 +42,10 @@ const BRIEF = IT || TOJ;   // brief-target tests (frames-based trial loop, pract
 const DEV = new URLSearchParams(location.search).has('dev');
 const IT_FIGURE = itFigureFrom(cfg);   // 0.1.36: line width / short leg from the config
 const TOJ_FIGURE = tojFigureFrom(cfg);
+const TOJ_OFF = TOJ && cfg.tojMode === 1;   // 0.1.50: offset order (which disc disappears first)
 // per-test trial settings for the shared brief-target loop (runOneIt, runPractice)
 const B = TOJ
-  ? { fig: TOJ_FIGURE, Figure: TojFigure, fixation: cfg.tojFixation, holdMs: cfg.tojHoldMs, timeout: cfg.tojTimeout,
+  ? { fig: TOJ_FIGURE, mode: cfg.tojMode, Figure: TojFigure, fixation: cfg.tojFixation, holdMs: cfg.tojHoldMs, timeout: cfg.tojTimeout,
     practice: cfg.tojPractice, pStart: cfg.tojPracticeStart, pEnd: cfg.tojPracticeEnd, fbMs: cfg.tojPracticeFeedbackMs,
     n: cfg.tojWarmup + cfg.tojTrials, frames: t => t.tojFrames }
   : { fig: IT_FIGURE, Figure: ItFigure, fixation: cfg.itFixation, holdMs: cfg.itMaskMs, timeout: cfg.itTimeout,
@@ -56,10 +57,11 @@ if (IT) {
   document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'itInstr2Html');
   $('btn-cw').setAttribute('data-i18n-aria', 'itLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'itRight');
 } else if (TOJ) {
-  for (const [k, v] of [['instr1', 'tojInstr1'], ['instr3', 'tojInstr3']])
+  const o = TOJ_OFF ? 'tojOff' : 'toj';   // 0.1.50 offset mode texts
+  for (const [k, v] of [['instr1', `${o}Instr1`], ['instr3', 'tojInstr3']])
     document.querySelector(`[data-i18n="${k}"]`)?.setAttribute('data-i18n', v);
-  document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', 'tojInstr2Html');
-  $('btn-cw').setAttribute('data-i18n-aria', 'tojLeft'); $('btn-ccw').setAttribute('data-i18n-aria', 'tojRight');
+  document.querySelector('[data-i18n-html="instr2Html"]')?.setAttribute('data-i18n-html', `${o}Instr2Html`);
+  $('btn-cw').setAttribute('data-i18n-aria', `${o}Left`); $('btn-ccw').setAttribute('data-i18n-aria', `${o}Right`);
 } else if (cfg.stim !== 0) document.querySelector('[data-i18n="instr1"]')?.setAttribute('data-i18n', 'instr1g');   // 0.1.31 grating text
 applyStatic();   // 0.1.30: all static texts in the phone's language (js/i18n.js)
 
@@ -273,7 +275,7 @@ async function runPractice() {
   if (running) return;
   running = true; state.aborted = false;
   show('scr-test');
-  wheel = new B.Figure($('stim'), { fig: B.fig });
+  wheel = new B.Figure($('stim'), { fig: B.fig, mode: B.mode });
   wheel.setScale(state.pxPerMm); wheel.clear(false);
   drawArrows();
   const n = B.practice, a = B.pStart, b = B.pEnd;
@@ -286,6 +288,7 @@ async function runPractice() {
     setButtons(false); await waitLandscape(); if (state.aborted) break;
     wheel.clear(true); setButtons(true); layoutChanged = false;
     await wait(B.fixation, () => wheel.clear(true));
+    if (TOJ_OFF) await wait(cfg.tojOnMs, () => wheel.both());
     let resp = null, maskAt = null, f = 0;
     respond = r => { if (maskAt !== null && resp === null) resp = r; };
     for (;; f++) {
@@ -300,12 +303,15 @@ async function runPractice() {
     if (state.aborted) break;
     const ok = (resp === 'cw') === (dirs[i] === 1);
     if (ok) k++;
-    $('fb').textContent = ok ? t('practiceOk') : t((TOJ ? 'tojWrong' : 'practiceWrong') + (dirs[i] === 1 ? 'Left' : 'Right'));
+    $('fb').textContent = ok ? t('practiceOk') : t((TOJ_OFF ? 'tojOffWrong' : TOJ ? 'tojWrong' : 'practiceWrong') + (dirs[i] === 1 ? 'Left' : 'Right'));
     $('fb').className = ok ? 'good' : 'wrong'; $('fb').hidden = false;
     $('progress').style.visibility = 'hidden';
-    if (TOJ) {   // the answer, replayed slowly: first disc 600 ms, both 600 ms, empty rings 300 ms
+    if (TOJ) {   // the answer, replayed slowly: onset mode first disc 600 ms, both 600 ms, empty rings 300 ms;
+      // offset mode both 600 ms, the later disc alone 600 ms, empty rings 300 ms
       const t0 = performance.now();
-      await wait(B.fbMs, () => { const e = (performance.now() - t0) % 1500; e < 600 ? wheel.target(dirs[i]) : e < 1200 ? wheel.mask() : wheel.clear(); });
+      await wait(B.fbMs, () => { const e = (performance.now() - t0) % 1500;
+        if (TOJ_OFF) e < 600 ? wheel.both() : e < 1200 ? wheel.target(dirs[i]) : wheel.clear();
+        else e < 600 ? wheel.target(dirs[i]) : e < 1200 ? wheel.mask() : wheel.clear(); });
     } else await wait(B.fbMs, () => wheel.target(dirs[i]));   // the answer, shown unmasked
     $('fb').hidden = true;
     await wait(cfg.iti, () => wheel.clear(false));
@@ -313,7 +319,7 @@ async function runPractice() {
   respond = null; running = false; $('fb').hidden = true;
   if (state.aborted) { show('scr-instr'); return; }   // hidden mid-practice: back to the instructions
   practiceRounds.push(`${k}/${n}`);
-  $('practice-msg').textContent = t(TOJ ? 'tojPracticeDone' : 'practiceDone', { k, n });
+  $('practice-msg').textContent = t(TOJ_OFF ? 'tojOffPracticeDone' : TOJ ? 'tojPracticeDone' : 'practiceDone', { k, n });
   show('scr-practice');
 }
 
@@ -426,6 +432,7 @@ async function runOneIt(t) {
   setButtons(true);            // DOM changes at fixation onset, never during the figure (see runOne)
   layoutChanged = false;
   await wait(B.fixation, () => wheel.clear(true));
+  if (TOJ_OFF) await wait(t.tojOnMs, () => wheel.both());   // 0.1.50: both discs on, then they go one after the other
   const ts = []; let k = 0, resp = null, respAt = null, maskAt = null;
   respond = (r, at) => { if (maskAt !== null && resp === null) { resp = r; respAt = at; } };   // answers from mask onset
   for (;; k++) {
@@ -511,7 +518,7 @@ async function runOne(t) {
 async function runTrials() {
   if (running) return;
   running = true; state.aborted = false;
-  wheel = BRIEF ? new B.Figure($('stim'), { fig: B.fig }) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
+  wheel = BRIEF ? new B.Figure($('stim'), { fig: B.fig, mode: B.mode }) : makeWheel(cfg.stim, $('stim'), { contrast: cfg.contrast });
   wheel.setScale(state.pxPerMm);
   wheel.draw(0); wheel.clear(false);   // 0.1.31: builds the grating raster now, not at the first wheel
   drawArrows();

@@ -1,6 +1,6 @@
 # Temporal Resolution Test: design document
 
-App version described: **0.1.49** (2026-12-16; Section 22 describes the second test, TOJ, added in 0.1.49). Repository `szabobarnaKI/wwit` (the name is historical: the app began
+App version described: **0.1.50** (2026-12-16; Section 22 describes the second test, TOJ, added in 0.1.49, with the offset variant of 0.1.50). Repository `szabobarnaKI/wwit` (the name is historical: the app began
 as a Wagon Wheel Illusion Test). Live app: https://szabobarnaki.github.io/wwit/.
 
 This document is written for someone who was not involved in development and needs to write the Methods/Design
@@ -540,6 +540,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.47 | 2026-12-16 | practice only on its own button | D54 |
 | 0.1.48 | 2026-12-16 | renamed Temporal Resolution Test | D55 |
 | 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
+| 0.1.50 | 2026-12-16 | TOJ offset variant (`&tojMode=1`: which disc disappears first) | D57 |
 
 (D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)
 
@@ -645,7 +646,18 @@ and the same in ms; `toj_jnd_log_sd`; `toj_pss_frames` with `_lo_`/`_hi_` and `t
 `psi_toj_jnd_mean_frames`, `psi_toj_jnd_logsd`, `psi_toj_pss_frames` (placement posterior before the trial).
 `response` is `cw` for the left half, `ccw` for the right half (as in IT); `match` = 1 when the order was right.
 
-**Open points.** Not yet run on a phone; no human data. Disc size, distance and the 500 ms hold are first choices,
+**Offset variant (0.1.50, D57, `?test=2&tojMode=1`).** After Barna's first run (Galaxy S22, 0.1.49: 79/80 correct,
+right down to a 1-frame SOA, JND 0.67 frames = below the 1-frame floor; "It felt very easy in all steps") he chose a
+harder variant. Here both discs come on TOGETHER after the fixation, stay on for 600 ms plus a random 0-300 ms
+(`tojOnMs`, `tojOnJitterMs`; random so the moment cannot be anticipated), then one disc disappears and the other N
+frames later; the person taps the side whose disc disappeared FIRST. Everything else (placement, model, estimate,
+icons, practice with slow replay, CSV) is unchanged; the CSV adds `toj_mode` (0 onset, 1 offset) and `toj_on_ms`.
+Reason: the order of two offsets is generally judged less precisely than the order of two onsets, because offsets give
+a weaker transient signal; whether that is enough to lift healthy people off the 1-frame floor has to be tried on a
+phone. Headless check (844 x 390, 60 Hz): 80/80 trials valid, every shown SOA = planned (read back from the canvas).
+The onset version (tojMode 0) stays the default of `?test=2`.
+
+**Open points.** No human data apart from Barna's first onset run (floor). Disc size, distance and the 500 ms hold are first choices,
 not tuned. Whether the PSS (side bias) is useful on its own, as seen in the older IT testers, is a study question.
 
 ## 23. References

@@ -167,7 +167,8 @@ export class TojSession extends Session {
   }
   add(frames, dir, phase) {
     const s = this.psi.nObs ? this.psi.summary() : null;
-    this.queue.push({ soa: dir * frames, tojFrames: frames, dir, index: this.nextIndex++, attempt: 1, added: true, phase,
+    const onMs = this.cfg.tojMode === 1 ? this.cfg.tojOnMs + this.cfg.tojOnJitterMs * this.rng() : undefined;
+    this.queue.push({ soa: dir * frames, tojFrames: frames, dir, tojOnMs: onMs, index: this.nextIndex++, attempt: 1, added: true, phase,
       startPhase: 0, psiMean: s ? Math.exp(s.logJMean) : undefined, psiSd: s ? s.logJSd : undefined,
       psiPss: s ? s.pssMean : undefined });
     this.placed++;
@@ -215,9 +216,13 @@ export class TojFigure extends ItFigure {
   }
   /** fixation screen: rings + bull's-eye (always on, so nothing but the discs changes during a trial) */
   clear() { this._scene(false, false); }
-  /** dir +1 = left disc first. both = the second disc is on too */
-  target(dir, both = false) { this._scene(dir === 1 || both, dir === -1 || both); }
-  mask() { this._scene(true, true); }
+  /** both discs on (offset mode: before the first disc goes) */
+  both() { this._scene(true, true); }
+  /** the SOA interval. dir +1 = the LEFT disc is first: onset mode (o.mode 0) shows only the left disc, offset mode
+   *  (o.mode 1) only the right one (the left has already gone) */
+  target(dir) { const s = this.o.mode === 1 ? -dir : dir; this._scene(s === 1, s === -1); }
+  /** from the second event on: onset mode both discs, offset mode none */
+  mask() { this.o.mode === 1 ? this.clear() : this.both(); }
 }
 
 /** response icon for one half: a light grey disc with a dark "1" (= this side came first). Kept light so it never

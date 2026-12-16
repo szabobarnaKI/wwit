@@ -29,7 +29,7 @@ export const TRIAL_COLS = [
   'toj_soa_frames', 'toj_soa_shown_frames', 'toj_soa_shown_ms', 'first_side', 'toj_jnd_frames', 'toj_jnd_lo_frames',
   'toj_jnd_hi_frames', 'toj_jnd_ms', 'toj_jnd_lo_ms', 'toj_jnd_hi_ms', 'toj_jnd_log_sd', 'toj_pss_frames',
   'toj_pss_lo_frames', 'toj_pss_hi_frames', 'toj_pss_ms', 'toj_lapse', 'psi_toj_jnd_mean_frames', 'psi_toj_jnd_logsd',
-  'psi_toj_pss_frames',
+  'psi_toj_pss_frames', 'toj_mode', 'toj_on_ms',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -93,6 +93,8 @@ export function trialRows(meta, attempts, fit) {
     toj_pss_ms: fr(tf(f.pss)), toj_lapse: tf(f.lapse),
     psi_toj_jnd_mean_frames: isToj ? a.psiMean : undefined, psi_toj_jnd_logsd: isToj ? a.psiSd : undefined,
     psi_toj_pss_frames: isToj ? a.psiPss : undefined,
+    // 0.1.50: onset (0) or offset (1) order; offset mode: planned ms both discs were on before the first went
+    toj_mode: isToj ? (a.tojOnMs !== undefined ? 1 : 0) : undefined, toj_on_ms: a.tojOnMs,
   }));
 }
 

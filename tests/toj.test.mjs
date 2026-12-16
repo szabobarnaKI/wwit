@@ -101,3 +101,16 @@ test('TOJ CSV: test = toj, signed SOA planned and shown, JND / PSS columns, IT a
   }
   assert.equal(toCsv(TRIAL_COLS, rows).split('\r\n')[0].split(',').length, TRIAL_COLS.length);
 });
+
+test('TOJ offset mode (0.1.50): config, on-time per trial within the jitter, CSV mode column', async () => {
+  const { trialRows } = await import('../js/csv.js');
+  const { cfg: c } = readConfig('?test=2&tojMode=1&tojTrials=10&tojWarmup=2');
+  assert.throws(() => readConfig('?test=2&tojMode=2'));
+  const s = new TojSession(c, mulberry32(4), 60);
+  while (!s.done) s.record({ frameOk: true, rtMs: 500, frames: {}, response: s.next().dir === 1 ? 'cw' : 'ccw' });
+  assert.ok(s.attempts.every(a => a.tojOnMs >= 600 && a.tojOnMs <= 900));
+  const rows = trialRows({ calibHz: 60 }, s.attempts, { units: 'tojframes', hz: 60 });
+  assert.ok(rows.every(r => r.toj_mode === 1 && r.toj_on_ms === s.attempts[0].tojOnMs || r.toj_mode === 1));
+  const s0 = new TojSession(readConfig('?test=2').cfg, mulberry32(4), 60);
+  assert.equal(s0.next().tojOnMs, undefined);
+});
