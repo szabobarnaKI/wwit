@@ -1,6 +1,6 @@
 # wwit web app handoff
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
-?test=2 (D56); plain link still IT. Branch `toj` only, NOT deployed (awaiting Barna's card). npm test 66/66.
+?test=2 (D56); plain link still IT. Deployed to web-app + main 2026-12-16 22:36 UTC (Barna chose "Deploy 0.1.49 now" on a card; 98174c5). npm test 66/66.
 2026-12-16 thread "Add flag language picker to start page": 0.1.48 = 0.1.47 + app renamed "Temporal Resolution Test"
 (D55), deployed to web-app + main 2026-12-16 17:21 UTC (Barna chose "Deploy 0.1.48 now" on a card).
 2026-12-16 thread "Add flag language picker to start page": 0.1.47 = 0.1.46 + practice only on its own button (D54),
