@@ -1,6 +1,6 @@
 # wwit web app handoff
 2026-12-16 thread "Add flag language picker to start page": 0.1.46 = 0.1.45 + slow IT practice (6 trials with feedback,
-D53) on branch it-practice; deploy only after Barna approves. Note: D49-D52 were used twice on 12-15 by two threads.
+D53) deployed to web-app + main 2026-12-16 10:38 UTC (Barna chose "Deploy 0.1.46 now" on a card). Note: D49-D52 were used twice on 12-15 by two threads.
 2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), deployed to web-app +
 main 2026-12-15 22:05 UTC (Barna chose "Deploy 0.1.43 now" on a card).
 2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
