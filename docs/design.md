@@ -77,11 +77,25 @@ A literature review (2026-12-15) ranked replacements that work at 60 Hz. Tests o
 still see X" (wagon wheel, flicker fusion) are capped at 30 Hz on a phone. Tests of the form "how short an exposure do
 you need" are not, because older adults need many frames. **Masked inspection time** ranked first because it has (a)
 a long literature on ageing, cognition and mild cognitive impairment, including prediction of everyday function in
-people aged 74-88 (Bonney et al. 2006; Gregory et al. 2009; Deary & Stough 1996), (b) thresholds in older adults of
+people aged 74-88 (Bonney et al. 2006; Gregory et al. 2009; Waiter et al. 2008; Deary & Stough 1996), (b) thresholds in older adults of
 several frames at 60 Hz, so no ceiling, (c) full-contrast black-on-white figures, and (d) a two-alternative left/right
-answer that fitted the existing two-button screen. Processing speed is among the domains most affected in heart
-failure, which is the construct IT targets. **Visual temporal order judgement** ranked second and is kept as the next
+answer that fitted the existing two-button screen. Heart failure is associated with cognitive impairment (Vogels et
+al. 2007), and complex psychomotor speed is among the domains with the largest deficits (Connors et al. 2021);
+processing speed is the construct IT measures, without depending on motor speed. **Visual temporal order judgement** ranked second and is kept as the next
 alternative to explore (D44, not built). Critical flicker fusion was excluded (needs a dedicated LED device).
+
+**Inspection time in medical research.** Because the answer is untimed, IT measures how fast visual information is
+taken in, independently of motor speed (Johnson et al. 2004; Ebaid et al. 2017; Low et al. 2017). It has been used as
+an outcome in many clinical groups (full list with PubMed IDs in Section 22.2): longer IT in elderly untreated
+hypertensive patients than in controls (Kalra et al. 1993), in Alzheimer's disease (Deary et al. 1991; Bailon et al.
+2010), Lewy body dementia (Bailon et al. 2010), mild cognitive impairment (Bonney et al. 2006), Parkinson's disease
+(Johnson et al. 2004; Alhassan et al. 2020), stroke (Godefroy et al. 2010) and schizophrenia (Badcock et al. 2004,
+2005); IT worsens during acute hypoglycaemia (McCrimmon et al. 1996; Ewing et al. 1998) and is related to the
+frequency of past severe hypoglycaemia in type 1 diabetes (Langan et al. 1991). It is sensitive to cholinergic drugs
+(Thompson et al. 2000; Erskine et al. 2004), which has led to its proposal as a marker of cholinergic integrity (Nathan
+& Stough 2001). Not every study finds an age effect: IT did not differ between students aged 18-29 and adults aged
+40-81 in one sample (Ebaid et al. 2017), whereas older adults were slower in others (Phillips et al. 1999). Earlier clinical studies used dedicated hardware or desktop computers and mostly
+classic up-down staircases with the Pi figure; the present app transfers the same paradigm to a phone.
 
 IT became the default test on 2026-12-15 (version 0.1.35, D43). The wagon wheel can still be run with `?test=0` but
 is not described further here. The app was renamed Temporal Resolution Test in 0.1.48 (D55).
@@ -554,29 +568,83 @@ The following is a starting point, to be adapted to the study's actual devices, 
 
 ## 22. References
 
-- Anwyl-Irvine A, Dalmaijer ES, Hodges N, Evershed JK (2021). Realistic precision and accuracy of online experiment
-  platforms, web browsers, and devices. Behavior Research Methods 53:1407-1425.
-- Bonney KR, Almeida OP, Flicker L, et al. (2006). Inspection time in non-demented older adults with mild cognitive
-  impairment. Neuropsychologia 44. doi:10.1016/j.neuropsychologia.2005.12.002
-- Deary IJ, Stough C (1996). Intelligence and inspection time: achievements, prospects, and problems. American
-  Psychologist 51:599-608.
-- Gregory T, Callaghan A, Nettelbeck T, Wilson C (2009). Inspection time predicts individual differences in everyday
-  functioning among elderly adults. Australasian Journal on Ageing 28.
-  doi:10.1111/j.1741-6612.2009.00366.x
-- Kontsevich LL, Tyler CW (1999). Bayesian adaptive estimation of psychometric slope and threshold. Vision Research
-  39:2729-2737.
-- Prins N (2013). The psi-marginal adaptive method: how to give nuisance parameters the attention they deserve (no
-  more, no less). Journal of Vision 13(7):3.
-- Pronk T, Wiers RW, Molenkamp B, Murre J (2020). Mental chronometry in the pocket? Timing accuracy of web
-  applications on touchscreen and keyboard devices. Behavior Research Methods 52:1371-1382.
-- Thaler L, Schütz AC, Goodale MA, Gegenfurtner KR (2013). What is the best fixation target? The effect of target
-  shape on stability of fixational eye movements. Vision Research 76:31-42. doi:10.1016/j.visres.2012.10.012
-- Vickers D, Nettelbeck T, Willson RJ (1972). Perceptual indices of performance: the measurement of "inspection time"
-  and "noise" in the visual system. Perception 1:263-295.
-- Waiter GD, Fox HC, Murray AD, et al. (2008). Is retaining the youthful functional anatomy underlying speed of
-  information processing a signature of successful cognitive ageing? NeuroImage 41.
-  doi:10.1016/j.neuroimage.2008.02.045
+Every reference below was checked against PubMed on 2026-12-16 (PMID given), except the one marked otherwise. Links
+go to the DOI.
 
-Reference details (titles, pages) should be checked against the publishers' records before citing.
-The literature review behind Section 2 also covers the alternatives considered (temporal order judgement, two-flash
-fusion, choice reaction time, motion coherence, flicker fusion) with their sources.
+### 22.1 Sources of the design
+
+Inspection time paradigm and its interpretation
+- Vickers D, Nettelbeck T, Willson RJ (1972). Perceptual indices of performance: the measurement of 'inspection time'
+  and 'noise' in the visual system. *Perception* 1(3):263-295. PMID 4680931.
+  [doi:10.1068/p010263](https://doi.org/10.1068/p010263). The original IT task and Pi figure (Section 6).
+- Deary IJ, Stough C (1996). Intelligence and inspection time: achievements, prospects, and problems. *American
+  Psychologist* 51(6):599-608. Review of the IT literature and of masking. *Not indexed in PubMed and not verified
+  here; check the record (doi:10.1037/0003-066X.51.6.599) before citing.*
+
+Adaptive placement and estimation (Sections 11-12)
+- Kontsevich LL, Tyler CW (1999). Bayesian adaptive estimation of psychometric slope and threshold. *Vision Research*
+  39(16):2729-2737. PMID 10492833. [doi:10.1016/s0042-6989(98)00285-5](https://doi.org/10.1016/s0042-6989(98)00285-5).
+- Prins N (2013). The psi-marginal adaptive method: how to give nuisance parameters the attention they deserve (no
+  more, no less). *Journal of Vision* 13(7):3. PMID 23750016. [doi:10.1167/13.7.3](https://doi.org/10.1167/13.7.3).
+
+Fixation mark (Section 7)
+- Thaler L, Schütz AC, Goodale MA, Gegenfurtner KR (2013). What is the best fixation target? The effect of target
+  shape on stability of fixational eye movements. *Vision Research* 76:31-42. PMID 23099046.
+  [doi:10.1016/j.visres.2012.10.012](https://doi.org/10.1016/j.visres.2012.10.012).
+
+Stimulus timing in web browsers and on phones (Section 9)
+- Anwyl-Irvine A, Dalmaijer ES, Hodges N, Evershed JK (2021). Realistic precision and accuracy of online experiment
+  platforms, web browsers, and devices. *Behavior Research Methods* 53(4):1407-1425. PMID 33140376.
+  [doi:10.3758/s13428-020-01501-5](https://doi.org/10.3758/s13428-020-01501-5).
+- Pronk T, Wiers RW, Molenkamp B, Murre J (2020). Mental chronometry in the pocket? Timing accuracy of web
+  applications on touchscreen and keyboard devices. *Behavior Research Methods* 52(3):1371-1382. PMID 31823223.
+  [doi:10.3758/s13428-019-01321-2](https://doi.org/10.3758/s13428-019-01321-2).
+
+Choice of IT for elderly and cardiac patients (Section 2)
+- Bonney KR, Almeida OP, Flicker L, et al. (2006). Inspection time in non-demented older adults with mild cognitive
+  impairment. *Neuropsychologia* 44(8):1452-1456. PMID 16426646.
+  [doi:10.1016/j.neuropsychologia.2005.12.002](https://doi.org/10.1016/j.neuropsychologia.2005.12.002).
+- Gregory T, Callaghan A, Nettelbeck T, Wilson C (2009). Inspection time predicts individual differences in everyday
+  functioning among elderly adults: testing discriminant validity. *Australasian Journal on Ageing* 28(2):87-92.
+  PMID 19566803. [doi:10.1111/j.1741-6612.2009.00366.x](https://doi.org/10.1111/j.1741-6612.2009.00366.x).
+- Waiter GD, Fox HC, Murray AD, et al. (2008). Is retaining the youthful functional anatomy underlying speed of
+  information processing a signature of successful cognitive ageing? An event-related fMRI study of inspection time
+  performance. *NeuroImage* 41(2):581-595. PMID 18395472.
+  [doi:10.1016/j.neuroimage.2008.02.045](https://doi.org/10.1016/j.neuroimage.2008.02.045).
+- Vogels RLC, Scheltens P, Schroeder-Tanka JM, Weinstein HC (2007). Cognitive impairment in heart failure: a
+  systematic review of the literature. *European Journal of Heart Failure* 9(5):440-449. PMID 17174152.
+  [doi:10.1016/j.ejheart.2006.11.001](https://doi.org/10.1016/j.ejheart.2006.11.001).
+- Connors EJ, Hauson AO, Barlet BD, et al. (2021). Neuropsychological assessment and screening in heart failure: a
+  meta-analysis and systematic review. *Neuropsychology Review* 31(2):312-330. PMID 33428163.
+  [doi:10.1007/s11065-020-09463-3](https://doi.org/10.1007/s11065-020-09463-3).
+
+### 22.2 Studies using inspection time in medical research
+
+| Condition | Study | Finding | PMID, DOI |
+|---|---|---|---|
+| Hypertension (elderly, untreated) | Kalra L, Jackson SH, Swift CG (1993). Psychomotor performance in elderly hypertensive patients. *J Hum Hypertens* 7(3):279-284. | IT threshold 158 vs 52 ms in 25 hypertensive patients aged 62-78 vs matched controls; stable over 4 weeks | 8345496 (no DOI) |
+| Mild cognitive impairment | Bonney et al. 2006 (above) | 28 MCI vs 28 matched controls: longer IT, unaffected by education | 16426646 |
+| Alzheimer's disease, Korsakoff's psychosis | Deary IJ, Hunter R, Langan SJ, Goodwin GM (1991). Inspection time, psychometric intelligence and clinical estimates of cognitive ability in pre-senile Alzheimer's disease and Korsakoff's psychosis. *Brain* 114(6):2543-2554. | IT impaired in Alzheimer's, not in Korsakoff's; correlated with MMSE and CAMCOG | 1782530, [doi:10.1093/brain/114.6.2543](https://doi.org/10.1093/brain/114.6.2543) |
+| MCI, Alzheimer's, Lewy body dementia | Bailon O, Roussel M, Boucart M, Krystkowiak P, Godefroy O (2010). Psychomotor slowing in mild cognitive impairment, Alzheimer's disease and Lewy body dementia: mechanisms and diagnostic value. *Dement Geriatr Cogn Disord* 29(5):388-396. | Visual IT impaired in AD and markedly in LBD (related to visual hallucinations); proposed as a diagnostic marker | 20484908, [doi:10.1159/000305095](https://doi.org/10.1159/000305095) |
+| Stroke | Godefroy O, Spagnolo S, Roussel M, Boucart M (2010). Stroke and action slowing: mechanisms, determinants and prognosis value. *Cerebrovasc Dis* 29(5):508-514. | 36 patients without hand motor deficit: visual IT slower than controls, linked to right inferior parietal lesions | 20299792, [doi:10.1159/000297968](https://doi.org/10.1159/000297968) |
+| Stroke / TIA with reduced dexterity | Low E, Crewther SG, Ong B, Perre D, Wijeratne T (2017). Compromised motor dexterity confounds processing speed task outcomes in stroke patients. *Front Neurol* 8:484. | IT used as a motor-free index of cognitive speed | 28983276, [doi:10.3389/fneur.2017.00484](https://doi.org/10.3389/fneur.2017.00484) |
+| Parkinson's disease | Johnson AM, Almeida QJ, Stough C, et al. (2004). Visual inspection time in Parkinson's disease: deficits in early stages of cognitive processing. *Neuropsychologia* 42(5):577-583. | Longer IT than controls, not resolved by levodopa; deficit distinct from motor impairment | 14725796, [doi:10.1016/j.neuropsychologia.2003.10.011](https://doi.org/10.1016/j.neuropsychologia.2003.10.011) |
+| Parkinson's disease, freezing of gait | Alhassan M, Hovis JK, Almeida QJ (2020). Visual processing speed in freezing and non-freezing Parkinson's disease patients. *Clin Park Relat Disord* 3:100060. | Length-discrimination IT: freezers slower than non-freezers, both slower than controls | 34316642, [doi:10.1016/j.prdoa.2020.100060](https://doi.org/10.1016/j.prdoa.2020.100060) |
+| Ageing, Parkinson's disease | Phillips JG, Schiffter T, Nicholls ME, et al. (1999). Does old age or Parkinson's disease cause bradyphrenia? *J Gerontol A Biol Sci Med Sci* 54(8):M404-M409. | Temporal-order IT variant: older adults slower than young; medicated PD not slower than age-matched controls | 10496546, [doi:10.1093/gerona/54.8.m404](https://doi.org/10.1093/gerona/54.8.m404) |
+| Ageing | Ebaid D, Crewther SG, MacCalman K, Brown A, Crewther DP (2017). Cognitive processing speed across the lifespan: beyond the influence of motor speed. *Front Aging Neurosci* 9:62. | No IT difference between age groups, unlike motor-dependent speed tests | 28381999, [doi:10.3389/fnagi.2017.00062](https://doi.org/10.3389/fnagi.2017.00062) |
+| Ageing, everyday function | Gregory et al. 2009 (above) | Slower baseline IT predicted poorer everyday function 42 months later (age 74-88) | 19566803 |
+| Ageing, brain imaging | Waiter et al. 2008 (above) | IT-related fMRI networks preserved in cognitive sustainers, absent in decliners | 18395472 |
+| Schizophrenia | Badcock JC, Williams RJ, Anderson M, Jablensky A (2004). Speed of processing and individual differences in IQ in schizophrenia: general or specific cognitive deficits? *Cogn Neuropsychiatry* 9(4):233-247. | Patients slower and more variable than siblings and controls | 16571584, [doi:10.1080/13546800344000228](https://doi.org/10.1080/13546800344000228) |
+| Schizophrenia | Badcock JC, Dragović M, Waters FAV, Jablensky A (2005). Dimensions of intelligence in schizophrenia: evidence from patients with preserved, deteriorated and compromised intellect. *J Psychiatr Res* 39(1):11-19. | IT slow even in patients with preserved IQ | 15504419, [doi:10.1016/j.jpsychires.2004.05.002](https://doi.org/10.1016/j.jpsychires.2004.05.002) |
+| Acute hypoglycaemia (non-diabetic) | McCrimmon RJ, Deary IJ, Huntly BJ, MacLeod KJ, Frier BM (1996). Visual information processing during controlled hypoglycaemia in humans. *Brain* 119(4):1277-1287. | IT deteriorated during clamp-induced hypoglycaemia while visual acuity did not | 8813290, [doi:10.1093/brain/119.4.1277](https://doi.org/10.1093/brain/119.4.1277) |
+| Acute hypoglycaemia, type 1 diabetes | Ewing FM, Deary IJ, McCrimmon RJ, Strachan MW, Frier BM (1998). Effect of acute hypoglycemia on visual information processing in adults with type 1 diabetes mellitus. *Physiol Behav* 64(5):653-660. | IT worse during hypoglycaemia (p < 0.005) | 9817577, [doi:10.1016/s0031-9384(98)00120-6](https://doi.org/10.1016/s0031-9384(98)00120-6) |
+| Recurrent severe hypoglycaemia, type 1 diabetes | Langan SJ, Deary IJ, Hepburn DA, Frier BM (1991). Cumulative cognitive impairment following recurrent severe hypoglycaemia in adult patients with insulin-treated diabetes mellitus. *Diabetologia* 34(5):337-344. | Frequency of severe hypoglycaemia correlated with IT | 1864488, [doi:10.1007/BF00405006](https://doi.org/10.1007/BF00405006) |
+| Type 2 diabetes | Pearce KL, Noakes M, Wilson C, Clifton PM (2012). Continuous glucose monitoring and cognitive performance in type 2 diabetes. *Diabetes Technol Ther* 14(12):1126-1133. | IT used as the speed-of-processing measure alongside glucose monitoring | 23046398, [doi:10.1089/dia.2012.0143](https://doi.org/10.1089/dia.2012.0143) |
+| Cholinergic drugs | Thompson JC, Stough C, Ames D, Ritchie C, Nathan PJ (2000). Effects of the nicotinic antagonist mecamylamine on inspection time. *Psychopharmacology* 150(1):117-119. | Mecamylamine slowed IT; partly reversed by donepezil | 10867984, [doi:10.1007/s002130000409](https://doi.org/10.1007/s002130000409) |
+| Cholinergic drugs | Erskine FF, Ellis JR, Ellis KA, et al. (2004). Evidence for synergistic modulation of early information processing by nicotinic and muscarinic receptors in humans. *Hum Psychopharmacol* 19(7):503-509. | Combined nicotinic + muscarinic blockade strongly impaired IT (randomised, placebo-controlled) | 15378678, [doi:10.1002/hup.613](https://doi.org/10.1002/hup.613) |
+| Cholinergic marker (hypothesis) | Nathan PJ, Stough C (2001). Inspection time: a neuropsychophysiological test for measuring the functional integrity of the cholinergic system. *Med Hypotheses* 57(6):759-760. | Proposes IT as a marker of cholinergic function | 11918442, [doi:10.1054/mehy.2001.1484](https://doi.org/10.1054/mehy.2001.1484) |
+| Nicotine | Stough C, Mangan G, Bates T, et al. (1995). Effects of nicotine on perceptual speed. *Psychopharmacology* 119(3):305-310. | Smoking shortened IT | 7675966, [doi:10.1007/BF02246296](https://doi.org/10.1007/BF02246296) |
+
+No study using IT specifically in heart failure was found in PubMed (searches on 2026-12-16 combined "inspection
+time" with heart, cardiac, cardiovascular and hypertension); the closest cardiovascular evidence is the hypertension
+study above. This gap is a point a paper can make.
