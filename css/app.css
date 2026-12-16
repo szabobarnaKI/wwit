@@ -84,3 +84,10 @@ button.icon svg circle { fill: #111; }
 @media (orientation: portrait) {
   #lang-flags > button { flex: 0 0 calc((100% - 24px) / 3); max-width: none; }
 }
+/* 0.1.46 (Barna): practice feedback, large, at the top of the test screen */
+#fb { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: 90%; text-align: center;
+  font-size: 1.5rem; font-weight: 700; padding: 6px 14px; border-radius: 10px; background: #fff; pointer-events: none; }
+#fb[hidden] { display: none; }
+#fb.good { color: #0a4d0a; border: 3px solid #0a4d0a; } #fb.wrong { color: #7a0000; border: 3px solid #7a0000; }
+#scr-practice { justify-content: center; max-width: 720px; }
+#scr-practice p { font-size: 1.15rem; }

@@ -214,7 +214,14 @@ $('btn-check-ok').onclick = () => {
 };
 
 // ---------- session ----------
+// 0.1.46 (Barna): with the IT test, Start runs the slow practice first (runPractice), then the test
 $('btn-go').onclick = () => {
+  if (IT && cfg.itPractice > 0) { practiceRounds = []; runPractice(); } else startSession();
+};
+$('btn-practice-again').onclick = () => runPractice();
+$('btn-practice-go').onclick = () => startSession();
+
+function startSession() {
   const seed = cfg.seed || (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
   const rng = mulberry32(seed);
   // interim fit (dense phase B; centre of the high window): Firth estimate in deg/frame, no CI
@@ -228,12 +235,63 @@ $('btn-go').onclick = () => {
     protocol: JSON.stringify({ ...cfg, stimulus: IT ? 'itPi' : STIMULI[cfg.stim].name,
       ...(IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
-      scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG }),
+      scaleModel: state.scale.model, scaleAccuracy: state.scale.accuracy, lang: LANG,
+      ...(IT && practiceRounds.length ? { practice: practiceRounds.join(' ') } : {}) }),
     seed, calibHz: state.calib.hz, screenW: screen.width, screenH: screen.height,
     dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
   };
   show('scr-test'); runTrials();
-};
+}
+
+// ---------- 0.1.46 practice (Barna 2026-12-16: "a tutorial task of 5-6 choices that is slow") ----------
+// itPractice trials, long side balanced and shuffled, durations from itPracticeStart down to itPracticeEnd frames;
+// after each answer the figure is shown again unmasked with "Correct" / "the LEFT/RIGHT line was longer".
+// Not recorded as trials and not in the estimate; the protocol JSON keeps "correct/n" for each round.
+let practiceRounds = [];
+async function runPractice() {
+  if (running) return;
+  running = true; state.aborted = false;
+  show('scr-test');
+  wheel = new ItFigure($('stim'), { fig: IT_FIGURE });
+  wheel.setScale(state.pxPerMm); wheel.clear(false);
+  drawArrows();
+  const n = cfg.itPractice, a = cfg.itPracticeStart, b = cfg.itPracticeEnd;
+  const frames = Array.from({ length: n }, (_, i) => Math.round(n > 1 ? a * (b / a) ** (i / (n - 1)) : a));
+  const dirs = Array.from({ length: n }, (_, i) => (i % 2 ? -1 : 1));
+  for (let i = dirs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [dirs[i], dirs[j]] = [dirs[j], dirs[i]]; }
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    $('progress').textContent = t('practiceLabel', { i: i + 1, n });
+    setButtons(false); await waitLandscape(); if (state.aborted) break;
+    wheel.clear(true); setButtons(true); layoutChanged = false;
+    await wait(cfg.itFixation, () => wheel.clear(true));
+    let resp = null, maskAt = null, f = 0;
+    respond = r => { if (maskAt !== null && resp === null) resp = r; };
+    for (;; f++) {
+      const now = await raf();
+      if (state.aborted || resp) break;
+      if (f < frames[i]) wheel.target(dirs[i]);
+      else if (f === frames[i]) { wheel.mask(); maskAt = now; }
+      else if (now - maskAt < cfg.itMaskMs) wheel.mask();
+      else wheel.clear(false);
+    }
+    respond = null; setButtons(false);
+    if (state.aborted) break;
+    const ok = (resp === 'cw') === (dirs[i] === 1);
+    if (ok) k++;
+    $('fb').textContent = ok ? t('practiceOk') : t(dirs[i] === 1 ? 'practiceWrongLeft' : 'practiceWrongRight');
+    $('fb').className = ok ? 'good' : 'wrong'; $('fb').hidden = false;
+    $('progress').style.visibility = 'hidden';
+    await wait(cfg.itPracticeFeedbackMs, () => wheel.target(dirs[i]));   // the answer, shown unmasked
+    $('fb').hidden = true;
+    await wait(cfg.iti, () => wheel.clear(false));
+  }
+  respond = null; running = false; $('fb').hidden = true;
+  if (state.aborted) { show('scr-instr'); return; }   // hidden mid-practice: back to the instructions
+  practiceRounds.push(`${k}/${n}`);
+  $('practice-msg').textContent = t('practiceDone', { k, n });
+  show('scr-practice');
+}
 
 let wheel = null, respond = null, running = false, layoutChanged = false;
 

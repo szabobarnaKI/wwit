@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.45';
+export const APP_VERSION = '0.1.46';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -63,6 +63,13 @@ export const DEFAULTS = Object.freeze({
   itShape: 1,         // 0.1.37 (Barna: parallel black lines hard to focus on): 0 = parallel legs (standard Pi), 1 = diverging (open Lambda)
   itTiltDeg: 12,      // itShape 1: each leg turned outwards by this angle
   itFix: 1,           // 0.1.38 (Barna): 0 = small cross before the figure, 1 = 6 mm bull's-eye + cross hair for the whole trial
+  // 0.1.46 (Barna 2026-12-16: "add either a tutorial task of 5-6 choices that is slow ..."): itPractice slow practice
+  // trials with feedback before the test, durations from itPracticeStart down to itPracticeEnd frames (geometric);
+  // not in the estimate (CSV protocol.practice = correct/n per round). 0 = no practice.
+  itPractice: 6,
+  itPracticeStart: 90,  // 1.5 s at 60 Hz
+  itPracticeEnd: 24,    // = itWarmFrames, the slowest trial of the test
+  itPracticeFeedbackMs: 2500,
   itWarmup: 4,        // first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
   itWarmFrames: 24,   // 400 ms at 60 Hz
   itTrials: 76,       // trials after the warm-up (total 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)

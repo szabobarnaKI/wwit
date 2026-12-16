@@ -1,4 +1,6 @@
 # wwit web app handoff
+2026-12-16 thread "Add flag language picker to start page": 0.1.46 = 0.1.45 + slow IT practice (6 trials with feedback,
+D53) on branch it-practice; deploy only after Barna approves. Note: D49-D52 were used twice on 12-15 by two threads.
 2026-12-15 thread "Add flag language picker to start page": 0.1.43 = 0.1.42 + popup shows flags only (D52), deployed to web-app +
 main 2026-12-15 22:05 UTC (Barna chose "Deploy 0.1.43 now" on a card).
 2026-12-15 thread "Add flag language picker to start page": 0.1.42 = 0.1.41 + IT title "Temporal Resolution Test"
@@ -51,6 +53,14 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D53 2026-12-16 (Barna: "Can you add either a tutorial task of 5-6 choices that is slow, or a tutorial video showing how
+  it looks like during the test, but slowed down?", after the first older testers, one of whom seemed to learn during
+  the run; 0.1.46): practice chosen over a video (it lets the person try both answers and get feedback). Start on the IT
+  instructions -> itPractice (6) trials, long side balanced and shuffled, figure itPracticeStart 90 -> itPracticeEnd 24
+  frames (geometric: 90 69 52 40 31 24), same mask; after each answer "Correct!" or "the LEFT/RIGHT line was longer"
+  and the figure shown unmasked for itPracticeFeedbackMs (2500). Then a screen "Practice finished: k of n" with
+  "Practise again" / "Start the test". Not trials, not in the estimate; protocol JSON practice = "k/n" per round.
+  App hidden during practice -> back to the instructions. ?itPractice=0 = no practice. Headless run en + hu: OK.
 - D51 2026-12-15 (Barna: "If frame durations do not match the intended, use the duration actually shown rather than
   dropping the measurement."; 0.1.45): IT trials with a dropped frame stay valid; duration = rAF time from the 2nd
   callback (figure on screen) to the callback after the mask, in whole frames (CSV it_frames_shown, it_shown_ms);
