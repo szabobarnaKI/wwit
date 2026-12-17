@@ -1,4 +1,5 @@
 # wwit web app handoff
+2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Branch toj.
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
 ?test=2 (D56); plain link still IT. Deployed to web-app + main 2026-12-16 22:36 UTC (Barna chose "Deploy 0.1.49 now" on a card; 98174c5). npm test 66/66.
@@ -60,6 +61,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D58 2026-12-17 (Barna: "the real aim should be to test whether short absolute duration is noticeable or not, rather
+  than left-to-right and right-to-left are balanced"; chose on a card "Switch to absolute-delay threshold"; 0.1.51):
+  TOJ scored correct/incorrect vs |SOA| with the IT model + IT Psi (js/toj.js tojItCfg/makeTojAbsPsi/tojResult; config
+  tojAlpha*/tojBeta*), sides balanced in pairs; JND/PSS fit kept as secondary (CSV). Barna's offset run 05:07 UTC: 80/80
+  correct but never below 3 frames. Sim: bias -7 to -18%, SD log 0.14-0.39, coverage 78-90% (open). npm test 68/68;
+  headless 80 trials valid. Analysis: project files wwit/analysis/toj_first_run_2026-12-16.md.
 - D57 2026-12-16 (Barna's first TOJ run, S22 0.1.49: 79/80 correct, JND 0.67 frames = floor, "It felt very easy in all
   steps"; Barna chose on a card "Build a harder variant"; 0.1.50): tojMode 1 = offset order. Both discs on together
   after fixation for tojOnMs 600 + uniform 0-tojOnJitterMs 300 ms, then one goes, the other N frames later; answer =

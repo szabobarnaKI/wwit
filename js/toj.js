@@ -18,7 +18,7 @@
 // its 2.5 / 97.5% quantiles (95% credible interval), PSS likewise, lapse marginalised over tojLapses.
 // Independent reference: tools/toj_ref.py (numpy), fixtures tests/fixtures/toj_cases.json.
 import { Session, shuffle } from './trials.js';
-import { ItFigure, logGrid } from './it.js';
+import { ItFigure, logGrid, makeItPsi, itEstimate } from './it.js';
 
 const LN3 = Math.log(3);
 
@@ -148,12 +148,37 @@ export function tojEstimate(s, left, cfg) {
     lapse: r.lapseMean, validCurve: s.length >= cfg.tojMinFit, warnings };
 }
 
+// ---------- 0.1.51 primary measure: threshold on the absolute delay ----------
+// Barna 2026-12-17: "the real aim should be to test whether short absolute duration is noticeable or not, rather than
+// left-to-right and right-to-left are balanced". Each trial is scored correct / incorrect order against x = |SOA|, with
+// the IT model (js/it.js): P(correct | x) = 1/2 + (1/2 - lapse) / (1 + exp(-b (ln x - ln a))); threshold a = |SOA| at
+// 75% correct without lapses. Placement = IT Psi-marginal on a over |SOA| 1 .. tojMaxFrames; the first side still comes
+// from balanced pairs. A side bias lowers correct answers on one side and so raises a, as it should for "is this
+// delay noticeable". Validated: tools/it_ref.py covers the model; tests/toj.test.mjs checks the mapping.
+/** IT-module settings for the TOJ threshold (its grids, candidates 1 .. tojMaxFrames) */
+export function tojItCfg(cfg) {
+  return { itAlphaMin: cfg.tojAlphaMin, itAlphaMax: cfg.tojAlphaMax, itAlphaN: cfg.tojAlphaN, itFitAlphaN: cfg.tojFitAlphaN,
+    itBetaMin: cfg.tojBetaMin, itBetaMax: cfg.tojBetaMax, itBetaN: cfg.tojBetaN, itPsiLapse: cfg.tojPsiLapse,
+    itLapseMax: cfg.tojLapseMax, itLapseStep: cfg.tojLapseStep, itMaxFrames: cfg.tojMaxFrames, itMinFit: cfg.tojMinFit };
+}
+export const makeTojAbsPsi = cfg => makeItPsi(tojItCfg(cfg));
+/** primary result: threshold (frames) from |SOA| and correct 0/1, plus the secondary JND/PSS fit from signed data */
+export function tojResult(abs, correct, signed, left, cfg) {
+  const e = itEstimate(abs, correct, tojItCfg(cfg));
+  const warnings = e.warnings.map(w => w.replace('duration', 'delay').replace('faster than 1 frame', 'below 1 frame'));
+  let sec = {};
+  try { const s = tojEstimate(signed, left, cfg); sec = { jnd: s.jnd, jndLo: s.jndLo, jndHi: s.jndHi, logJndSd: s.logJndSd,
+    pss: s.pss, pssLo: s.pssLo, pssHi: s.pssHi, pssMean: s.pssMean, jndLapse: s.lapse }; } catch { /* no data */ }
+  return { units: 'tojframes', measure: 'abs75', n: e.n, nCorrect: e.nCorrect, thr: e.it, thrLo: e.itLo, thrHi: e.itHi,
+    logThrMean: e.logItMean, logThrSd: e.logItSd, slope: e.slope, lapse: e.lapse, validCurve: e.validCurve, warnings, ...sec };
+}
+
 /** Session: tojWarmup easy trials (|SOA| tojWarmFrames), then tojTrials trials: every tojEasyEvery-th an easy one, the
- *  rest placed by Psi-marginal. First side balanced in pairs. Trial: soa (signed, planned), dir = sign (+1 = LEFT disc
+ *  rest placed by Psi-marginal (0.1.51: IT Psi on the threshold a over |SOA|; 0.1.49-0.1.50: on the JND, makeTojPsi). First side balanced in pairs. Trial: soa (signed, planned), dir = sign (+1 = LEFT disc
  *  first = left half = button 'cw' in app.js, so the base Session's match = correct order), tojFrames = |soa|.
  *  Invalid trials (incomplete, timeout, interruption, wrong refresh rate) are shown again at the end (base Session). */
 export class TojSession extends Session {
-  constructor(cfg, rng = Math.random, hz = 60, psiFactory = makeTojPsi) {
+  constructor(cfg, rng = Math.random, hz = 60, psiFactory = makeTojAbsPsi) {
     super([], cfg, rng);
     this.hz = hz; this.psi = psiFactory(cfg); this.used = 0; this.placed = 0; this.bag = [];
     this.total = cfg.tojWarmup + cfg.tojTrials;
@@ -167,17 +192,20 @@ export class TojSession extends Session {
   }
   add(frames, dir, phase) {
     const s = this.psi.nObs ? this.psi.summary() : null;
+    const abs = s && s.logAMean !== undefined;   // 0.1.51 IT posterior (a) or 0.1.49 JND/PSS posterior
     const onMs = this.cfg.tojMode === 1 ? this.cfg.tojOnMs + this.cfg.tojOnJitterMs * this.rng() : undefined;
     this.queue.push({ soa: dir * frames, tojFrames: frames, dir, tojOnMs: onMs, index: this.nextIndex++, attempt: 1, added: true, phase,
-      startPhase: 0, psiMean: s ? Math.exp(s.logJMean) : undefined, psiSd: s ? s.logJSd : undefined,
-      psiPss: s ? s.pssMean : undefined });
+      startPhase: 0, psiMean: s ? Math.exp(abs ? s.logAMean : s.logJMean) : undefined, psiSd: s ? (abs ? s.logASd : s.logJSd) : undefined,
+      psiPss: s && !abs ? s.pssMean : undefined });
     this.placed++;
   }
   static signedShown(a) { return a.dir * (a.shownFrames ?? a.tojFrames); }
   sync() {
     for (; this.used < this.attempts.length; this.used++) {
       const a = this.attempts[this.used];
-      if (a.valid) this.psi.update(TojSession.signedShown(a), a.response === 'cw' ? 1 : 0);
+      if (!a.valid) continue;
+      if (this.psi instanceof TojPosterior) this.psi.update(TojSession.signedShown(a), a.response === 'cw' ? 1 : 0);
+      else this.psi.update(Math.abs(TojSession.signedShown(a)), a.match);
     }
   }
   extend() {
@@ -186,12 +214,14 @@ export class TojSession extends Session {
     const k = this.placed - this.cfg.tojWarmup + 1;
     const dir = this.side();
     if (this.cfg.tojEasyEvery > 0 && k % this.cfg.tojEasyEvery === 0) this.add(this.cfg.tojWarmFrames, dir, 'easy');
-    else this.add(Math.abs(this.psi.next(dir).x), dir, 'psi');
+    else this.add(Math.abs(this.psi instanceof TojPosterior ? this.psi.next(dir).x : this.psi.next().x), dir, 'psi');
     return true;
   }
+  /** 0.1.51 primary data: x = |SOA| shown, y = correct order; signed / left = the secondary JND/PSS data */
   fitData() {
     const v = this.attempts.filter(a => a.valid);
-    return { x: v.map(TojSession.signedShown), y: v.map(a => (a.response === 'cw' ? 1 : 0)) };
+    return { x: v.map(a => Math.abs(TojSession.signedShown(a))), y: v.map(a => a.match),
+      signed: v.map(TojSession.signedShown), left: v.map(a => (a.response === 'cw' ? 1 : 0)) };
   }
 }
 

@@ -103,6 +103,7 @@ const S = {
     tojLeft: 'left dot came first',
     tojRight: 'right dot came first',
     tojRes: 'Temporal order threshold (75% point)',
+    tojResAbs: "Temporal order threshold (shortest delay, 75% correct)",   // 0.1.51
     tojAxis: 'frames (+ = left first)',
     tojPLeft: 'P(left first)',
     tojWrongLeft: 'Not this time: the LEFT dot came first.',
@@ -216,6 +217,7 @@ const S = {
     tojLeft: 'vänster prick kom först',
     tojRight: 'höger prick kom först',
     tojRes: 'Tröskel för tidsordning (75 %-punkten)',
+    tojResAbs: "Tröskel för tidsordning (kortaste fördröjning, 75 % rätt)",   // 0.1.51
     tojAxis: 'bilder (+ = vänster först)',
     tojPLeft: 'P(vänster först)',
     tojWrongLeft: 'Inte den här gången: den VÄNSTRA pricken kom först.',
@@ -329,6 +331,7 @@ const S = {
     tojLeft: 'venstre prikk kom først',
     tojRight: 'høyre prikk kom først',
     tojRes: 'Terskel for tidsrekkefølge (75 %-punktet)',
+    tojResAbs: "Terskel for tidsrekkefølge (korteste forsinkelse, 75 % riktig)",   // 0.1.51
     tojAxis: 'bilder (+ = venstre først)',
     tojPLeft: 'P(venstre først)',
     tojWrongLeft: 'Ikke denne gangen: den VENSTRE prikken kom først.',
@@ -442,6 +445,7 @@ const S = {
     tojLeft: 'venstre prik kom først',
     tojRight: 'højre prik kom først',
     tojRes: 'Tærskel for tidsrækkefølge (75 %-punktet)',
+    tojResAbs: "Tærskel for tidsrækkefølge (korteste forsinkelse, 75 % rigtige)",   // 0.1.51
     tojAxis: 'billeder (+ = venstre først)',
     tojPLeft: 'P(venstre først)',
     tojWrongLeft: 'Ikke denne gang: den VENSTRE prik kom først.',
@@ -555,6 +559,7 @@ const S = {
     tojLeft: 'a bal oldali pötty jelent meg először',
     tojRight: 'a jobb oldali pötty jelent meg először',
     tojRes: 'Időrendi küszöb (75%-os pont)',
+    tojResAbs: "Időrendi küszöb (legrövidebb késés, 75% helyes)",   // 0.1.51
     tojAxis: 'képkocka (+ = bal először)',
     tojPLeft: 'P(bal először)',
     tojWrongLeft: 'Most nem: a BAL oldali pötty jelent meg először.',

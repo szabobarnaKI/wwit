@@ -1,6 +1,6 @@
 # Temporal Resolution Test: design document
 
-App version described: **0.1.50** (2026-12-16; Section 22 describes the second test, TOJ, added in 0.1.49, with the offset variant of 0.1.50). Repository `szabobarnaKI/wwit` (the name is historical: the app began
+App version described: **0.1.51** (2026-12-17; Section 22 describes the second test, TOJ: added in 0.1.49, offset variant 0.1.50, absolute-delay threshold 0.1.51). Repository `szabobarnaKI/wwit` (the name is historical: the app began
 as a Wagon Wheel Illusion Test). Live app: https://szabobarnaki.github.io/wwit/.
 
 This document is written for someone who was not involved in development and needs to write the Methods/Design
@@ -541,6 +541,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.48 | 2026-12-16 | renamed Temporal Resolution Test | D55 |
 | 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
 | 0.1.50 | 2026-12-16 | TOJ offset variant (`&tojMode=1`: which disc disappears first) | D57 |
+| 0.1.51 | 2026-12-17 | TOJ result = shortest absolute delay with 75% correct order (IT model on abs SOA); JND/PSS secondary | D58 |
 
 (D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)
 
@@ -608,7 +609,27 @@ random pairs (40 left, 40 right in a full run); Psi then chooses the best |SOA| 
 Practice: as IT (D53/D54), an optional "Practice first" button runs 6 slow trials (SOA 40 -> 15 frames) with feedback
 ("Correct!" or "the LEFT/RIGHT dot came first") and a slow replay of the trial; not in the estimate.
 
-**Model and estimate.** P(answer "left first" | s) = lapse/2 + (1 - lapse) / (1 + exp(-ln 3 (s - PSS) / JND)),
+**Primary measure since 0.1.51 (D58): shortest absolute delay with 75% correct order.** Barna (2026-12-17, after
+his offset run): "the real aim should be to test whether short absolute duration is noticeable or not, rather than
+left-to-right and right-to-left are balanced". Each trial is scored correct or incorrect order against x = |SOA|
+(frames) with the inspection-time model and placement (Section 12): P(correct | x) = 1/2 + (1/2 - lapse) /
+(1 + exp(-b (ln x - ln a))); threshold a = |SOA| at 75% correct without lapses; grids as IT (a 0.5-60 frames, b 1-10,
+lapse 0-0.06); Psi-marginal on a over |SOA| 1-20 frames. The first side still comes from balanced pairs. A side bias
+lowers the correct share on one side and so raises a, which fits the question "is this delay noticeable". Result
+screen: a in frames and ms (CI with `?dev=1`, PSS shown there too); plot P(correct) against |SOA| (log axis). CSV:
+`toj_thr_frames`, `toj_thr_lo/hi_frames`, `_ms`, `toj_thr_log_sd`, `toj_thr_slope`, `toj_thr_lapse`, `toj_abs_frames`;
+`psi_toj_*` now describe this placement. The JND/PSS model below is kept as a secondary fit of the same data
+(`toj_jnd_*`, `toj_pss_*`, `toj_lapse`).
+Why: in Barna's offset run (0.1.50, 80/80 correct) the JND placement never went below 3 frames (most trials 5-9),
+because at short SOAs the JND and the PSS are hard to separate, so the floor estimate was an extrapolation.
+Simulation (40 runs per cell, true lapse 0.02, measure = true |SOA| at 75% correct): threshold-on-|SOA| design bias
+-7 to -18% (same with or without a PSS; 0.1.49 design -3 to -37%, worst with a PSS), SD of log 0.14-0.39 (0.1.49:
+0.18-0.50), and 40-66 of 80 trials at 1-3 frames when the threshold is there (0.1.49: about 15). Open: the 95%
+interval covered the true value in only 78-90% of simulated runs (100% at the floor), because the true curve of a
+TOJ observer is not exactly log-logistic in |SOA|; a wider slope prior did not fix it. Treat the interval as
+approximate until checked on real data.
+
+**0.1.49-0.1.50 model (now secondary).** P(answer "left first" | s) = lapse/2 + (1 - lapse) / (1 + exp(-ln 3 (s - PSS) / JND)),
 s = signed SOA in frames. PSS = point of subjective simultaneity (a side preference in the answers also lands here).
 JND = just noticeable difference: the SOA beyond the PSS at which the order is reported correctly 75% of the time
 without lapses (half the 25-75% distance). The reported result is the JND, the usual TOJ threshold. Grid posterior:

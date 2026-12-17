@@ -30,6 +30,10 @@ export const TRIAL_COLS = [
   'toj_jnd_hi_frames', 'toj_jnd_ms', 'toj_jnd_lo_ms', 'toj_jnd_hi_ms', 'toj_jnd_log_sd', 'toj_pss_frames',
   'toj_pss_lo_frames', 'toj_pss_hi_frames', 'toj_pss_ms', 'toj_lapse', 'psi_toj_jnd_mean_frames', 'psi_toj_jnd_logsd',
   'psi_toj_pss_frames', 'toj_mode', 'toj_on_ms',
+  // 0.1.51 primary TOJ result: shortest absolute delay with 75% correct order (|SOA|, frames and ms); psi_toj_* now
+  // hold this threshold's placement posterior (0.1.49-0.1.50: the JND's)
+  'toj_abs_frames', 'toj_thr_frames', 'toj_thr_lo_frames', 'toj_thr_hi_frames', 'toj_thr_ms', 'toj_thr_lo_ms', 'toj_thr_hi_ms',
+  'toj_thr_log_sd', 'toj_thr_slope', 'toj_thr_lapse',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -90,11 +94,15 @@ export function trialRows(meta, attempts, fit) {
     toj_jnd_frames: tf(f.jnd), toj_jnd_lo_frames: tf(f.jndLo), toj_jnd_hi_frames: tf(f.jndHi),
     toj_jnd_ms: fr(tf(f.jnd)), toj_jnd_lo_ms: fr(tf(f.jndLo)), toj_jnd_hi_ms: fr(tf(f.jndHi)),
     toj_jnd_log_sd: tf(f.logJndSd), toj_pss_frames: tf(f.pss), toj_pss_lo_frames: tf(f.pssLo), toj_pss_hi_frames: tf(f.pssHi),
-    toj_pss_ms: fr(tf(f.pss)), toj_lapse: tf(f.lapse),
+    toj_pss_ms: fr(tf(f.pss)), toj_lapse: tf(f.thr !== undefined ? f.jndLapse : f.lapse),
     psi_toj_jnd_mean_frames: isToj ? a.psiMean : undefined, psi_toj_jnd_logsd: isToj ? a.psiSd : undefined,
     psi_toj_pss_frames: isToj ? a.psiPss : undefined,
     // 0.1.50: onset (0) or offset (1) order; offset mode: planned ms both discs were on before the first went
     toj_mode: isToj ? (a.tojOnMs !== undefined ? 1 : 0) : undefined, toj_on_ms: a.tojOnMs,
+    toj_abs_frames: isToj && a.shownFrames !== undefined ? a.shownFrames : undefined,
+    toj_thr_frames: tf(f.thr), toj_thr_lo_frames: tf(f.thrLo), toj_thr_hi_frames: tf(f.thrHi),
+    toj_thr_ms: fr(tf(f.thr)), toj_thr_lo_ms: fr(tf(f.thrLo)), toj_thr_hi_ms: fr(tf(f.thrHi)),
+    toj_thr_log_sd: tf(f.logThrSd), toj_thr_slope: tf(f.thr !== undefined ? f.slope : undefined), toj_thr_lapse: tf(f.thr !== undefined ? f.lapse : undefined),
   }));
 }
 

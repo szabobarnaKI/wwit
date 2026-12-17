@@ -11,7 +11,7 @@ import { detectScale } from './screensize.js';
 import { t, num, LANG, LANGS, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
 import { flagSvg } from './flags.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
-import { TojSession, TojFigure, tojEstimate, tojIconSvg, pLeft, tojFigureFrom } from './toj.js';
+import { TojSession, TojFigure, tojResult, tojIconSvg, pLeft, tojFigureFrom } from './toj.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -546,9 +546,9 @@ $('btn-resume').onclick = () => { requestFullscreenAndWakeLock(); runCheck('test
 
 // ---------- results ----------
 function finish() {
-  const { x, y } = state.session.fitData();
+  const { x, y, signed, left } = state.session.fitData();
   // fitted in deg/frame (Barna 0.1.17: primary measure); rpm values in the CSV are converted with the run's Hz
-  try { state.fit = TOJ ? { ...tojEstimate(x, y, cfg), hz: state.calib.hz } : IT ? { ...itEstimate(x, y, cfg), hz: state.calib.hz } : { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
+  try { state.fit = TOJ ? { ...tojResult(x, y, signed, left, cfg), hz: state.calib.hz } : IT ? { ...itEstimate(x, y, cfg), hz: state.calib.hz } : { ...firthLogit(x, y), units: 'dpf', hz: state.calib.hz }; }
   catch (e) { state.fit = { n: x.length, warnings: [`No fit: ${e.message}`], validCurve: false }; }
   saveHistory();
   try { wakeLock?.release(); } catch { /* ignore */ }
@@ -593,6 +593,21 @@ function renderItResult(meta, attempts, fit, valid) {
 function renderTojResult(meta, attempts, fit, valid) {
   const ms = v => v * 1000 / (fit.hz || meta.calibHz || 60);
   let maxF = 20; try { maxF = JSON.parse(meta.protocol).tojMaxFrames ?? 20; } catch { /* old record */ }
+  // 0.1.51 (Barna): primary = shortest absolute delay with 75% correct order (fit.thr); records of 0.1.49-0.1.50 have
+  // only the JND/PSS fit and are shown as before
+  if (fit.thr !== undefined) {
+    const est = fit.thr > maxF ? `> ${maxF}` : f2(fit.thr, 1);
+    $('res-main').innerHTML = fit.validCurve
+      ? `<div class="small">${t('tojResAbs')}</div><div class="est">${est} ${t('itFrames')}</div>`
+        + (DEV ? `<div class="ci">${t('ci', { lo: f2(fit.thrLo, 1), hi: f2(fit.thrHi, 1), u: t('itFrames') })}</div>`
+          + `<div class="small">PSS ${f2(fit.pss, 1)} [${f2(fit.pssLo, 1)}; ${f2(fit.pssHi, 1)}]</div>` : '')
+        + `<div class="small">${t('itMs', { ms: fit.thr > maxF ? `> ${f2(ms(maxF), 0)}` : f2(ms(fit.thr), 0), hz: f2(fit.hz || meta.calibHz) })}</div>`
+      : `<div class="bad">${t('itNoRes')}</div>`;
+    show('scr-result');
+    plotIt(valid, fit, a => a.shownFrames ?? a.tojFrames, fit.thr);
+    resultButtons(meta, attempts, fit);
+    return;
+  }
   const est = fit.jnd > maxF ? `> ${maxF}` : f2(fit.jnd, 1);
   $('res-main').innerHTML = fit.validCurve
     ? `<div class="small">${t('tojRes')}</div><div class="est">${est} ${t('itFrames')}</div>`
@@ -640,12 +655,12 @@ function plotToj(valid, fit) {
   }
 }
 
-function plotIt(valid, fit) {
+function plotIt(valid, fit, xOf = a => a.itFrames, est = fit.it) {   // 0.1.51: also TOJ (|delay|, fit.thr)
   const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr);
   const W = r.width, H = r.height, L = 40, B = 28, T = 10, Rm = 10;
-  const hi = Math.max(10, ...valid.map(a => a.itFrames)) + 1;
+  const hi = Math.max(10, ...valid.map(xOf)) + 1;
   // log axis in frames: thresholds of young and old people differ by a factor, not a difference
   const X = v => L + Math.log(v / 0.8) / Math.log(hi / 0.8) * (W - L - Rm), Y = p => T + (1 - p) * (H - T - B);
   g.strokeStyle = '#999'; g.lineWidth = 1; g.font = '11px system-ui'; g.fillStyle = '#333';
@@ -653,16 +668,16 @@ function plotIt(valid, fit) {
   for (const v of [1, 2, 5, 10, 20, 50].filter(v => v < hi && X(v) < W - Rm - 60)) g.fillText(String(v), X(v) - 3, H - 8);
   g.textAlign = 'right'; g.fillText(t('itFrames'), W - Rm, H - 8); g.textAlign = 'left';
   g.fillText(t('itPCorrect'), L + 4, T + 12);
-  if (Number.isFinite(fit.it)) {
+  if (Number.isFinite(est)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
-    for (let k = 0; k <= 100; k++) { const v = 0.8 * Math.pow(hi / 0.8, k / 100), p = pCorrect(v, fit.it, fit.slope, fit.lapse);
+    for (let k = 0; k <= 100; k++) { const v = 0.8 * Math.pow(hi / 0.8, k / 100), p = pCorrect(v, est, fit.slope, fit.lapse);
       k ? g.lineTo(X(v), Y(Math.max(p, 0.4))) : g.moveTo(X(v), Y(Math.max(p, 0.4))); }
     g.stroke();
     if (fit.validCurve) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);
-      g.beginPath(); g.moveTo(X(fit.it), Y(0.5)); g.lineTo(X(fit.it), Y(1)); g.stroke(); g.setLineDash([]); }
+      g.beginPath(); g.moveTo(X(est), Y(0.5)); g.lineTo(X(est), Y(1)); g.stroke(); g.setLineDash([]); }
   }
   const bins = new Map();
-  for (const a of valid) { if (!bins.has(a.itFrames)) bins.set(a.itFrames, []); bins.get(a.itFrames).push(a.match); }
+  for (const a of valid) { const x = xOf(a); if (!bins.has(x)) bins.set(x, []); bins.get(x).push(a.match); }
   g.fillStyle = '#000';
   for (const [x, m] of bins) {
     const p = m.reduce((s, v) => s + v, 0) / m.length;
@@ -804,7 +819,7 @@ $('btn-history').onclick = () => {
   h.forEach((s) => {
     const li = document.createElement('li');
     li.textContent = s.fit?.units === 'tojframes'
-      ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · TOJ ${f2(s.fit.jnd, 1)} ${t('itFrames')}`
+      ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · TOJ ${f2(s.fit.thr ?? s.fit.jnd, 1)} ${t('itFrames')}`
       : s.fit?.units === 'itframes'
       ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · IT ${f2(s.fit.it, 1)} ${t('itFrames')}`
       : `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;

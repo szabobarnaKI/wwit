@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.50';
+export const APP_VERSION = '0.1.51';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -114,7 +114,18 @@ export const DEFAULTS = Object.freeze({
   tojTrials: 76,      // trials after the warm-up (total 80)
   tojEasyEvery: 8,    // every 8th main trial is an easy one; 0 = off
   tojMaxFrames: 20,   // longest |SOA| Psi may choose (333 ms at 60 Hz)
-  tojJndMin: 0.25,    // JND grid (frames), log-spaced
+  // 0.1.51 (Barna 2026-12-17: "the real aim should be to test whether short absolute duration is noticeable"; chose on a
+  // card "Switch to absolute-delay threshold"): PRIMARY measure = |SOA| at 75% correct order, scored correct/incorrect
+  // with the IT model (guess 1/2, log-logistic in |SOA|) and its Psi placement on the grids below. The JND/PSS fit of
+  // 0.1.49 (grids tojJnd*/tojPss*) stays as a secondary result in the CSV (side bias).
+  tojAlphaMin: 0.5,   // threshold grid (frames), log-spaced
+  tojAlphaMax: 60,
+  tojAlphaN: 60,      // placement grid
+  tojFitAlphaN: 121,  // estimate grid
+  tojBetaMin: 1,      // slope on ln(frames), log-spaced
+  tojBetaMax: 10,
+  tojBetaN: 16,
+  tojJndMin: 0.25,    // JND grid (frames), log-spaced (secondary JND/PSS fit)
   tojJndMax: 40,
   tojJndN: 50,        // placement grid
   tojFitJndN: 121,    // estimate grid

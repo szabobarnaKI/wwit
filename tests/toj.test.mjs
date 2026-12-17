@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeTojPsi, tojEstimate, pLeft, TojSession } from '../js/toj.js';
+import { makeTojPsi, tojEstimate, tojResult, tojItCfg, pLeft, TojSession } from '../js/toj.js';
+import { itEstimate } from '../js/it.js';
 import { DEFAULTS, readConfig } from '../js/config.js';
 import { mulberry32 } from '../js/trials.js';
 
@@ -50,11 +51,12 @@ test('TOJ session: 4 warm-up, 76 main (every 8th easy), sides balanced, recovers
   assert.equal(ph('warmup').length, 4); assert.equal(ph('easy').length, 9); assert.equal(ph('psi').length, 67);
   assert.ok([...ph('warmup'), ...ph('easy')].every(a => a.tojFrames === 15));
   assert.ok(s.attempts.every(a => Number.isInteger(a.soa) && a.soa !== 0 && Math.abs(a.soa) <= 20 && Math.sign(a.soa) === a.dir));
-  const left = s.attempts.filter(a => a.dir === 1).length;
-  assert.equal(left, 40);
-  const { x, y } = s.fitData();
-  assert.deepEqual(x, s.attempts.map(a => a.soa));
-  const est = tojEstimate(x, y, c);
+  const nLeft = s.attempts.filter(a => a.dir === 1).length;
+  assert.equal(nLeft, 40);
+  const { x, y, signed, left } = s.fitData();
+  assert.deepEqual(signed, s.attempts.map(a => a.soa));
+  assert.deepEqual(x, s.attempts.map(a => Math.abs(a.soa)));
+  const est = tojEstimate(signed, left, c);
   assert.ok(est.validCurve && est.jndLo < 5 && est.jndHi > 5, JSON.stringify(est));
   assert.ok(est.pssLo < 1.5 && est.pssHi > 1.5, JSON.stringify(est));
 });
@@ -65,7 +67,8 @@ test('TOJ session: match = correct order; shown SOA keeps the sign; invalid tria
   const t = s.next();
   s.record({ frameOk: true, shownFrames: t.tojFrames + 1, rtMs: 500, frames: {}, response: t.dir === 1 ? 'cw' : 'ccw' });
   assert.equal(s.attempts[0].match, 1);
-  assert.equal(s.fitData().x[0], t.dir * (t.tojFrames + 1));
+  assert.equal(s.fitData().signed[0], t.dir * (t.tojFrames + 1));
+  assert.equal(s.fitData().x[0], t.tojFrames + 1);
   s.record({ frameOk: false, rtMs: 500, frames: {}, response: 'cw' });
   let n = 2;
   while (!s.done) { s.record({ frameOk: true, rtMs: 500, frames: {}, response: 'ccw' }); n++; }
@@ -87,8 +90,8 @@ test('TOJ CSV: test = toj, signed SOA planned and shown, JND / PSS columns, IT a
     s.record({ frameOk: true, shownFrames: t.tojFrames, stimMs: t.tojFrames * 1000 / 60, rtMs: 700, frames: {},
       response: sim() < pLeft(t.soa, 4, 0, 0.02) ? 'cw' : 'ccw' });
   }
-  const { x, y } = s.fitData();
-  const fit = { ...tojEstimate(x, y, c), hz: 60 };
+  const { signed, left } = s.fitData();
+  const fit = { ...tojEstimate(signed, left, c), hz: 60 };
   const meta = { sessionId: 's', userId: 'u', deviceId: 'd', appVersion: 'v', startedAt: 'x', protocol: '{}', calibHz: 60 };
   const rows = trialRows(meta, s.attempts, fit);
   for (const r of rows) {
@@ -113,4 +116,19 @@ test('TOJ offset mode (0.1.50): config, on-time per trial within the jitter, CSV
   assert.ok(rows.every(r => r.toj_mode === 1 && r.toj_on_ms === s.attempts[0].tojOnMs || r.toj_mode === 1));
   const s0 = new TojSession(readConfig('?test=2').cfg, mulberry32(4), 60);
   assert.equal(s0.next().tojOnMs, undefined);
+});
+
+test('TOJ 0.1.51: primary result = IT model on |SOA| (75% correct); placement on |SOA| 1-20; recovers a simulated threshold', () => {
+  const { cfg: c } = readConfig('?test=2');
+  const s = new TojSession(c, mulberry32(11), 60), sim = mulberry32(12);
+  while (!s.done) { const t = s.next(); s.record({ frameOk: true, rtMs: 1, frames: {}, response: sim() < pLeft(t.soa, 4, 0, 0.02) ? 'cw' : 'ccw' }); }
+  assert.ok(s.attempts.every(a => a.tojFrames >= 1 && a.tojFrames <= 20 && Number.isInteger(a.tojFrames)));
+  assert.equal(s.attempts.filter(a => a.dir === 1).length, 40);
+  const d = s.fitData(), r = tojResult(d.x, d.y, d.signed, d.left, c);
+  const e = itEstimate(d.x, d.y, tojItCfg(c));
+  assert.equal(r.thr, e.it); assert.equal(r.thrLo, e.itLo); assert.equal(r.thrHi, e.itHi); assert.equal(r.units, 'tojframes');
+  assert.ok(Number.isFinite(r.jnd) && Number.isFinite(r.pss));   // secondary fit kept
+  // true |SOA| at 75% correct for JND 4, PSS 0: 1/(1+3^(-x/4)) = 0.75 -> x = 4
+  assert.ok(r.validCurve && r.thrLo < 4 && r.thrHi > 4, JSON.stringify(r));
+  assert.ok(s.attempts.filter(a => a.tojFrames <= 4).length >= 20, 'placement reaches short delays');
 });
