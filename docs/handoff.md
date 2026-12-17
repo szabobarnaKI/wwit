@@ -1,4 +1,14 @@
 # wwit web app handoff
+NEXT (2026-12-17, Barna chose on a card "Switch and cut to 40 trials"; D59 to record; version 0.1.52):
+TOJ threshold from a ONE-parameter TOJ-shaped curve on x = |SOA|: P(correct|x) = lapse/2 + (1-lapse)/(1+3^(-x/T)),
+T = |SOA| at 75% correct without lapses (= JND of a PSS-0 observer). Replaces the IT log-logistic (tojItCfg) as the
+primary TOJ result. Grids: T log 0.25-60 (placement 60 pts, estimate 121), lapse 0..0.06 step 0.01 (estimate), 0.04
+(placement); Psi-marginal (expected entropy of T) over |SOA| 1..tojMaxFrames 20; result = median + 2.5/97.5% quantiles
+(np.interp of ln T). Sides balanced in pairs, warm-up 4 + every 8th easy at 15 frames kept; tojTrials 36 (total 40).
+Keep the JND/PSS fit as secondary CSV columns; toj_thr_* columns reused (toj_thr_slope blank). Extend tools/toj_ref.py
++ tests/toj.test.mjs (fixtures), headless run, design.md Section 22 (table in project file
+wwit/analysis/toj_error_sources_2026-12-17.md: 80 trials sd 0.25-0.31 bias -1..-5%; 40 trials sd 0.27-0.36 bias -6..-13%,
+cov 93-97%), deploy card. Caveat to keep in docs: shape advantage partly built into the simulation; check fit on older testers.
 2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Deployed to web-app + main 2026-12-17 08:18 UTC (Barna card "Deploy 0.1.51 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
