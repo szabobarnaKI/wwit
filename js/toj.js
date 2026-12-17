@@ -18,7 +18,7 @@
 // its 2.5 / 97.5% quantiles (95% credible interval), PSS likewise, lapse marginalised over tojLapses.
 // Independent reference: tools/toj_ref.py (numpy), fixtures tests/fixtures/toj_cases.json.
 import { Session, shuffle } from './trials.js';
-import { ItFigure, logGrid, makeItPsi, itEstimate } from './it.js';
+import { ItFigure, logGrid } from './it.js';
 
 const LN3 = Math.log(3);
 
@@ -148,33 +148,111 @@ export function tojEstimate(s, left, cfg) {
     lapse: r.lapseMean, validCurve: s.length >= cfg.tojMinFit, warnings };
 }
 
-// ---------- 0.1.51 primary measure: threshold on the absolute delay ----------
-// Barna 2026-12-17: "the real aim should be to test whether short absolute duration is noticeable or not, rather than
-// left-to-right and right-to-left are balanced". Each trial is scored correct / incorrect order against x = |SOA|, with
-// the IT model (js/it.js): P(correct | x) = 1/2 + (1/2 - lapse) / (1 + exp(-b (ln x - ln a))); threshold a = |SOA| at
-// 75% correct without lapses. Placement = IT Psi-marginal on a over |SOA| 1 .. tojMaxFrames; the first side still comes
-// from balanced pairs. A side bias lowers correct answers on one side and so raises a, as it should for "is this
-// delay noticeable". Validated: tools/it_ref.py covers the model; tests/toj.test.mjs checks the mapping.
-/** IT-module settings for the TOJ threshold (its grids, candidates 1 .. tojMaxFrames) */
-export function tojItCfg(cfg) {
-  return { itAlphaMin: cfg.tojAlphaMin, itAlphaMax: cfg.tojAlphaMax, itAlphaN: cfg.tojAlphaN, itFitAlphaN: cfg.tojFitAlphaN,
-    itBetaMin: cfg.tojBetaMin, itBetaMax: cfg.tojBetaMax, itBetaN: cfg.tojBetaN, itPsiLapse: cfg.tojPsiLapse,
-    itLapseMax: cfg.tojLapseMax, itLapseStep: cfg.tojLapseStep, itMaxFrames: cfg.tojMaxFrames, itMinFit: cfg.tojMinFit };
+// ---------- primary measure: threshold on the absolute delay ----------
+// 0.1.51 (D58, Barna 2026-12-17: "the real aim should be to test whether short absolute duration is noticeable or not,
+// rather than left-to-right and right-to-left are balanced"): each trial is scored correct / incorrect order against
+// x = |SOA|. 0.1.51 fitted the IT model (free log-logistic slope, js/it.js); its free slope was the main systematic
+// error (bias -9..-17%, coverage 80-93%; project file wwit/analysis/toj_error_sources_2026-12-17.md).
+// 0.1.52 (D59, Barna chose on a card "Switch and cut to 40 trials"): ONE-parameter TOJ-shaped curve on x = |SOA|,
+//   P(correct | x; T, lapse) = lapse/2 + (1 - lapse) / (1 + 3^(-x/T))
+// i.e. the 0.1.49 TOJ observer (pLeft) with PSS 0, scored correct/incorrect; T = |SOA| at 75% correct without lapses
+// (= the JND of a PSS-0 observer). The slope is fixed by the shape (ln 3 / T), so only T and the lapse are fitted.
+// Prior: log-uniform in T, uniform over the lapse grid. Placement: Psi-marginal on T, lapse fixed at tojPsiLapse, over
+// |SOA| 1 .. tojMaxFrames. Result: posterior median of T and its 2.5 / 97.5% quantiles (np.interp of ln T).
+// Independent reference: tools/toj_ref.py (abs_* functions), fixtures tests/fixtures/toj_cases.json (absCases).
+export function pAbs(x, T, lapse) {
+  const z = LN3 * x / T;   // x >= 0, so z >= 0
+  return lapse / 2 + (1 - lapse) / (1 + Math.exp(-z));
 }
-export const makeTojAbsPsi = cfg => makeItPsi(tojItCfg(cfg));
-/** primary result: threshold (frames) from |SOA| and correct 0/1, plus the secondary JND/PSS fit from signed data */
+
+/** grid posterior over (T, lapse); index it * nl + il */
+export class TojAbsPosterior {
+  constructor({ thrs, lapses, xs = [] }) {
+    Object.assign(this, { thrs, lapses, xs: Float64Array.from(xs) });
+    this.nt = thrs.length; this.nl = lapses.length; this.n = this.nt * this.nl;
+    this.post = new Float64Array(this.n).fill(1 / this.n);
+    this.lik = new Float64Array(this.xs.length * this.n);   // P(correct) for every candidate |SOA|
+    for (let ix = 0; ix < this.xs.length; ix++) this._pc(this.xs[ix], this.lik, ix * this.n);
+    this.nObs = 0;
+  }
+  _pc(x, out, off) {
+    let k = off;
+    for (let it = 0; it < this.nt; it++) for (let il = 0; il < this.nl; il++) out[k++] = pAbs(x, this.thrs[it], this.lapses[il]);
+  }
+  /** x = |SOA| shown (frames), correct 0/1 */
+  update(x, correct) {
+    const p = new Float64Array(this.n); this._pc(x, p, 0);
+    let t = 0;
+    for (let k = 0; k < this.n; k++) { this.post[k] *= correct ? p[k] : 1 - p[k]; t += this.post[k]; }
+    for (let k = 0; k < this.n; k++) this.post[k] /= t;
+    this.nObs++;
+  }
+  _marg(w, s, out) {
+    for (let it = 0; it < this.nt; it++) { let v = 0; for (let il = 0; il < this.nl; il++) v += w[it * this.nl + il]; out[it] = v / s; }
+    return out;
+  }
+  expectedEntropies() {
+    const out = new Float64Array(this.xs.length), w1 = new Float64Array(this.n), w0 = new Float64Array(this.n);
+    const buf = new Float64Array(this.nt);
+    for (let ix = 0; ix < this.xs.length; ix++) {
+      let p1 = 0;
+      for (let k = 0; k < this.n; k++) { const l = this.lik[ix * this.n + k]; w1[k] = this.post[k] * l; w0[k] = this.post[k] * (1 - l); p1 += w1[k]; }
+      const p0 = 1 - p1;
+      out[ix] = (p1 > 0 ? p1 * entropy(this._marg(w1, p1, buf), this.nt) : 0)
+        + (p0 > 0 ? p0 * entropy(this._marg(w0, p0, buf), this.nt) : 0);
+    }
+    return out;
+  }
+  /** candidate |SOA| with the smallest expected entropy of the T marginal (first one on ties) */
+  next() {
+    const e = this.expectedEntropies();
+    let best = 0;
+    for (let ix = 1; ix < e.length; ix++) if (e[ix] < e[best] - 1e-12) best = ix;
+    return { x: this.xs[best], index: best, expectedEntropy: e[best] };
+  }
+  summary() {
+    let mlt = 0, mlt2 = 0, ml = 0, k = 0;
+    for (let it = 0; it < this.nt; it++) {
+      const lt = Math.log(this.thrs[it]);
+      for (let il = 0; il < this.nl; il++) { const w = this.post[k++]; mlt += w * lt; mlt2 += w * lt * lt; ml += w * this.lapses[il]; }
+    }
+    const m = this._marg(this.post, 1, new Float64Array(this.nt)), lt = Float64Array.from(this.thrs, Math.log);
+    const q = v => Math.exp(quantile(lt, m, v));
+    return { logTMean: mlt, logTSd: Math.sqrt(Math.max(mlt2 - mlt * mlt, 0)), lapseMean: ml,
+      tMedian: q(0.5), tLo: q(0.025), tHi: q(0.975) };
+  }
+}
+
+const absCandidates = cfg => Array.from({ length: cfg.tojMaxFrames }, (_, i) => i + 1);
+/** placement posterior: lapse fixed at tojPsiLapse, candidates |SOA| 1 .. tojMaxFrames */
+export function makeTojAbsPsi(cfg) {
+  return new TojAbsPosterior({ thrs: logGrid(cfg.tojThrMin, cfg.tojThrMax, cfg.tojThrN), lapses: [cfg.tojPsiLapse],
+    xs: absCandidates(cfg) });
+}
+/** threshold T from |SOA| (frames) and correct 0/1 */
+export function tojAbsEstimate(x, y, cfg) {
+  if (!x.length) throw new Error('no valid trials');
+  const p = new TojAbsPosterior({ thrs: logGrid(cfg.tojThrMin, cfg.tojThrMax, cfg.tojFitThrN),
+    lapses: linGrid(0, cfg.tojLapseMax, cfg.tojLapseStep) });
+  for (let i = 0; i < x.length; i++) p.update(x[i], y[i]);
+  const s = p.summary(), warnings = [];
+  if (s.tHi >= cfg.tojMaxFrames) warnings.push('upper credible limit at or above the longest delay shown');
+  if (s.tLo <= cfg.tojThrMin * 1.05) warnings.push('lower credible limit at the bottom of the grid (below 1 frame)');
+  return { n: x.length, nCorrect: y.reduce((a, b) => a + b, 0), thr: s.tMedian, thrLo: s.tLo, thrHi: s.tHi,
+    logThrMean: s.logTMean, logThrSd: s.logTSd, lapse: s.lapseMean, validCurve: x.length >= cfg.tojMinFit, warnings };
+}
+/** primary result (frames) from |SOA| and correct 0/1, plus the secondary JND/PSS fit from signed data.
+ *  measure 'abs75toj' (0.1.52; no slope); 0.1.51 records carry measure 'abs75' and a slope (IT model). */
 export function tojResult(abs, correct, signed, left, cfg) {
-  const e = itEstimate(abs, correct, tojItCfg(cfg));
-  const warnings = e.warnings.map(w => w.replace('duration', 'delay').replace('faster than 1 frame', 'below 1 frame'));
+  const e = tojAbsEstimate(abs, correct, cfg);
   let sec = {};
   try { const s = tojEstimate(signed, left, cfg); sec = { jnd: s.jnd, jndLo: s.jndLo, jndHi: s.jndHi, logJndSd: s.logJndSd,
     pss: s.pss, pssLo: s.pssLo, pssHi: s.pssHi, pssMean: s.pssMean, jndLapse: s.lapse }; } catch { /* no data */ }
-  return { units: 'tojframes', measure: 'abs75', n: e.n, nCorrect: e.nCorrect, thr: e.it, thrLo: e.itLo, thrHi: e.itHi,
-    logThrMean: e.logItMean, logThrSd: e.logItSd, slope: e.slope, lapse: e.lapse, validCurve: e.validCurve, warnings, ...sec };
+  return { units: 'tojframes', measure: 'abs75toj', ...e, ...sec };
 }
 
 /** Session: tojWarmup easy trials (|SOA| tojWarmFrames), then tojTrials trials: every tojEasyEvery-th an easy one, the
- *  rest placed by Psi-marginal (0.1.51: IT Psi on the threshold a over |SOA|; 0.1.49-0.1.50: on the JND, makeTojPsi). First side balanced in pairs. Trial: soa (signed, planned), dir = sign (+1 = LEFT disc
+ *  rest placed by Psi-marginal (0.1.52: on the threshold T over |SOA|; 0.1.51: IT Psi; 0.1.49-0.1.50: on the JND, makeTojPsi). First side balanced in pairs. Trial: soa (signed, planned), dir = sign (+1 = LEFT disc
  *  first = left half = button 'cw' in app.js, so the base Session's match = correct order), tojFrames = |soa|.
  *  Invalid trials (incomplete, timeout, interruption, wrong refresh rate) are shown again at the end (base Session). */
 export class TojSession extends Session {
@@ -192,10 +270,10 @@ export class TojSession extends Session {
   }
   add(frames, dir, phase) {
     const s = this.psi.nObs ? this.psi.summary() : null;
-    const abs = s && s.logAMean !== undefined;   // 0.1.51 IT posterior (a) or 0.1.49 JND/PSS posterior
+    const abs = s && s.logTMean !== undefined;   // 0.1.52 threshold posterior (T) or 0.1.49 JND/PSS posterior
     const onMs = this.cfg.tojMode === 1 ? this.cfg.tojOnMs + this.cfg.tojOnJitterMs * this.rng() : undefined;
     this.queue.push({ soa: dir * frames, tojFrames: frames, dir, tojOnMs: onMs, index: this.nextIndex++, attempt: 1, added: true, phase,
-      startPhase: 0, psiMean: s ? Math.exp(abs ? s.logAMean : s.logJMean) : undefined, psiSd: s ? (abs ? s.logASd : s.logJSd) : undefined,
+      startPhase: 0, psiMean: s ? Math.exp(abs ? s.logTMean : s.logJMean) : undefined, psiSd: s ? (abs ? s.logTSd : s.logJSd) : undefined,
       psiPss: s && !abs ? s.pssMean : undefined });
     this.placed++;
   }
@@ -217,7 +295,7 @@ export class TojSession extends Session {
     else this.add(Math.abs(this.psi instanceof TojPosterior ? this.psi.next(dir).x : this.psi.next().x), dir, 'psi');
     return true;
   }
-  /** 0.1.51 primary data: x = |SOA| shown, y = correct order; signed / left = the secondary JND/PSS data */
+  /** primary data (0.1.51 on): x = |SOA| shown, y = correct order; signed / left = the secondary JND/PSS data */
   fitData() {
     const v = this.attempts.filter(a => a.valid);
     return { x: v.map(a => Math.abs(TojSession.signedShown(a))), y: v.map(a => a.match),

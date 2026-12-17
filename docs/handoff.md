@@ -1,14 +1,11 @@
 # wwit web app handoff
-NEXT (2026-12-17, Barna chose on a card "Switch and cut to 40 trials"; D59 to record; version 0.1.52):
-TOJ threshold from a ONE-parameter TOJ-shaped curve on x = |SOA|: P(correct|x) = lapse/2 + (1-lapse)/(1+3^(-x/T)),
-T = |SOA| at 75% correct without lapses (= JND of a PSS-0 observer). Replaces the IT log-logistic (tojItCfg) as the
-primary TOJ result. Grids: T log 0.25-60 (placement 60 pts, estimate 121), lapse 0..0.06 step 0.01 (estimate), 0.04
-(placement); Psi-marginal (expected entropy of T) over |SOA| 1..tojMaxFrames 20; result = median + 2.5/97.5% quantiles
-(np.interp of ln T). Sides balanced in pairs, warm-up 4 + every 8th easy at 15 frames kept; tojTrials 36 (total 40).
-Keep the JND/PSS fit as secondary CSV columns; toj_thr_* columns reused (toj_thr_slope blank). Extend tools/toj_ref.py
-+ tests/toj.test.mjs (fixtures), headless run, design.md Section 22 (table in project file
-wwit/analysis/toj_error_sources_2026-12-17.md: 80 trials sd 0.25-0.31 bias -1..-5%; 40 trials sd 0.27-0.36 bias -6..-13%,
-cov 93-97%), deploy card. Caveat to keep in docs: shape advantage partly built into the simulation; check fit on older testers.
+NEXT (2026-12-17, thread "Switch TOJ to 40-trial curve scoring"): 0.1.52 = 0.1.51 + TOJ primary result from a
+ONE-parameter TOJ-shaped curve on |SOA|, 40 trials (D59). Code on branch toj (rebased on main b8f9daa), NOT yet
+deployed: waiting for Barna's deploy card. Deploy = fast-forward web-app and main to toj and push both.
+After deploy: Barna (and older testers) run ?test=2; check per run: 40 trials, toj_thr_slope blank, fit
+measure abs75toj; goodness of fit of the curve on older testers (observed vs fitted P(correct) per |SOA| bin) -> if poor,
+revisit D59 (option: back to 80 trials, or a cumulative-Gaussian shape).
+npm test 71/71; headless 40/40 valid; JS vs tools/toj_ref.py to 1e-7.
 2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Deployed to web-app + main 2026-12-17 08:18 UTC (Barna card "Deploy 0.1.51 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
@@ -37,7 +34,7 @@ matched everything up to 14.9. OPEN: with the grating, guessing (not reversal) i
 ceiling; the 1->0 fit may not suit it. Pilot runs decide (possible guessing model, 75% point).
 2026-12-15 thread "Translate app into five languages": 0.1.30 = 0.1.29 + five languages (D38), deployed to web-app + main
 2026-12-15 05:52 UTC (Barna chose on a card "Deploy now").
-Updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
+Older header: updated 2026-12-14 12:30 UTC by thread "Add Bayesian wheel placement" (web-app = main = 0.1.27)
 Versions: app 0.1.29 (swapped-arrow correction, D37; web-app = main); app 0.1.27 (Bayesian placement, D35; on web-app = main); app 0.1.26 (0.1.26: whole test at 60 Hz, D34; 0.1.25: wheel stopped at a 60 Hz drop, reason refresh_drop; 0.1.24: download/share buttons hidden from testers, shown by 1 s press on the result text or ?admin=1; 0.1.23: re-exports of old rpm/deg-s fits converted to deg/frame (csv.js fitInDpf); 0.1.22: upload turned on, Worker https://wwit-upload.szabo-barna-md.workers.dev/ -> private szabobarnaKI/wwit-data runs/; 0.1.19-0.1.21 = UI/data only: white screens, remembered participant, GitHub upload, phone ID; protocol = 0.1.18)
 Tests: `npm test` 45/45 (0.1.27, incl. tests/psi.test.mjs; headless smoke run not done for 0.1.27). 41/41 (0.1.26; headless smoke run at 60 Hz OK, incl. tests/upload.test.mjs for the Worker with GitHub mocked).
 Tests: `npm test` 33/33 (0.1.18); headless Chrome smoke run (844x390@3, overrides) completed: result screen in
@@ -71,6 +68,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D59 2026-12-17 (Barna asked whether systematic error sources could be corrected to cut trials; chose on a card
+  "Switch and cut to 40 trials" although keeping 80 until older testers confirm the shape was recommended; 0.1.52):
+  TOJ primary = T from P(correct | |SOA|) = lapse/2 + (1-lapse)/(1+3^(-|SOA|/T)) (js/toj.js pAbs, TojAbsPosterior,
+  makeTojAbsPsi, tojAbsEstimate; config tojThrMin/Max/N, tojFitThrN; tojAlpha*/tojBeta* removed), tojTrials 36 (total
+  40). Reason: free log-logistic slope was the systematic error (analysis wwit/analysis/toj_error_sources_2026-12-17.md).
+  Sim of the JS (40 runs/cell): bias -4..-15%, SD log 0.26-0.33, coverage 93-100%. Caveat: shape advantage partly
+  built into the sim; check fit on older testers. Fit record measure 'abs75toj', no slope; app plot uses pAbs.
 - D58 2026-12-17 (Barna: "the real aim should be to test whether short absolute duration is noticeable or not, rather
   than left-to-right and right-to-left are balanced"; chose on a card "Switch to absolute-delay threshold"; 0.1.51):
   TOJ scored correct/incorrect vs |SOA| with the IT model + IT Psi (js/toj.js tojItCfg/makeTojAbsPsi/tojResult; config

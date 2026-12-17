@@ -11,7 +11,7 @@ import { detectScale } from './screensize.js';
 import { t, num, LANG, LANGS, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
 import { flagSvg } from './flags.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
-import { TojSession, TojFigure, tojResult, tojIconSvg, pLeft, tojFigureFrom } from './toj.js';
+import { TojSession, TojFigure, tojResult, tojIconSvg, pLeft, pAbs, tojFigureFrom } from './toj.js';
 
 const $ = id => document.getElementById(id);
 const LS_HIST = 'wwit.history';
@@ -656,6 +656,8 @@ function plotToj(valid, fit) {
 }
 
 function plotIt(valid, fit, xOf = a => a.itFrames, est = fit.it) {   // 0.1.51: also TOJ (|delay|, fit.thr)
+  // 0.1.52: TOJ records without a slope use the one-parameter TOJ curve (pAbs); 0.1.51 TOJ records and IT the IT model
+  const curve = fit.measure === 'abs75toj' ? v => pAbs(v, est, fit.lapse) : v => pCorrect(v, est, fit.slope, fit.lapse);
   const c = $('res-plot'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -670,7 +672,7 @@ function plotIt(valid, fit, xOf = a => a.itFrames, est = fit.it) {   // 0.1.51: 
   g.fillText(t('itPCorrect'), L + 4, T + 12);
   if (Number.isFinite(est)) {
     g.strokeStyle = '#1b4f9c'; g.lineWidth = 2; g.beginPath();
-    for (let k = 0; k <= 100; k++) { const v = 0.8 * Math.pow(hi / 0.8, k / 100), p = pCorrect(v, est, fit.slope, fit.lapse);
+    for (let k = 0; k <= 100; k++) { const v = 0.8 * Math.pow(hi / 0.8, k / 100), p = curve(v);
       k ? g.lineTo(X(v), Y(Math.max(p, 0.4))) : g.moveTo(X(v), Y(Math.max(p, 0.4))); }
     g.stroke();
     if (fit.validCurve) { g.strokeStyle = '#d00'; g.setLineDash([4, 3]);

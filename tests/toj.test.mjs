@@ -3,8 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeTojPsi, tojEstimate, tojResult, tojItCfg, pLeft, TojSession } from '../js/toj.js';
-import { itEstimate } from '../js/it.js';
+import { makeTojPsi, tojEstimate, tojResult, tojAbsEstimate, makeTojAbsPsi, pLeft, pAbs, TojSession } from '../js/toj.js';
 import { DEFAULTS, readConfig } from '../js/config.js';
 import { mulberry32 } from '../js/trials.js';
 
@@ -39,9 +38,9 @@ test('TOJ: model is 1/2 at the PSS, 3/4 at PSS + JND without lapse, floor/ceilin
   assert.ok(Math.abs(pLeft(-1e4, 3, 0, 0.04) - 0.02) < 1e-9);
 });
 
-test('TOJ session: 4 warm-up, 76 main (every 8th easy), sides balanced, recovers a simulated JND and PSS', () => {
-  const { cfg: c } = readConfig('?test=2');
-  const s = new TojSession(c, mulberry32(7), 60), sim = mulberry32(99);
+test('TOJ session (JND/PSS placement, 80 trials): 4 warm-up, 76 main (every 8th easy), sides balanced, recovers a simulated JND and PSS', () => {
+  const { cfg: c } = readConfig('?test=2&tojTrials=76');
+  const s = new TojSession(c, mulberry32(7), 60, makeTojPsi), sim = mulberry32(99);
   while (!s.done) {
     const t = s.next();
     const left = sim() < pLeft(t.soa, 5, 1.5, 0.02);
@@ -118,17 +117,53 @@ test('TOJ offset mode (0.1.50): config, on-time per trial within the jitter, CSV
   assert.equal(s0.next().tojOnMs, undefined);
 });
 
-test('TOJ 0.1.51: primary result = IT model on |SOA| (75% correct); placement on |SOA| 1-20; recovers a simulated threshold', () => {
+test('TOJ 0.1.52: one-parameter curve on |SOA|: placement entropies, chosen |SOA| and estimate match tools/toj_ref.py', () => {
+  for (const c of F.absCases) {
+    const psi = makeTojAbsPsi(cfg);
+    for (const [x, y] of c.data) psi.update(x, y);
+    const e = psi.expectedEntropies();
+    assert.equal(e.length, c.entropies.length);
+    for (let i = 0; i < e.length; i++) assert.ok(Math.abs(e[i] - c.entropies[i]) < 1e-8, `entropy ${i}: ${e[i]} vs ${c.entropies[i]}`);
+    const n = psi.next(), iRef = psi.xs.indexOf(c.next);
+    assert.ok(n.x === c.next || Math.abs(e[n.index] - e[iRef]) < 1e-9, `next ${n.x} vs ${c.next}`);
+    const est = tojAbsEstimate(c.data.map(d => d[0]), c.data.map(d => d[1]), cfg);
+    for (const k of Object.keys(c.estimate)) {
+      assert.ok(Math.abs(est[k] - c.estimate[k]) < 1e-7 * Math.max(1, Math.abs(c.estimate[k])), `${k} ${est[k]} vs ${c.estimate[k]}`);
+    }
+  }
+});
+
+test('TOJ 0.1.52: pAbs = 1/2 at 0, 3/4 at T without lapse, equals pLeft with PSS 0 for the correct side', () => {
+  assert.equal(pAbs(0, 3, 0), 0.5);
+  assert.ok(Math.abs(pAbs(3, 3, 0) - 0.75) < 1e-12);
+  assert.ok(Math.abs(pAbs(1e4, 3, 0.04) - 0.98) < 1e-9);
+  for (const x of [1, 2, 5, 13]) assert.ok(Math.abs(pAbs(x, 4, 0.03) - pLeft(x, 4, 0, 0.03)) < 1e-12);
+});
+
+test('TOJ 0.1.52: 40 trials (4 warm-up, 4 easy, 32 Psi), placement on |SOA| 1-20, recovers a simulated threshold', () => {
   const { cfg: c } = readConfig('?test=2');
   const s = new TojSession(c, mulberry32(11), 60), sim = mulberry32(12);
   while (!s.done) { const t = s.next(); s.record({ frameOk: true, rtMs: 1, frames: {}, response: sim() < pLeft(t.soa, 4, 0, 0.02) ? 'cw' : 'ccw' }); }
+  const ph = p => s.attempts.filter(a => a.phase === p).length;
+  assert.equal(s.attempts.length, 40); assert.equal(ph('warmup'), 4); assert.equal(ph('easy'), 4); assert.equal(ph('psi'), 32);
   assert.ok(s.attempts.every(a => a.tojFrames >= 1 && a.tojFrames <= 20 && Number.isInteger(a.tojFrames)));
-  assert.equal(s.attempts.filter(a => a.dir === 1).length, 40);
+  assert.equal(s.attempts.filter(a => a.dir === 1).length, 20);
+  assert.ok(s.attempts.filter(a => a.phase === 'psi').every(a => Number.isFinite(a.psiMean) && a.psiPss === undefined));
   const d = s.fitData(), r = tojResult(d.x, d.y, d.signed, d.left, c);
-  const e = itEstimate(d.x, d.y, tojItCfg(c));
-  assert.equal(r.thr, e.it); assert.equal(r.thrLo, e.itLo); assert.equal(r.thrHi, e.itHi); assert.equal(r.units, 'tojframes');
+  const e = tojAbsEstimate(d.x, d.y, c);
+  assert.equal(r.thr, e.thr); assert.equal(r.thrLo, e.thrLo); assert.equal(r.thrHi, e.thrHi);
+  assert.equal(r.units, 'tojframes'); assert.equal(r.measure, 'abs75toj'); assert.equal(r.slope, undefined);
   assert.ok(Number.isFinite(r.jnd) && Number.isFinite(r.pss));   // secondary fit kept
-  // true |SOA| at 75% correct for JND 4, PSS 0: 1/(1+3^(-x/4)) = 0.75 -> x = 4
+  // true |SOA| at 75% correct for JND 4, PSS 0 = 4
   assert.ok(r.validCurve && r.thrLo < 4 && r.thrHi > 4, JSON.stringify(r));
-  assert.ok(s.attempts.filter(a => a.tojFrames <= 4).length >= 20, 'placement reaches short delays');
+});
+
+test('TOJ 0.1.52 CSV: threshold columns filled, slope blank', async () => {
+  const { trialRows } = await import('../js/csv.js');
+  const { cfg: c } = readConfig('?test=2');
+  const s = new TojSession(c, mulberry32(21), 60), sim = mulberry32(22);
+  while (!s.done) { const t = s.next(); s.record({ frameOk: true, shownFrames: t.tojFrames, rtMs: 1, frames: {}, response: sim() < pLeft(t.soa, 3, 0, 0.02) ? 'cw' : 'ccw' }); }
+  const d = s.fitData(), fit = { ...tojResult(d.x, d.y, d.signed, d.left, c), hz: 60 };
+  const rows = trialRows({ calibHz: 60 }, s.attempts, fit);
+  assert.ok(rows.every(r => r.toj_thr_frames === fit.thr && r.toj_thr_slope === undefined && r.toj_thr_lapse === fit.lapse));
 });

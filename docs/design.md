@@ -603,13 +603,13 @@ trial, so that only the discs change. Discs: black, 10 mm across, filling a ring
 Sign convention: SOA > 0 = the left disc came first. There are no simultaneous (SOA 0) trials, so every trial has a
 correct answer.
 
-**Protocol (80 trials, about 4-5 min).** 4 warm-up trials at |SOA| 15 frames (250 ms), then 76 main trials, every
-8th an easy one at 15 frames, the rest placed by Psi-marginal (Prins 2013). Which side comes first is balanced in
-random pairs (40 left, 40 right in a full run); Psi then chooses the best |SOA| (1-20 frames) for that side.
+**Protocol (40 trials since 0.1.52, about 2-3 min; 80 in 0.1.49-0.1.51).** 4 warm-up trials at |SOA| 15 frames
+(250 ms), then 36 main trials (`tojTrials`), every 8th an easy one at 15 frames (4 in all), the rest (32) placed by
+Psi-marginal (Prins 2013). Which side comes first is balanced in random pairs (20 left, 20 right in a full run); Psi then chooses the best |SOA| (1-20 frames) for that side.
 Practice: as IT (D53/D54), an optional "Practice first" button runs 6 slow trials (SOA 40 -> 15 frames) with feedback
 ("Correct!" or "the LEFT/RIGHT dot came first") and a slow replay of the trial; not in the estimate.
 
-**Primary measure since 0.1.51 (D58): shortest absolute delay with 75% correct order.** Barna (2026-12-17, after
+**0.1.51 primary measure (D58, replaced in 0.1.52 by the curve below): shortest absolute delay with 75% correct order.** Barna (2026-12-17, after
 his offset run): "the real aim should be to test whether short absolute duration is noticeable or not, rather than
 left-to-right and right-to-left are balanced". Each trial is scored correct or incorrect order against x = |SOA|
 (frames) with the inspection-time model and placement (Section 12): P(correct | x) = 1/2 + (1/2 - lapse) /
@@ -628,6 +628,40 @@ Simulation (40 runs per cell, true lapse 0.02, measure = true |SOA| at 75% corre
 interval covered the true value in only 78-90% of simulated runs (100% at the floor), because the true curve of a
 TOJ observer is not exactly log-logistic in |SOA|; a wider slope prior did not fix it. Treat the interval as
 approximate until checked on real data.
+
+**Primary measure since 0.1.52 (D59): one-parameter TOJ-shaped curve on |SOA|, 40 trials.** Barna asked (2026-12-17)
+whether systematic error sources could be corrected to narrow the interval and cut trials; he then chose on a card
+"Switch and cut to 40 trials". Analysis (project file wwit/analysis/toj_error_sources_2026-12-17.md): the effective
+log-logistic slope of a TOJ observer is 1.55-1.85, at the bottom of the 0.1.51 slope prior (1-10); the free slope and
+its prior were the systematic error (negative bias, under-coverage), not lapses (easy trials 26/26 correct) or side
+bias. The model now is P(correct | x) = lapse/2 + (1 - lapse) / (1 + 3^(-x/T)), x = |SOA| in frames, i.e. the
+0.1.49 TOJ observer with PSS 0 scored correct/incorrect; T = |SOA| at 75% correct without lapses (= the JND of a
+PSS-0 observer). Only T and the lapse are fitted; the shape fixes the slope. Grids: T log-uniform 0.25-60 frames
+(placement 60 points, estimate 121; `tojThrMin/Max/N`, `tojFitThrN`), lapse 0, 0.01, ..., 0.06 (estimate),
+0.04 (placement). Psi-marginal on T over |SOA| 1-20. Result: posterior median of T and its 2.5 / 97.5% quantiles.
+Same CSV columns as 0.1.51 (`toj_thr_*`), `toj_thr_slope` is blank; JND/PSS fit kept as secondary columns. The fit
+record has `measure` = `abs75toj` (0.1.51: `abs75`, IT model, has a slope); the result plot draws the matching curve.
+Simulation of the app's own code (js/toj.js session and estimate, 40 runs per cell, 40 trials, true lapse 0.02,
+truth = |SOA| at 75% correct):
+
+| True JND / PSS (frames) | Truth | Bias | SD of log | Coverage | CI width (hi/lo) |
+|---|---|---|---|---|---|
+| 1.5 / 0 | 1.50 | -8% | 0.26 | 95% | x4.5 |
+| 3 / 0 | 3.00 | -15% | 0.33 | 93% | x4.0 |
+| 3 / 1.5 | 3.21 | -11% | 0.32 | 98% | x3.8 |
+| 6 / 0 | 6.00 | -4% | 0.28 | 100% | x4.1 |
+| 10 / 1 | 10.03 | -4% | 0.30 | 95% | x3.9 |
+
+The analysis's separate simulation gave for 40 trials SD 0.27-0.36, bias -6 to -13%, coverage 93-97%, and for 80
+trials with this model SD 0.25-0.31, bias -1 to -5%: halving the trials costs about 10-20% in SD and some bias, but
+coverage is now near 95% (0.1.51 at 80 trials: 80-93%). **Caveat:** the advantage is partly built into the
+simulation, because the simulated observers follow exactly this shape. A real observer's curve may differ (a
+cumulative Gaussian is close; a strong PSS bends the folded curve). Older testers' data should be checked for fit
+(e.g. observed vs fitted proportion correct per |SOA| bin) before the 40-trial result is relied on.
+Validation: `tools/toj_ref.py` (numpy, abs_* functions) writes `absCases` to `tests/fixtures/toj_cases.json`;
+`tests/toj.test.mjs` replays them (placement entropies, chosen |SOA| and every estimate value agree to 1e-7). Headless
+Chrome run (844 x 390, 60 Hz, emulated S22): 40/40 trials valid (4 warm-up, 32 Psi, 4 easy), every shown SOA = planned,
+result screen and plot without scrolling, no console errors.
 
 **0.1.49-0.1.50 model (now secondary).** P(answer "left first" | s) = lapse/2 + (1 - lapse) / (1 + exp(-ln 3 (s - PSS) / JND)),
 s = signed SOA in frames. PSS = point of subjective simultaneity (a side preference in the answers also lands here).
@@ -694,8 +728,7 @@ P = λ/2 + (1 − λ) / (1 + 3^(−|SOA|/JND)), so that the JND is the SOA givin
 parameterisation as the 0.1.49 JND/PSS model above (exp(ln 3 · x) = 3^x). Folding assumes no side bias; a bias
 lowers accuracy on one side and so raises the fitted JND, which suits the question "is this delay noticeable". Note
 that TOJ thresholds also contain decision components (García-Pérez & Alcalá-Quintana 2012), which a paper can mention
-as a limitation. (A parallel development thread is switching the TOJ result to this one-parameter curve as 0.1.52;
-check the decision log, D59, for the version actually used.)
+as a limitation. Since 0.1.52 (D59) this is the curve the app fits (above, with T = JND).
 
 ## 23. References
 

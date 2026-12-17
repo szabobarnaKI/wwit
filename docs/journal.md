@@ -66,3 +66,10 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
   pairs, otherwise steady), 8.58-8.7 -> 10/10, high 6/6; probe 4/6 (pooled with 11:29: 8/12, p 0.19 one-sided). Fit v50
   12.86 extrapolated, CI open: ceiling again. Contrast 0.15 did not bring the threshold below 9 deg/frame (= 30 Hz).
 - 0.1.33: ?stimMs= brief presentation (Barna: contrast 0.15 barely visible). Branch grating-stimulus.
+
+## 2026-12-17 thread "Switch TOJ to 40-trial curve scoring" (0.1.52, D59)
+- Implemented the one-parameter TOJ curve on |SOA| (js/toj.js TojAbsPosterior etc.), tojTrials 76 -> 36, removed tojAlpha*/tojBeta*.
+- tools/toj_ref.py: abs_* reference, absCases fixtures (old JND/PSS cases unchanged). npm test 71/71.
+- JS sim 40 runs/cell (JND/PSS 1.5/0, 3/0, 3/1.5, 6/0, 10/1): bias -8/-15/-11/-4/-4%, SD log 0.26-0.33, coverage 93-100%, CI x3.8-4.5.
+- Headless Chrome (CDP, 844x390, S22 UA, random answers): 40/40 valid, phases 4/32/4, shown = planned, measure abs75toj, no errors, no scroll.
+- Rebased toj onto main b8f9daa (other thread's docs paragraph on the curve name kept).

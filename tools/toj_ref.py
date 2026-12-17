@@ -7,6 +7,10 @@ placement and the reported estimate, in numpy. Written from the method, not from
   expected entropy of the j marginal.
   Estimate: median and 2.5 / 97.5% quantiles of the j marginal (linear interpolation of ln j over the cumulative
   marginal, np.interp) and of the m marginal (interpolation of m).
+0.1.52 primary measure (abs_* below), written from the method: x = |SOA| in frames, answer correct order,
+    P(correct | x; T, lapse) = lapse/2 + (1 - lapse) / (1 + 3^(-x/T))
+  T = |SOA| at 75% correct without lapses. Prior uniform over a log-spaced T grid and the lapse grid. Psi-marginal over
+  |SOA| 1 .. tojMaxFrames on the T marginal (lapse fixed tojPsiLapse); estimate = median, 2.5 / 97.5% quantiles of T.
 Usage: python3 tools/toj_ref.py  -> writes tests/fixtures/toj_cases.json (replayed by tests/toj.test.mjs)
 """
 import json
@@ -16,7 +20,7 @@ import numpy as np
 from scipy.special import expit
 
 CFG = dict(tojJndMin=0.25, tojJndMax=40.0, tojJndN=50, tojFitJndN=121, tojPssMax=8.0, tojPssStep=0.5,
-           tojFitPssStep=0.25, tojPsiLapse=0.04, tojLapseMax=0.06, tojLapseStep=0.01, tojMaxFrames=20)
+           tojFitPssStep=0.25, tojThrMin=0.25, tojThrMax=60.0, tojThrN=60, tojFitThrN=121, tojPsiLapse=0.04, tojLapseMax=0.06, tojLapseStep=0.01, tojMaxFrames=20)
 
 
 def p_left(s, J, M, L):
@@ -74,6 +78,45 @@ def estimate(cfg, data):
                 lapse=float((post * L).sum()))
 
 
+def p_abs(x, T, L):
+    return L / 2 + (1 - L) / (1 + 3.0 ** (-x / T))
+
+
+def abs_posterior(t, lapses, data):
+    T, L = np.meshgrid(t, lapses, indexing='ij')
+    logp = np.zeros(T.shape)
+    for x, y in data:
+        p = p_abs(x, T, L)
+        logp += np.log(p if y else 1 - p)
+    w = np.exp(logp - logp.max())
+    return w / w.sum(), T, L
+
+
+def abs_placement(cfg, data):
+    t = np.geomspace(cfg['tojThrMin'], cfg['tojThrMax'], cfg['tojThrN'])
+    post, T, L = abs_posterior(t, np.array([cfg['tojPsiLapse']]), data)
+    xs = np.arange(1, cfg['tojMaxFrames'] + 1, dtype=float)
+    ent = []
+    for x in xs:
+        p = p_abs(x, T, L)
+        w1, w0 = post * p, post * (1 - p)
+        p1 = w1.sum(); p0 = 1 - p1
+        ent.append(p1 * h(w1.sum(axis=1) / p1) + p0 * h(w0.sum(axis=1) / p0))
+    ent = np.array(ent)
+    return xs, ent, float(xs[int(np.argmin(ent))])
+
+
+def abs_estimate(cfg, data):
+    t = np.geomspace(cfg['tojThrMin'], cfg['tojThrMax'], cfg['tojFitThrN'])
+    lap = lin(0, cfg['tojLapseMax'], cfg['tojLapseStep'])
+    post, T, L = abs_posterior(t, lap, data)
+    mt = post.sum(axis=1); ct = np.cumsum(mt); lt = np.log(t)
+    q = lambda v: float(np.exp(np.interp(v, ct, lt)))
+    lT = np.log(T); mlt = float((post * lT).sum())
+    return dict(thr=q(0.5), thrLo=q(0.025), thrHi=q(0.975), logThrMean=mlt,
+                logThrSd=float(np.sqrt(max((post * lT ** 2).sum() - mlt ** 2, 0))), lapse=float((post * L).sum()))
+
+
 def simulate(rng, j, m, lapse, xs):
     return [(float(s), int(rng.random() < lapse / 2 + (1 - lapse) * expit(np.log(3) * (s - m) / j))) for s in xs]
 
@@ -91,9 +134,15 @@ def main():
             idx = np.where(np.sign(xs) == sg)[0]
             nxt[str(sg)] = float(xs[idx[int(np.argmin(ent[idx]))]])
         cases.append(dict(data=data, entropies=ent.tolist(), next=nxt, estimate=estimate(CFG, data)))
+    abs_cases = []
+    for (T, lapse, n) in [(1.2, 0.0, 40), (3, 0.02, 40), (7, 0.05, 40), (2, 0.0, 10), (15, 0.03, 80)]:
+        xs = rng.integers(1, 21, n)
+        data = [(float(x), int(rng.random() < p_abs(x, T, lapse))) for x in xs]
+        _, ent, nxt = abs_placement(CFG, data)
+        abs_cases.append(dict(data=data, entropies=ent.tolist(), next=nxt, estimate=abs_estimate(CFG, data)))
     out = Path(__file__).resolve().parent.parent / 'tests' / 'fixtures' / 'toj_cases.json'
-    out.write_text(json.dumps(dict(cfg=CFG, cases=cases)))
-    print(f'wrote {out} ({len(cases)} cases)')
+    out.write_text(json.dumps(dict(cfg=CFG, cases=cases, absCases=abs_cases)))
+    print(f'wrote {out} ({len(cases)} + {len(abs_cases)} cases)')
 
 
 if __name__ == '__main__':
