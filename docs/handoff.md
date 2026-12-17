@@ -1,5 +1,5 @@
 # wwit web app handoff
-2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Branch toj.
+2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Deployed to web-app + main 2026-12-17 08:18 UTC (Barna card "Deploy 0.1.51 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
 ?test=2 (D56); plain link still IT. Deployed to web-app + main 2026-12-16 22:36 UTC (Barna chose "Deploy 0.1.49 now" on a card; 98174c5). npm test 66/66.
