@@ -1,7 +1,7 @@
 # wwit web app handoff
 NEXT (2026-12-17, thread "Switch TOJ to 40-trial curve scoring"): 0.1.52 = 0.1.51 + TOJ primary result from a
-ONE-parameter TOJ-shaped curve on |SOA|, 40 trials (D59). Code on branch toj (rebased on main b8f9daa), NOT yet
-deployed: waiting for Barna's deploy card. Deploy = fast-forward web-app and main to toj and push both.
+ONE-parameter TOJ-shaped curve on |SOA|, 40 trials (D59). Deployed to web-app + main
+2026-12-17 22:06 UTC (Barna chose "Deploy 0.1.52 now" on a card).
 After deploy: Barna (and older testers) run ?test=2; check per run: 40 trials, toj_thr_slope blank, fit
 measure abs75toj; goodness of fit of the curve on older testers (observed vs fitted P(correct) per |SOA| bin) -> if poor,
 revisit D59 (option: back to 80 trials, or a cumulative-Gaussian shape).
