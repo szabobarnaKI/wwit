@@ -681,6 +681,22 @@ The onset version (tojMode 0) stays the default of `?test=2`.
 **Open points.** No human data apart from Barna's first onset run (floor). Disc size, distance and the 500 ms hold are first choices,
 not tuned. Whether the PSS (side bias) is useful on its own, as seen in the older IT testers, is a study question.
 
+**Name of the scoring curve, for a Methods section (added 2026-12-17).** The curve has no name of its own; it is a
+standard **logistic psychometric function** (Wichmann & Hill 2001) applied to TOJ data. TOJ answers are conventionally
+summarised by a sigmoid function of the signed SOA, whose 50% point is the point of subjective simultaneity (PSS) and
+whose half 25-75% distance is the just-noticeable difference (JND) (for example Shore et al. 2001; Spence et al. 2001).
+With the PSS fixed at zero, the function can be folded onto the absolute delay: proportion of correct order reports as a
+function of |SOA|, rising from 50% (guessing) at |SOA| = 0. Its 75% point then equals the JND and is the classic
+temporal order threshold, the delay at which order is reported correctly 75% of the time (Hirsh & Sherrick 1961).
+Suggested wording: "Proportion correct was fitted with a logistic psychometric function of |SOA| centred at zero,
+P = λ/2 + (1 − λ) / (1 + 3^(−|SOA|/JND)), so that the JND is the SOA giving 75% correct order judgements (lapse rate
+λ)." The base 3 is what places the 75% point exactly at |SOA| = JND (1 / (1 + 3^(−1)) = 0.75); it is the same
+parameterisation as the 0.1.49 JND/PSS model above (exp(ln 3 · x) = 3^x). Folding assumes no side bias; a bias
+lowers accuracy on one side and so raises the fitted JND, which suits the question "is this delay noticeable". Note
+that TOJ thresholds also contain decision components (García-Pérez & Alcalá-Quintana 2012), which a paper can mention
+as a limitation. (A parallel development thread is switching the TOJ result to this one-parameter curve as 0.1.52;
+check the decision log, D59, for the version actually used.)
+
 ## 23. References
 
 Every reference below was checked against PubMed on 2026-12-16 (PMID given), except the one marked otherwise. Links
@@ -740,6 +756,23 @@ Temporal order judgement (Section 22)
 - Ulbrich P, Churan J, Fink M, Wittmann M (2009). Perception of temporal order: the effects of age, sex, and cognitive
   factors. *Aging, Neuropsychology, and Cognition* 16(2):183-202. PMID 19105053.
   [doi:10.1080/13825580802411758](https://doi.org/10.1080/13825580802411758). Longer temporal-order thresholds in the elderly.
+
+TOJ scoring model (Section 22, "Name of the scoring curve"; checked in PubMed 2026-12-17)
+- Wichmann FA, Hill NJ (2001). The psychometric function: I. Fitting, sampling, and goodness of fit. *Perception &
+  Psychophysics* 63(8):1293-1313. PMID 11800458. [doi:10.3758/bf03194544](https://doi.org/10.3758/bf03194544).
+  Fitting psychometric functions, including lapses.
+- Wichmann FA, Hill NJ (2001). The psychometric function: II. Bootstrap-based confidence intervals and sampling.
+  *Perception & Psychophysics* 63(8):1314-1329. PMID 11800459. [doi:10.3758/bf03194545](https://doi.org/10.3758/bf03194545).
+- Hirsh IJ, Sherrick CE (1961). Perceived order in different sense modalities. *Journal of Experimental Psychology*
+  62:423-432. PMID 13907740. [doi:10.1037/h0045283](https://doi.org/10.1037/h0045283). Classic temporal order threshold.
+- Shore DI, Spence C, Klein RM (2001). Visual prior entry. *Psychological Science* 12(3):205-212. PMID 11437302.
+  [doi:10.1111/1467-9280.00337](https://doi.org/10.1111/1467-9280.00337). Visual TOJ summarised by PSS and JND.
+- Spence C, Shore DI, Klein RM (2001). Multisensory prior entry. *Journal of Experimental Psychology: General*
+  130(4):799-832. PMID 11757881. [doi:10.1037//0096-3445.130.4.799](https://doi.org/10.1037//0096-3445.130.4.799).
+  Unspeeded TOJs at varying SOAs, PSS and JND.
+- García-Pérez MA, Alcalá-Quintana R (2012). On the discrepant results in synchrony judgment and temporal-order
+  judgment tasks: a quantitative model. *Psychonomic Bulletin & Review* 19(5):820-846. PMID 22829342.
+  [doi:10.3758/s13423-012-0278-y](https://doi.org/10.3758/s13423-012-0278-y). Decision components in TOJ thresholds.
 
 ### 23.2 Studies using inspection time in medical research
 
