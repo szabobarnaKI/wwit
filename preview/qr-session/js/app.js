@@ -166,15 +166,37 @@ async function startScan() {
         text = window.jsQR(img.data, img.width, img.height)?.data ?? null;
       }
     } catch { /* keep scanning */ }
-    if (text) {
-      const r = parseSessionCode(text, location.href, SETTING_KEYS, UPLOAD_TARGETS);
-      if (r.kind === 'id') { showUser('entry'); $('pid').value = r.pid; stopScan(); }
-      else if (r.kind === 'session') { stopScan(); $('pid-msg').textContent = t('qrLoading'); location.assign(r.url); return; }
-      else $('pid-msg').textContent = r.error === 'noid' ? t('qrNoId') : r.error === 'foreign' ? t('qrForeign')
-        : r.error === 'to' ? t('qrTarget') : t('qrBad', { what: r.error.replace(/^key:/, '') });
-    }
+    if (text && handleQrText(text)) return;
   }
 }
+// returns true when the code was used (ID filled in, or a session link being opened)
+function handleQrText(text) {
+  const r = parseSessionCode(text, location.href, SETTING_KEYS, UPLOAD_TARGETS);
+  if (r.kind === 'id') { showUser('entry'); $('pid').value = r.pid; stopScan(); $('pid-msg').textContent = ''; return true; }
+  if (r.kind === 'session') { stopScan(); $('pid-msg').textContent = t('qrLoading'); location.assign(r.url); return true; }
+  $('pid-msg').textContent = r.error === 'noid' ? t('qrNoId') : r.error === 'foreign' ? t('qrForeign')
+    : r.error === 'to' ? t('qrTarget') : t('qrBad', { what: r.error.replace(/^key:/, '') });
+  return false;
+}
+// 0.1.56 (Barna 2026-12-18: "Can image files stored on the phone be used as a qr code source?"): a QR code from a
+// picture in the gallery (photo, screenshot, image sent by e-mail). Large photos are scaled to <= 1600 px.
+async function qrFromImage(file) {
+  let bmp; try { bmp = await createImageBitmap(file); } catch { $('pid-msg').textContent = t('qrImgNone'); return; }
+  const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+  let text = null;
+  try { if (detector) text = (await detector.detect(bmp))[0]?.rawValue ?? null; } catch { /* fall back to jsQR */ }
+  for (const max of [1600, 800]) {
+    if (text || !window.jsQR) break;
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    text = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
+  }
+  bmp.close?.();
+  if (text) handleQrText(text); else $('pid-msg').textContent = t('qrImgNone');
+}
+$('btn-qr-image').onclick = () => { stopScan(); $('qr-file').value = ''; $('qr-file').click(); };
+$('qr-file').onchange = () => { const f = $('qr-file').files?.[0]; if (f) qrFromImage(f); };
 function stopScan() {
   scanning = false;
   scanStream?.getTracks().forEach(t => t.stop()); scanStream = null;
