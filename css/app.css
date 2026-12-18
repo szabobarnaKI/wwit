@@ -105,3 +105,4 @@ button.icon svg circle { fill: #111; }
 @keyframes tapring { from { transform: scale(1); opacity: 1; } to { transform: scale(4); opacity: 0; } }
 #btn-demo-skip { position: absolute; right: 10px; bottom: 10px; z-index: 6; min-height: 44px; padding: 6px 18px; }
 #btn-demo-skip[hidden] { display: none; }
+#qc-fail { font-size: 1rem; margin-top: .3em; }   /* 0.1.57 (D64) run quality check */

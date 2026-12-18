@@ -1,4 +1,5 @@
 // CSV export, one row per stimulus presentation (Stata: import delimited).
+import { runQc, flagString } from './qc.js';
 const fmt = v => {
   if (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))) return '';
   if (typeof v === 'boolean') return v ? '1' : '0';
@@ -34,6 +35,9 @@ export const TRIAL_COLS = [
   // hold this threshold's placement posterior (0.1.49-0.1.50: the JND's)
   'toj_abs_frames', 'toj_thr_frames', 'toj_thr_lo_frames', 'toj_thr_hi_frames', 'toj_thr_ms', 'toj_thr_lo_ms', 'toj_thr_hi_ms',
   'toj_thr_log_sd', 'toj_thr_slope', 'toj_thr_lapse',
+  // 0.1.57 (D64) traceability and run quality check (js/qc.js): build fingerprint, URL overrides, run verdict, flag codes
+  'build_hash', 'url_overrides', 'qc_version', 'run_valid', 'qc_fail', 'qc_warn', 'qc_exact_share', 'qc_max_off_frames',
+  'qc_incomplete_n', 'qc_easy_n', 'qc_easy_errors', 'qc_left_share', 'qc_median_hz',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -62,7 +66,12 @@ export function trialRows(meta, attempts, fit) {
   const fr = v => (isToj && Number.isFinite(v) ? v * 1000 / (f.hz || meta.calibHz) : undefined);
   const tf = v => (fit?.units === 'tojframes' ? v : undefined);
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
+  const qc = runQc(meta, attempts, fit), q = qc.m;
   return attempts.map(a => ({
+    build_hash: meta.buildHash, url_overrides: meta.overrides, qc_version: qc.version, run_valid: qc.valid,
+    qc_fail: flagString(qc, 'fail'), qc_warn: flagString(qc, 'warn'), qc_exact_share: q.exactShare,
+    qc_max_off_frames: q.maxOffFrames, qc_incomplete_n: q.incompleteN, qc_easy_n: q.easyN, qc_easy_errors: q.easyErrors,
+    qc_left_share: q.leftShare, qc_median_hz: q.medianHz,
     session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,

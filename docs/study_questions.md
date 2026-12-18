@@ -285,6 +285,8 @@ Literature: only cite papers that were checked (PubMed ID or DOI in the list at 
      data; for clinical studies follow good clinical practice (ISO 14155 applies to clinical investigations of medical
      devices; once the app is used with a medical purpose, studies may legally become device investigations).
   7. Data: GDPR-compliant handling (H1) and secure, auditable storage of raw CSVs.
+- Progress 2026-12-18 (D64, 0.1.57): items 1-4 started in docs/regulatory/ (intended purpose draft, requirements
+  mapped to tests, risk log, measurement change log, QC limits); build hash + run QC in every CSV; frozen releases.
 - Not needed yet: a certified quality management system (ISO 13485), notified body contact, CE technical file.
 - Decision for later: at what point to switch study conduct to device-investigation rules; take regulatory advice
   before the first study whose aim is clinical value (D9).

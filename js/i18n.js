@@ -8,6 +8,8 @@ export const LANGS = ['en', 'sv', 'nb', 'da', 'hu'];
 
 const S = {
   en: {
+    researchOnly: 'For research use only. Not for diagnosis.',   // 0.1.57 (D64)
+    qcFail: 'Quality check failed: this result may not be reliable. Please repeat the test.',
     title: 'Temporal Resolution Test',
     participant: 'Participant',
     changeParticipant: 'Change participant',
@@ -135,6 +137,8 @@ const S = {
     language: 'Language',
   },
   sv: {
+    researchOnly: 'Endast för forskningsändamål. Inte för diagnostik.',   // 0.1.57 (D64)
+    qcFail: 'Kvalitetskontrollen underkändes: resultatet är kanske inte tillförlitligt. Gör om testet.',
     title: 'Test av tidsupplösning',
     participant: 'Deltagare',
     changeParticipant: 'Byt deltagare',
@@ -262,6 +266,8 @@ const S = {
     language: 'Språk',
   },
   nb: {
+    researchOnly: 'Kun til forskningsformål. Ikke til diagnostikk.',   // 0.1.57 (D64)
+    qcFail: 'Kvalitetskontrollen feilet: resultatet er kanskje ikke pålitelig. Ta testen på nytt.',
     title: 'Test av tidsoppløsning',
     participant: 'Deltaker',
     changeParticipant: 'Bytt deltaker',
@@ -389,6 +395,8 @@ const S = {
     language: 'Språk',
   },
   da: {
+    researchOnly: 'Kun til forskningsbrug. Ikke til diagnostik.',   // 0.1.57 (D64)
+    qcFail: 'Kvalitetskontrollen fejlede: resultatet er måske ikke pålideligt. Tag testen igen.',
     title: 'Test af tidsopløsning',
     participant: 'Deltager',
     changeParticipant: 'Skift deltager',
@@ -516,6 +524,8 @@ const S = {
     language: 'Sprog',
   },
   hu: {
+    researchOnly: 'Csak kutatási célra. Diagnózisra nem használható.',   // 0.1.57 (D64)
+    qcFail: 'A minőségellenőrzés sikertelen: az eredmény nem biztos, hogy megbízható. Kérjük, ismételje meg a tesztet.',
     title: 'Időbeli felbontás teszt',
     participant: 'Résztvevő',
     changeParticipant: 'Résztvevő váltása',
