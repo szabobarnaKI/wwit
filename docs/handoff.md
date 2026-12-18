@@ -1,8 +1,8 @@
 # wwit web app handoff
 NEXT (2026-12-18, thread "Switch TOJ to 40-trial curve scoring"): 0.1.53 = 0.1.52 with TOJ back to 80 trials
 (tojTrials 76; D60), one-parameter curve kept. Reason: older testers' 40-trial repeats varied widely (project file
-wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid. Deploy status: see line below.
-0.1.53 deploy: waiting for Barna's card.
+wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid.
+0.1.53 deployed to web-app + main 2026-12-18 17:22 UTC (Barna card "Deploy 0.1.53 now").
 2026-12-17: 0.1.52 = TOJ one-parameter curve, 40 trials (D59), deployed to web-app + main 2026-12-17 22:06 UTC (Barna card).
 2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Deployed to web-app + main 2026-12-17 08:18 UTC (Barna card "Deploy 0.1.51 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
