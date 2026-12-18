@@ -81,6 +81,10 @@
   </div>
   <span id="progress" class="small"></span>
   <div id="fb" hidden></div>
+  <!-- 0.1.55 (D62): hand demo before the practice -->
+  <div id="hand" aria-hidden="true" hidden>&#128070;</div>
+  <div id="tap-ring" aria-hidden="true" hidden></div>
+  <button id="btn-demo-skip" class="secondary" data-i18n="demoSkip" hidden>Skip</button>
   <div id="rotate-msg" hidden>
     <svg viewBox="0 0 100 100" width="90" height="90" aria-hidden="true"><rect x="30" y="12" width="40" height="70" rx="6" fill="none" stroke="#111" stroke-width="5"/><path d="M78 70 A 34 34 0 0 1 40 92" fill="none" stroke="#111" stroke-width="5"/><path d="M44 84 L36 93 L47 97 Z" fill="#111"/></svg>
     <p data-i18n="rotate">Turn the phone sideways (landscape).</p>
@@ -92,6 +96,7 @@
   <h2 data-i18n="practiceDoneTitle">Practice finished</h2>
   <p id="practice-msg"></p>
   <div class="row">
+    <button id="btn-demo-again" class="secondary big" data-i18n="demoAgain" hidden>Show the example again</button>
     <button id="btn-practice-again" class="secondary big" data-i18n="practiceAgain">Practise again</button>
     <button id="btn-practice-go" class="primary big" data-i18n="startTest">Start the test</button>
   </div>

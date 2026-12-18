@@ -92,3 +92,16 @@ button.icon svg circle { fill: #111; }
 #fb.good { color: #0a4d0a; border: 3px solid #0a4d0a; } #fb.wrong { color: #7a0000; border: 3px solid #7a0000; }
 #scr-practice { justify-content: center; max-width: 720px; }
 #scr-practice p { font-size: 1.15rem; }
+
+/* 0.1.55 (D62): hand demo. The hand's fingertip (top centre of the emoji) is moved to the answer icon and "taps" it. */
+#fb.info { color: #111; border: 3px solid #111; }
+#hand { position: absolute; left: 0; top: 0; font-size: 72px; line-height: 1; pointer-events: none; z-index: 5;
+  transition: transform 0.9s ease-in-out, opacity 0.4s; filter: drop-shadow(2px 3px 2px rgba(0,0,0,0.35)); }
+#hand[hidden] { display: none; }
+#hand.press { transition: transform 0.15s ease-in; }
+#tap-ring { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+  border: 4px solid #0057d9; pointer-events: none; z-index: 4; animation: tapring 0.7s ease-out forwards; }
+#tap-ring[hidden] { display: none; }
+@keyframes tapring { from { transform: scale(1); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+#btn-demo-skip { position: absolute; right: 10px; bottom: 10px; z-index: 6; min-height: 44px; padding: 6px 18px; }
+#btn-demo-skip[hidden] { display: none; }

@@ -238,8 +238,11 @@ $('btn-check-ok').onclick = () => {
 // user can decide whether to practice or to start the test at once"): Start = test at once; "Practice first" = practice.
 $('btn-go').onclick = () => startSession();
 $('btn-practice').hidden = !(BRIEF && B.practice > 0);
-$('btn-practice').onclick = () => { practiceRounds = []; runPractice(); };
+$('btn-practice').onclick = async () => { practiceRounds = []; if (await runDemo()) runPractice(); };
 $('btn-practice-again').onclick = () => runPractice();
+$('btn-demo-again').hidden = !(cfg.demo > 0);
+$('btn-demo-again').onclick = async () => { if (await runDemo(false)) show('scr-practice'); };
+$('btn-demo-skip').onclick = () => { demoSkip = true; };
 $('btn-practice-go').onclick = () => startSession();
 
 function startSession() {
@@ -286,6 +289,11 @@ async function runPractice() {
   for (let i = 0; i < n; i++) {
     $('progress').textContent = t('practiceLabel', { i: i + 1, n });
     setButtons(false); await waitLandscape(); if (state.aborted) break;
+    // 0.1.55 (D62): each round opens with a caption on the empty screen, so it is clear where a new round starts
+    caption(t('practiceStart', { i: i + 1, n }), 'info');
+    await wait(cfg.demoCaptionMs, () => wheel.clear(false));
+    caption(null);
+    if (state.aborted) break;
     wheel.clear(true); setButtons(true); layoutChanged = false;
     await wait(B.fixation, () => wheel.clear(true));
     if (TOJ_OFF) await wait(cfg.tojOnMs, () => wheel.both());
@@ -321,6 +329,97 @@ async function runPractice() {
   practiceRounds.push(`${k}/${n}`);
   $('practice-msg').textContent = t(TOJ_OFF ? 'tojOffPracticeDone' : TOJ ? 'tojPracticeDone' : 'practiceDone', { k, n });
   show('scr-practice');
+}
+
+// ---------- 0.1.55 hand demo (D62; Barna 2026-12-18: "it would be necessary to show more clearly when each trial starts
+// and ends ... an animation, showing a hand that clicks at the appropriate side for a few turns") ----------
+// cfg.demo example rounds before the practice. Each round: caption "Example i of n: look at the centre" on the empty
+// screen, fixation, the figure as slow as the first practice trial, the mask, then a hand moves from the bottom edge to
+// the correct answer icon and taps it (icon highlighted, ring), caption "The LEFT line was longer, so tap the LEFT
+// side", then "End of this example" and an empty screen. Taps on the halves are ignored; "Skip" ends the demo.
+// Returns false when the app was hidden (back to the instructions), true otherwise.
+let demoSkip = false;
+function caption(text, cls) {
+  const fb = $('fb');
+  if (!text) { fb.hidden = true; return; }
+  fb.textContent = text; fb.className = cls; fb.hidden = false;
+}
+async function dwait(ms, each) {   // wait() that also ends early on Skip or when the app is hidden
+  const t0 = await raf(); each?.();
+  for (;;) { const now = await raf(); if (demoSkip || state.aborted || now - t0 >= ms) return; each?.(); }
+}
+function handTo(x, y, scale = 1) {   // fingertip (top centre of the hand) to (x, y)
+  const h = $('hand');
+  h.style.transform = `translate(${x - h.offsetWidth / 2}px, ${y}px) scale(${scale})`;
+}
+async function runDemo(thenPractice = true) {
+  const n = cfg.demo;
+  if (!(n > 0) || !BRIEF) return true;
+  if (running) return false;
+  running = true; state.aborted = false; demoSkip = false;
+  show('scr-test');
+  wheel = new B.Figure($('stim'), { fig: B.fig, mode: B.mode });
+  wheel.setScale(state.pxPerMm); wheel.clear(false);
+  drawArrows();
+  respond = null;
+  const hand = $('hand'), ring = $('tap-ring');
+  $('btn-demo-skip').hidden = false;
+  const dirs = Array.from({ length: n }, (_, i) => (i % 2 ? -1 : 1));   // left, right, left, ...
+  const tapKey = (TOJ_OFF ? 'tojOffDemoTap' : TOJ ? 'tojDemoTap' : 'demoTap');
+  for (let i = 0; i < n && !demoSkip; i++) {
+    setButtons(false); $('progress').style.visibility = 'hidden';
+    await waitLandscape(); if (state.aborted) break;
+    const W = window.innerWidth, H = window.innerHeight;
+    hand.style.transition = 'none'; hand.hidden = false; hand.style.opacity = '0';
+    handTo(W / 2, H + 10); void hand.offsetWidth; hand.style.transition = '';
+    caption(t('demoStart', { i: i + 1, n }), 'info');
+    await dwait(cfg.demoCaptionMs + 600, () => wheel.clear(false));
+    caption(null); if (demoSkip || state.aborted) break;
+    await dwait(B.fixation, () => wheel.clear(true));
+    if (TOJ_OFF) await dwait(cfg.tojOnMs, () => wheel.both());
+    let f = 0, maskAt = null;
+    for (;; f++) {   // figure for pStart frames, mask for holdMs, then empty rings
+      const now = await raf();
+      if (demoSkip || state.aborted) break;
+      if (f < B.pStart) wheel.target(dirs[i]);
+      else if (f === B.pStart) { wheel.mask(); maskAt = now; }
+      else if (now - maskAt < B.holdMs) wheel.mask();
+      else break;
+    }
+    if (demoSkip || state.aborted) break;
+    wheel.clear(false); setButtons(true); $('progress').style.visibility = 'hidden';
+    const btn = $(dirs[i] === 1 ? 'btn-cw' : 'btn-ccw');
+    const icon = btn.querySelector('svg path, svg circle') || btn;
+    const r = icon.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    await dwait(400);
+    hand.style.opacity = '1'; handTo(x, y);                       // the hand moves to the answer (0.9 s)
+    await dwait(1000); if (demoSkip || state.aborted) break;
+    hand.classList.add('press'); handTo(x, y, 0.85);              // tap
+    btn.classList.add('chosen');
+    ring.style.left = `${x}px`; ring.style.top = `${y}px`;
+    ring.hidden = true; void ring.offsetWidth; ring.hidden = false;   // restart the ring animation
+    await dwait(150);
+    handTo(x, y); hand.classList.remove('press');
+    caption(t(tapKey + (dirs[i] === 1 ? 'Left' : 'Right')), 'good');
+    await dwait(cfg.demoAnswerMs);
+    caption(t('demoEnd'), 'info');
+    hand.style.opacity = '0'; ring.hidden = true;
+    setButtons(false); $('progress').style.visibility = 'hidden';
+    await dwait(cfg.demoCaptionMs, () => wheel.clear(false));
+    caption(null);
+    await dwait(600, () => wheel.clear(false));                  // empty screen between rounds
+  }
+  hand.hidden = true; ring.hidden = true; $('btn-demo-skip').hidden = true;
+  for (const id of ['btn-cw', 'btn-ccw']) $(id).classList.remove('chosen');
+  caption(null);
+  if (!state.aborted && thenPractice) {
+    caption(t('demoNowYou'), 'info');
+    await wait(cfg.demoCaptionMs, () => wheel.clear(false));
+    caption(null);
+  }
+  running = false;
+  if (state.aborted) { show('scr-instr'); return false; }
+  return true;
 }
 
 let wheel = null, respond = null, running = false, layoutChanged = false;

@@ -3,6 +3,8 @@ PREVIEWS (2026-12-18, Barna asked for a test link for unmerged branches): `sh to
 main copies the branch's index.html/css/js/vendor to preview/<branch>/; commit and push main + web-app. Link:
 https://szabobarnaki.github.io/wwit/preview/<branch>/ (same origin as the live app, so upload works; root app
 unchanged). Live now: preview/it-easy-trials = 0.1.54 (D61, not deployed to the root).
+HAND DEMO (2026-12-18, thread "Add hand demo animation to practice"): 0.1.55 (D62) on branch hand-demo, preview
+preview/hand-demo; NOT deployed to the root (awaiting Barna). 0.1.54 stays on it-easy-trials; the two are independent.
 NEXT (2026-12-18, thread "Switch TOJ to 40-trial curve scoring"): 0.1.53 = 0.1.52 with TOJ back to 80 trials
 (tojTrials 76; D60), one-parameter curve kept. Reason: older testers' 40-trial repeats varied widely (project file
 wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid.
@@ -70,6 +72,14 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D62 2026-12-18 (Barna: "The practice runs are somewhat difficult to understand, and it would be necessary to show more
+  clearly when each trial starts and ends ... an animation, showing a hand that clicks at the appropriate side for a few
+  turns"; 0.1.55): "Practice first" now plays cfg.demo (3, ?demo=0 off) example rounds before the practice (IT and both
+  TOJ modes): caption "Example i of n: look at the centre", fixation, figure at practice-start speed, mask, then a hand
+  (emoji, CSS transform) moves to the correct answer icon and taps it (icon highlighted, ring), green caption with the
+  reason, "End of this example", empty screen; "Skip" button; "Now it is your turn". Practice rounds open with a
+  caption "Practice i of n: look at the centre" (demoCaptionMs 1400). Practice-done screen has "Show the example
+  again". Demo taps are not answers and nothing is recorded. Headless screenshots en/hu, IT + TOJ: OK, no errors.
 - D60 2026-12-18 (Barna: "Set 80 runs as default for TOJ", after older testers' 40-trial repeats varied widely;
   0.1.53): tojTrials 76 (total 80) again; model of D59 unchanged. ?tojTrials=36 still gives 40 trials.
 - D59 2026-12-17 (Barna asked whether systematic error sources could be corrected to cut trials; chose on a card
