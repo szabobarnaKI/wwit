@@ -1,4 +1,8 @@
 # wwit web app handoff
+HAND DEMO (2026-12-18): 0.1.55 (D62, hand demo before the practice) is on branch hand-demo (9d5bc55), preview
+preview/hand-demo. Barna 2026-12-18 21:10 UTC: "use it in main next time when it is updated, but I test 0.1.54 first"
+-> do NOT deploy alone; merge hand-demo into the next main update (e.g. together with 0.1.54 if Barna deploys it),
+renumbering the combined version if needed. D62 text is in the branch's handoff.
 PREVIEWS (2026-12-18, Barna asked for a test link for unmerged branches): `sh tools/publish_preview.sh <branch>` on
 main copies the branch's index.html/css/js/vendor to preview/<branch>/; commit and push main + web-app. Link:
 https://szabobarnaki.github.io/wwit/preview/<branch>/ (same origin as the live app, so upload works; root app
