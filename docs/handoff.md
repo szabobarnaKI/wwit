@@ -6,7 +6,8 @@ A session code = link to the app: ?study=&pid=&to=<target name>&<any DEFAULTS ke
 sessionUrl / sessionFromQuery / parseSessionCode; tests/qr.test.mjs). Upload targets only by NAME from
 config.js UPLOAD_TARGETS (wwit-data, none); unknown name blocks Continue. study -> CSV columns study, upload_target
 (last columns) and file names wwit_<study>_<ID>_<phone>_...; Worker folder layout <ID>/<phone>/ unchanged (no Worker
-redeploy needed). npm test 76/76; headless check: generator -> decoded QR -> app start screen OK.
+redeploy needed). Start screen button "QR code from a picture" decodes a code from a gallery image (BarcodeDetector or
+jsQR). npm test 76/76; headless check: generator -> decoded QR -> app start screen OK; picture route OK.
 Open: GreenLight eCRF target needs its import API (Barna); per-study folders need a Worker PATH_RE change + redeploy.
 MAIN UPDATE (2026-12-18, Barna: "Include its changes in main" after testing the 0.1.54 preview): main = 0.1.55 =
 0.1.54 (IT easy trials 13 -> 6: itWarmup 2, itTrials 78, itEasyEvery 16, total 80; D61) + hand demo before the
