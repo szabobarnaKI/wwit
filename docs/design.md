@@ -315,9 +315,9 @@ pixels change; LCD and OLED panels differ in pixel response time (Section 19).
 
 | Block | Trials | Presentation time | Purpose |
 |---|---|---|---|
-| Warm-up | 4 (`itWarmup`) | 24 frames (400 ms, `itWarmFrames`) | let the participant learn the task on easy items |
-| Main | 76 (`itTrials`) | chosen by Psi-marginal, 1-30 frames | estimate the threshold |
-| of which "easy" | every 8th main trial (`itEasyEvery`), i.e. 9 trials | 24 frames | keep motivation in elderly participants; inform the lapse rate |
+| Warm-up | 2 (`itWarmup`) | 24 frames (400 ms, `itWarmFrames`) | let the participant learn the task on easy items |
+| Main | 78 (`itTrials`) | chosen by Psi-marginal, 1-30 frames | estimate the threshold |
+| of which "easy" | every 16th main trial (`itEasyEvery`), i.e. 4 trials (0.1.54; before: 4 warm-up + every 8th = 13 easy) | 24 frames | keep motivation in elderly participants; inform the lapse rate |
 | **Total** | **80** | | about 5 minutes |
 
 All 80 trials (warm-up and easy ones included) enter the estimate. The side of the long line is balanced in random
@@ -488,9 +488,9 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | `itMaskMs` | 500 | mask, ms |
 | `itTimeout` | 30000 | answer time-out, ms |
 | `iti` | 500 | blank between trials, ms |
-| `itWarmup` / `itWarmFrames` | 4 / 24 | warm-up trials and their duration (frames) |
-| `itTrials` | 76 | main trials |
-| `itEasyEvery` | 8 | every 8th main trial at `itWarmFrames` |
+| `itWarmup` / `itWarmFrames` | 2 / 24 | warm-up trials and their duration (frames) |
+| `itTrials` | 78 | main trials |
+| `itEasyEvery` | 16 | every 16th main trial at `itWarmFrames` |
 | `itMaxFrames` | 30 | longest duration placement may choose |
 | `itAlphaMin`, `itAlphaMax`, `itAlphaN`, `itFitAlphaN` | 0.5, 60, 60, 121 | threshold grid (frames): placement and estimate |
 | `itBetaMin`, `itBetaMax`, `itBetaN` | 1, 10, 16 | slope grid |
@@ -561,7 +561,7 @@ The following is a starting point, to be adapted to the study's actual devices, 
 > then presented for a whole number of display frames and immediately followed by a 500 ms backward mask of two
 > zig-zag bars covering both lines over the full length of the longer line. Participants indicated, without time
 > limit, which line had been longer by tapping the corresponding half of the screen. Each run comprised 80 trials:
-> four warm-up trials and every eighth subsequent trial were presented for 24 frames (400 ms); the remaining 67 trial
+> two warm-up trials and every sixteenth subsequent trial were presented for 24 frames (400 ms); the remaining 74 trial
 > durations (1-30 frames) were chosen by the Psi-marginal adaptive method (Prins, 2013). Presentation times were
 > verified from frame timestamps, and each trial was scored at the duration actually displayed. Inspection time was
 > defined as the presentation time yielding 75% correct responses, estimated as the posterior median of the threshold

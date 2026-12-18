@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.53';
+export const APP_VERSION = '0.1.54';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -72,10 +72,10 @@ export const DEFAULTS = Object.freeze({
   itPracticeStart: 90,  // 1.5 s at 60 Hz
   itPracticeEnd: 24,    // = itWarmFrames, the slowest trial of the test
   itPracticeFeedbackMs: 2500,
-  itWarmup: 4,        // first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
+  itWarmup: 2,        // 0.1.54 (Barna, D61; was 4): first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
   itWarmFrames: 24,   // 400 ms at 60 Hz
-  itTrials: 76,       // trials after the warm-up (total 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)
-  itEasyEvery: 8,     // every 8th main trial is an easy one (motivation, lapse rate); 0 = off
+  itTrials: 78,       // trials after the warm-up (0.1.54: 78, total still 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)
+  itEasyEvery: 16,    // 0.1.54 (Barna, D61; was 8): every 16th main trial is an easy one (6 easy of 80 incl. warm-up, was 13) (motivation, lapse rate); 0 = off
   itMaxFrames: 30,    // longest duration Psi may choose (500 ms at 60 Hz)
   itFixation: 1000,   // ms fixation cross before the figure
   itMaskMs: 500,      // ms backward mask after the figure

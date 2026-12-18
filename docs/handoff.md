@@ -1,4 +1,7 @@
 # wwit web app handoff
+NEXT (2026-12-18, thread "Optimize inspection time trial count"): 0.1.54 = 0.1.53 + IT easy trials 13 -> 6
+(itWarmup 2, itTrials 78, itEasyEvery 16; total still 80; D61). On branch it-easy-trials, NOT deployed; deploy only
+after Barna says so. Analysis (private, project files): wwit/analysis/it_trial_count_2026-12-18.md.
 NEXT (2026-12-18, thread "Switch TOJ to 40-trial curve scoring"): 0.1.53 = 0.1.52 with TOJ back to 80 trials
 (tojTrials 76; D60), one-parameter curve kept. Reason: older testers' 40-trial repeats varied widely (project file
 wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid.
@@ -66,6 +69,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D61 2026-12-18 (Barna chose on a card "Build 0.1.54, fewer easy trials"; main goal = reproducibility; Barna: do NOT
+  fix the IT slope from pooled data, slope only from the current run): IT easy trials 13 -> 6 (2 warm-up + every 16th
+  main trial), total 80. Reason: simulation with the slope learned from the run: run-to-run SD of log IT ~5-10% lower
+  at 80 trials, more at 40 trials and with early lapses. Psi also learning the slope and a wider lapse prior did not
+  help (not adopted). Real 80-trial runs cut to 40/60 trials (Psi is nested) are the planned basis for choosing the
+  trial count after more testers' repeat runs.
 - D60 2026-12-18 (Barna: "Set 80 runs as default for TOJ", after older testers' 40-trial repeats varied widely;
   0.1.53): tojTrials 76 (total 80) again; model of D59 unchanged. ?tojTrials=36 still gives 40 trials.
 - D59 2026-12-17 (Barna asked whether systematic error sources could be corrected to cut trials; chose on a card
