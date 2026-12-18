@@ -32,7 +32,7 @@ test('IT: model has guess 1/2, 75% at a without lapse, ceiling 1 - lapse', () =>
   assert.ok(Math.abs(pCorrect(1e4, 5, 3, 0.04) - 0.96) < 1e-6);
 });
 
-test('IT session: 4 warm-up, 76 main trials (every 8th easy), long side balanced, recovers a simulated IT', () => {
+test('IT session (0.1.54): 2 warm-up, 78 main trials (every 16th easy), long side balanced, recovers a simulated IT', () => {
   const { cfg: c } = readConfig('?test=1');
   const rng = mulberry32(7), sim = mulberry32(99);
   const s = new ItSession(c, rng, 60);
@@ -42,7 +42,7 @@ test('IT session: 4 warm-up, 76 main trials (every 8th easy), long side balanced
     s.record({ frameOk: true, rtMs: 800, frames: {}, response: correct === (t.dir === 1) ? 'cw' : 'ccw' });
   }
   const ph = p => s.attempts.filter(a => a.phase === p);
-  assert.equal(ph('warmup').length, 4); assert.equal(ph('easy').length, 9); assert.equal(ph('psi').length, 67);
+  assert.equal(ph('warmup').length, 2); assert.equal(ph('easy').length, 4); assert.equal(ph('psi').length, 74);
   assert.ok(ph('warmup').every(a => a.itFrames === 24));
   assert.ok(ph('psi').every(a => Number.isInteger(a.itFrames) && a.itFrames >= 1 && a.itFrames <= 30));
   const left = s.attempts.filter(a => a.dir === 1).length;

@@ -23,7 +23,8 @@ Default since 2026-12-15 13:33 UTC (Barna: "Deploy with IT as default"): the pla
    frame no longer invalidates the trial (before 0.1.45 it did, and the trial was shown again).
 
 ## Protocol (80 trials, about 5 min)
-- 4 warm-up trials at 24 frames (400 ms), then 76 main trials: every 8th an easy one at 24 frames (motivation for
+- 0.1.54 (D61): 2 warm-up trials at 24 frames (400 ms), then 78 main trials: every 16th an easy one (6 easy in all;
+  before 0.1.54: 4 warm-up + every 8th = 13) at 24 frames (motivation for
   elderly participants and information on lapses), the rest placed by Psi-marginal (Prins 2013) on the IT, from
   1 to 30 frames (500 ms at 60 Hz).
 - Model (2AFC, guess 1/2): P(correct) = 1/2 + (1/2 - lapse) / (1 + exp(-b (ln x - ln a))), x = frames.
