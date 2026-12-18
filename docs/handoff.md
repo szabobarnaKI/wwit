@@ -1,4 +1,8 @@
 # wwit web app handoff
+PREVIEWS (2026-12-18, Barna asked for a test link for unmerged branches): `sh tools/publish_preview.sh <branch>` on
+main copies the branch's index.html/css/js/vendor to preview/<branch>/; commit and push main + web-app. Link:
+https://szabobarnaki.github.io/wwit/preview/<branch>/ (same origin as the live app, so upload works; root app
+unchanged). Live now: preview/it-easy-trials = 0.1.54 (D61, not deployed to the root).
 NEXT (2026-12-18, thread "Switch TOJ to 40-trial curve scoring"): 0.1.53 = 0.1.52 with TOJ back to 80 trials
 (tojTrials 76; D60), one-parameter curve kept. Reason: older testers' 40-trial repeats varied widely (project file
 wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid.
