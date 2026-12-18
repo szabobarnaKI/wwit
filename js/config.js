@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.54';
+export const APP_VERSION = '0.1.55';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -72,6 +72,13 @@ export const DEFAULTS = Object.freeze({
   itPracticeStart: 90,  // 1.5 s at 60 Hz
   itPracticeEnd: 24,    // = itWarmFrames, the slowest trial of the test
   itPracticeFeedbackMs: 2500,
+  // 0.1.55 (D62, Barna 2026-12-18: "an animation, showing a hand that clicks at the appropriate side for a few turns"):
+  // "Practice first" starts with `demo` example rounds (both tests): caption "Example i of n", fixation, the figure
+  // slowly (practice start frames), then a hand moves to the correct side and taps it, caption "End of this example".
+  // Then the practice. 0 = no demo.
+  demo: 3,
+  demoCaptionMs: 1400,  // round-start / end captions (practice too)
+  demoAnswerMs: 2200,   // caption with the right answer after the hand's tap
   itWarmup: 2,        // 0.1.54 (Barna, D61; was 4): first trials at itWarmFrames (easy; let the person learn the task; in the estimate)
   itWarmFrames: 24,   // 400 ms at 60 Hz
   itTrials: 78,       // trials after the warm-up (0.1.54: 78, total still 80, about 4 min; sim: 60 gave SD ~30%, 80 ~18%)
@@ -199,6 +206,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && cfg.psiAlphaMax > cfg.psiAlphaMin && cfg.psiMinX > 0 && cfg.psiMinX < halfSpacingDeg(cfg.dots)))) {
     throw new Error('invalid Bayesian placement parameters in URL');
   }
+  if (!(Number.isInteger(cfg.demo) && cfg.demo >= 0 && cfg.demo <= 10)) throw new Error('invalid demo count in URL');
   if (cfg.test !== 0 && cfg.test !== 1 && cfg.test !== 2) throw new Error(`unknown test ${cfg.test}`);
   const int = v => Number.isInteger(v);
   if (cfg.test === 2 && !(cfg.tojWarmup >= 0 && cfg.tojTrials >= 1 && int(cfg.tojWarmFrames) && cfg.tojWarmFrames >= 1

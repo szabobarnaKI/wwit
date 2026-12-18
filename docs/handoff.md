@@ -74,6 +74,14 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D62 2026-12-18 (Barna: "The practice runs are somewhat difficult to understand, and it would be necessary to show more
+  clearly when each trial starts and ends ... an animation, showing a hand that clicks at the appropriate side for a few
+  turns"; 0.1.55): "Practice first" now plays cfg.demo (3, ?demo=0 off) example rounds before the practice (IT and both
+  TOJ modes): caption "Example i of n: look at the centre", fixation, figure at practice-start speed, mask, then a hand
+  (emoji, CSS transform) moves to the correct answer icon and taps it (icon highlighted, ring), green caption with the
+  reason, "End of this example", empty screen; "Skip" button; "Now it is your turn". Practice rounds open with a
+  caption "Practice i of n: look at the centre" (demoCaptionMs 1400). Practice-done screen has "Show the example
+  again". Demo taps are not answers and nothing is recorded. Headless screenshots en/hu, IT + TOJ: OK, no errors.
 - D61 2026-12-18 (Barna chose on a card "Build 0.1.54, fewer easy trials"; main goal = reproducibility; Barna: do NOT
   fix the IT slope from pooled data, slope only from the current run): IT easy trials 13 -> 6 (2 warm-up + every 16th
   main trial), total 80. Reason: simulation with the slope learned from the run: run-to-run SD of log IT ~5-10% lower
