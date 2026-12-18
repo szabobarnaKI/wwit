@@ -1,11 +1,9 @@
 # wwit web app handoff
-NEXT (2026-12-17, thread "Switch TOJ to 40-trial curve scoring"): 0.1.52 = 0.1.51 + TOJ primary result from a
-ONE-parameter TOJ-shaped curve on |SOA|, 40 trials (D59). Deployed to web-app + main
-2026-12-17 22:06 UTC (Barna chose "Deploy 0.1.52 now" on a card).
-After deploy: Barna (and older testers) run ?test=2; check per run: 40 trials, toj_thr_slope blank, fit
-measure abs75toj; goodness of fit of the curve on older testers (observed vs fitted P(correct) per |SOA| bin) -> if poor,
-revisit D59 (option: back to 80 trials, or a cumulative-Gaussian shape).
-npm test 71/71; headless 40/40 valid; JS vs tools/toj_ref.py to 1e-7.
+NEXT (2026-12-18, thread "Switch TOJ to 40-trial curve scoring"): 0.1.53 = 0.1.52 with TOJ back to 80 trials
+(tojTrials 76; D60), one-parameter curve kept. Reason: older testers' 40-trial repeats varied widely (project file
+wwit/analysis/toj_older_testers_2026-12-18.md). npm test 71/71; headless 80/80 valid. Deploy status: see line below.
+0.1.53 deploy: waiting for Barna's card.
+2026-12-17: 0.1.52 = TOJ one-parameter curve, 40 trials (D59), deployed to web-app + main 2026-12-17 22:06 UTC (Barna card).
 2026-12-17 thread "Add TOJ test to the app": 0.1.51 = 0.1.50 + TOJ primary result = |SOA| at 75% correct (D58). Deployed to web-app + main 2026-12-17 08:18 UTC (Barna card "Deploy 0.1.51 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.50 = 0.1.49 + TOJ offset variant ?test=2&tojMode=1 (D57). Deployed to web-app + main 2026-12-16 22:55 UTC (Barna card "Deploy 0.1.50 now").
 2026-12-16 thread "Add TOJ test to the app": 0.1.49 = 0.1.48 + second test, visual temporal order judgement, with
@@ -68,6 +66,8 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D60 2026-12-18 (Barna: "Set 80 runs as default for TOJ", after older testers' 40-trial repeats varied widely;
+  0.1.53): tojTrials 76 (total 80) again; model of D59 unchanged. ?tojTrials=36 still gives 40 trials.
 - D59 2026-12-17 (Barna asked whether systematic error sources could be corrected to cut trials; chose on a card
   "Switch and cut to 40 trials" although keeping 80 until older testers confirm the shape was recommended; 0.1.52):
   TOJ primary = T from P(correct | |SOA|) = lapse/2 + (1-lapse)/(1+3^(-|SOA|/T)) (js/toj.js pAbs, TojAbsPosterior,

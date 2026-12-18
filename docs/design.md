@@ -603,9 +603,11 @@ trial, so that only the discs change. Discs: black, 10 mm across, filling a ring
 Sign convention: SOA > 0 = the left disc came first. There are no simultaneous (SOA 0) trials, so every trial has a
 correct answer.
 
-**Protocol (40 trials since 0.1.52, about 2-3 min; 80 in 0.1.49-0.1.51).** 4 warm-up trials at |SOA| 15 frames
-(250 ms), then 36 main trials (`tojTrials`), every 8th an easy one at 15 frames (4 in all), the rest (32) placed by
-Psi-marginal (Prins 2013). Which side comes first is balanced in random pairs (20 left, 20 right in a full run); Psi then chooses the best |SOA| (1-20 frames) for that side.
+**Protocol (80 trials, about 4-6 min; 40 in 0.1.52 only).** 4 warm-up trials at |SOA| 15 frames (250 ms), then
+76 main trials (`tojTrials`; `?tojTrials=36` gives the 40-trial version), every 8th an easy one at 15 frames (9 in
+all), the rest (67) placed by Psi-marginal (Prins 2013). Which side comes first is balanced in random pairs (40 left,
+40 right in a full run); 0.1.53 (D60) went back to 80 trials because older testers' 40-trial repeats varied widely
+(GABI 8.6 / 2.5 frames, GYULA 3.2 / 1.6 / 4.7 frames, 2026-12-18); the one-parameter curve is kept; Psi then chooses the best |SOA| (1-20 frames) for that side.
 Practice: as IT (D53/D54), an optional "Practice first" button runs 6 slow trials (SOA 40 -> 15 frames) with feedback
 ("Correct!" or "the LEFT/RIGHT dot came first") and a slow replay of the trial; not in the estimate.
 
@@ -629,7 +631,7 @@ interval covered the true value in only 78-90% of simulated runs (100% at the fl
 TOJ observer is not exactly log-logistic in |SOA|; a wider slope prior did not fix it. Treat the interval as
 approximate until checked on real data.
 
-**Primary measure since 0.1.52 (D59): one-parameter TOJ-shaped curve on |SOA|, 40 trials.** Barna asked (2026-12-17)
+**Primary measure since 0.1.52 (D59): one-parameter TOJ-shaped curve on |SOA| (40 trials in 0.1.52, 80 again from 0.1.53, D60).** Barna asked (2026-12-17)
 whether systematic error sources could be corrected to narrow the interval and cut trials; he then chose on a card
 "Switch and cut to 40 trials". Analysis (project file wwit/analysis/toj_error_sources_2026-12-17.md): the effective
 log-logistic slope of a TOJ observer is 1.55-1.85, at the bottom of the 0.1.51 slope prior (1-10); the free slope and

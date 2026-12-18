@@ -73,3 +73,6 @@ Same thread: B7 added (dark display: bright dots on black vs standard, Barna).
 - JS sim 40 runs/cell (JND/PSS 1.5/0, 3/0, 3/1.5, 6/0, 10/1): bias -8/-15/-11/-4/-4%, SD log 0.26-0.33, coverage 93-100%, CI x3.8-4.5.
 - Headless Chrome (CDP, 844x390, S22 UA, random answers): 40/40 valid, phases 4/32/4, shown = planned, measure abs75toj, no errors, no scroll.
 - Rebased toj onto main b8f9daa (other thread's docs paragraph on the curve name kept).
+
+## 2026-12-18 same thread: 0.1.53 (D60) TOJ back to 80 trials
+- Barna asked after older testers' 40-trial runs (repeats 8.6/2.5 and 3.2/1.6/4.7 frames). tojTrials 36 -> 76; test updated; npm test 71/71; headless 80/80 valid, phases 4/67/9, no errors.

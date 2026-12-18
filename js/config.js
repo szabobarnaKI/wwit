@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.52';
+export const APP_VERSION = '0.1.53';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -111,7 +111,7 @@ export const DEFAULTS = Object.freeze({
   tojPracticeFeedbackMs: 2500,
   tojWarmup: 4,       // first trials at |SOA| tojWarmFrames (in the estimate)
   tojWarmFrames: 15,  // 250 ms at 60 Hz
-  tojTrials: 36,      // trials after the warm-up (total 40; 0.1.49-0.1.51: 76, total 80)
+  tojTrials: 76,      // trials after the warm-up (total 80; 0.1.52: 36, total 40; D60 back to 80)
   tojEasyEvery: 8,    // every 8th main trial is an easy one; 0 = off
   tojMaxFrames: 20,   // longest |SOA| Psi may choose (333 ms at 60 Hz)
   // 0.1.51 (Barna 2026-12-17: "the real aim should be to test whether short absolute duration is noticeable"; chose on a

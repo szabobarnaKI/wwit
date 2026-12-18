@@ -140,14 +140,14 @@ test('TOJ 0.1.52: pAbs = 1/2 at 0, 3/4 at T without lapse, equals pLeft with PSS
   for (const x of [1, 2, 5, 13]) assert.ok(Math.abs(pAbs(x, 4, 0.03) - pLeft(x, 4, 0, 0.03)) < 1e-12);
 });
 
-test('TOJ 0.1.52: 40 trials (4 warm-up, 4 easy, 32 Psi), placement on |SOA| 1-20, recovers a simulated threshold', () => {
+test('TOJ 0.1.53: 80 trials (4 warm-up, 9 easy, 67 Psi), placement on |SOA| 1-20, recovers a simulated threshold', () => {
   const { cfg: c } = readConfig('?test=2');
   const s = new TojSession(c, mulberry32(11), 60), sim = mulberry32(12);
   while (!s.done) { const t = s.next(); s.record({ frameOk: true, rtMs: 1, frames: {}, response: sim() < pLeft(t.soa, 4, 0, 0.02) ? 'cw' : 'ccw' }); }
   const ph = p => s.attempts.filter(a => a.phase === p).length;
-  assert.equal(s.attempts.length, 40); assert.equal(ph('warmup'), 4); assert.equal(ph('easy'), 4); assert.equal(ph('psi'), 32);
+  assert.equal(s.attempts.length, 80); assert.equal(ph('warmup'), 4); assert.equal(ph('easy'), 9); assert.equal(ph('psi'), 67);
   assert.ok(s.attempts.every(a => a.tojFrames >= 1 && a.tojFrames <= 20 && Number.isInteger(a.tojFrames)));
-  assert.equal(s.attempts.filter(a => a.dir === 1).length, 20);
+  assert.equal(s.attempts.filter(a => a.dir === 1).length, 40);
   assert.ok(s.attempts.filter(a => a.phase === 'psi').every(a => Number.isFinite(a.psiMean) && a.psiPss === undefined));
   const d = s.fitData(), r = tojResult(d.x, d.y, d.signed, d.left, c);
   const e = tojAbsEstimate(d.x, d.y, c);
