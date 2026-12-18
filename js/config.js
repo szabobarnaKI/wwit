@@ -1,10 +1,20 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.55';
+export const APP_VERSION = '0.1.56';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
 export const UPLOAD = Object.freeze({ url: 'https://wwit-upload.szabo-barna-md.workers.dev/', key: 'wwit-upload-1' });
+
+// 0.1.56 (D63, Barna 2026-12-18: QR codes name the upload target): the ONLY places a run can be uploaded to. A session
+// QR code / link picks one by name with ?to=<name>; an unknown name stops the start screen. Never put an address in a
+// code: anyone can print one. Add a target here (e.g. a GreenLight eCRF adapter) to make it selectable.
+// 'none' = no upload button (CSV kept on the phone, admin download only).
+export const UPLOAD_TARGETS = Object.freeze({
+  'wwit-data': Object.freeze({ ...UPLOAD, label: 'GitHub szabobarnaKI/wwit-data (private), folder runs/' }),
+  none: Object.freeze({ url: '', key: '', label: 'No upload (files stay on the phone)' }),
+});
+export const DEFAULT_TARGET = 'wwit-data';
 
 export const DEFAULTS = Object.freeze({
   // Interval protocol (Barna 2026-12-14, 0.1.17; js/trials.js IntervalSession). All speeds in DEGREES PER FRAME

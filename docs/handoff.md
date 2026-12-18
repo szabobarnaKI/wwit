@@ -1,4 +1,13 @@
 # wwit web app handoff
+QR SESSION CODES (2026-12-18, thread "Add QR code session setup"; Barna: "QR codes that contain ... trial name, subject
+id, run settings, and upload target ... at the same time"): 0.1.56 (D63) on branch qr-session, NOT on main/root.
+Preview https://szabobarnaki.github.io/wwit/preview/qr-session/ , generator page .../preview/qr-session/qr.html .
+A session code = link to the app: ?study=&pid=&to=<target name>&<any DEFAULTS key>&lang= (js/qrpayload.js
+sessionUrl / sessionFromQuery / parseSessionCode; tests/qr.test.mjs). Upload targets only by NAME from
+config.js UPLOAD_TARGETS (wwit-data, none); unknown name blocks Continue. study -> CSV columns study, upload_target
+(last columns) and file names wwit_<study>_<ID>_<phone>_...; Worker folder layout <ID>/<phone>/ unchanged (no Worker
+redeploy needed). npm test 76/76; headless check: generator -> decoded QR -> app start screen OK.
+Open: GreenLight eCRF target needs its import API (Barna); per-study folders need a Worker PATH_RE change + redeploy.
 MAIN UPDATE (2026-12-18, Barna: "Include its changes in main" after testing the 0.1.54 preview): main = 0.1.55 =
 0.1.54 (IT easy trials 13 -> 6: itWarmup 2, itTrials 78, itEasyEvery 16, total 80; D61) + hand demo before the
 practice and round-start captions (D62, branch hand-demo). Deployed to web-app + main.
@@ -74,6 +83,11 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D63 2026-12-18 (Barna: QR codes with trial name, subject ID, run settings and upload target; 0.1.56): session codes are
+  plain links to the app with query parameters, so the phone camera opens them and the in-app scanner reads the same
+  codes; the upload target is a name from a fixed list in config.js, never an address (anyone can print a QR code);
+  generator page qr.html (printable sheet, CSV list), nothing uploaded. pid from a link is stored as the remembered
+  participant and removed from the address.
 - D62 2026-12-18 (Barna: "The practice runs are somewhat difficult to understand, and it would be necessary to show more
   clearly when each trial starts and ends ... an animation, showing a hand that clicks at the appropriate side for a few
   turns"; 0.1.55): "Practice first" now plays cfg.demo (3, ?demo=0 off) example rounds before the practice (IT and both

@@ -22,7 +22,8 @@ export function getDeviceId(storage = globalThis.localStorage) {
   return id;
 }
 
-export const runBase = meta => `wwit_${meta.userId}_${meta.deviceId ?? 'NODEVICE'}_${meta.startedAt.replace(/[:.]/g, '-')}`;
+// 0.1.56 (D63): runs with a study name start wwit_<study>_ (the upload Worker's folder layout <ID>/<phone>/ is kept)
+export const runBase = meta => `wwit_${meta.study ? `${meta.study}_` : ''}${meta.userId}_${meta.deviceId ?? 'NODEVICE'}_${meta.startedAt.replace(/[:.]/g, '-')}`;
 
 // files to commit (the worker adds its folder). Runs saved before 0.1.21 have no deviceId: they were made on this
 // phone, so they get this phone's ID.

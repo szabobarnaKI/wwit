@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session QR codes · Temporal Resolution Test</title>
+<!-- 0.1.56 (D63, Barna 2026-12-18): staff page that makes session QR codes (study, participant, settings, upload
+     target) for the app. Runs only in the browser: nothing is uploaded or stored. Codes are links to the app
+     (js/qrpayload.js sessionUrl); the phone's camera opens them directly, the app's "Scan QR code" reads them too. -->
+<script src="vendor/qrcode.js"></script>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; color: #111; background: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  form { display: grid; grid-template-columns: 180px minmax(0, 520px); gap: 8px 12px; align-items: start; max-width: 760px; }
+  label { font-weight: 600; padding-top: 6px; }
+  input, select, textarea { font: inherit; padding: 5px 7px; border: 1px solid #999; border-radius: 4px; width: 100%; box-sizing: border-box; }
+  textarea { min-height: 90px; font-family: ui-monospace, monospace; }
+  .row { display: flex; gap: 6px; align-items: center; } .row input { width: 90px; }
+  .hint { grid-column: 2; font-size: 13px; color: #555; margin-top: -4px; }
+  .buttons { grid-column: 2; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 7px 14px; border-radius: 4px; border: 1px solid #1b4f9c; background: #1b4f9c; color: #fff; cursor: pointer; }
+  button.secondary { background: #fff; color: #1b4f9c; }
+  #msg { color: #b00; white-space: pre-line; margin: 10px 0; }
+  #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(62mm, 1fr)); gap: 6mm; margin-top: 12px; }
+  .card { border: 1px dashed #aaa; padding: 4mm; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+  .card svg { width: 44mm; height: 44mm; display: block; margin: 0 auto; }
+  .card .pid { font-size: 18px; font-weight: 700; margin-top: 2mm; }
+  .card .meta { font-size: 11px; color: #333; }
+  .card .url { font-size: 8px; color: #666; word-break: break-all; margin-top: 1mm; }
+  @media print { .noprint { display: none !important; } body { margin: 0; } #sheet { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div class="noprint">
+  <h1>Session QR codes</h1>
+  <p class="hint" style="margin:0 0 12px">One code per participant. Scanning it (phone camera or the app's "Scan QR code") opens the app with the study, participant, settings and upload target already set. Nothing on this page is uploaded.</p>
+  <form id="f" onsubmit="return false">
+    <label for="app">App address</label><input id="app">
+    <p class="hint">Where the codes open. Default: the app next to this page.</p>
+
+    <label for="study">Study / trial name</label><input id="study" placeholder="e.g. HF-PILOT">
+    <p class="hint">Letters, digits, - _ . (max 64). Goes into the CSV column "study" and the file names.</p>
+
+    <label for="pids">Participant IDs</label><textarea id="pids" placeholder="one ID per line, e.g.&#10;P001&#10;P002"></textarea>
+    <div class="hint row">Fill a range: prefix <input id="pre" value="P"> from <input id="from" type="number" value="1"> to <input id="to" type="number" value="20"> digits <input id="dig" type="number" value="3" style="width:60px"> <button type="button" class="secondary" id="fill">Fill</button></div>
+
+    <label for="test">Test</label>
+    <select id="test">
+      <option value="test=1">Inspection time (default)</option>
+      <option value="test=2">Temporal order (onset)</option>
+      <option value="test=2&amp;tojMode=1">Temporal order (offset)</option>
+      <option value="test=0">Wagon wheel</option>
+    </select>
+    <p class="hint">Leave "Inspection time" to use the app's default test.</p>
+
+    <label for="lang">Language</label>
+    <select id="lang">
+      <option value="">The phone's own / last chosen</option>
+      <option value="en">English</option><option value="sv">Svenska</option><option value="nb">Norsk</option>
+      <option value="da">Dansk</option><option value="hu">Magyar</option>
+    </select>
+    <p class="hint">A fixed language is used every time the code is scanned.</p>
+
+    <label for="target">Upload target</label><select id="target"></select>
+    <p class="hint">Only targets built into the app can be chosen. A code never holds a server address.</p>
+
+    <label for="extra">Other settings</label><textarea id="extra" placeholder="key=value, one per line, e.g.&#10;itShortMm=25&#10;demo=0"></textarea>
+    <p class="hint">Any app setting from js/config.js. They are checked the same way the app checks them.</p>
+
+    <div class="buttons">
+      <button type="button" id="make">Make codes</button>
+      <button type="button" class="secondary" id="print">Print / save PDF</button>
+      <button type="button" class="secondary" id="csv">Download list (CSV)</button>
+    </div>
+  </form>
+  <p id="msg"></p>
+</div>
+<div id="sheet"></div>
+
+<script type="module">
+import { DEFAULTS, UPLOAD_TARGETS, DEFAULT_TARGET, APP_VERSION, readConfig } from './js/config.js';
+import { sessionUrl, sessionFromQuery, cleanId } from './js/qrpayload.js';
+
+const $ = id => document.getElementById(id);
+const KEYS = Object.keys(DEFAULTS);
+$('app').value = new URL('./', location.href).href;
+for (const [name, t] of Object.entries(UPLOAD_TARGETS)) {
+  const o = document.createElement('option'); o.value = name; o.textContent = `${name}: ${t.label}`;
+  if (name === DEFAULT_TARGET) o.selected = true; $('target').append(o);
+}
+document.title += ` ${APP_VERSION}`;
+
+$('fill').onclick = () => {
+  const a = Math.trunc(+$('from').value), b = Math.trunc(+$('to').value), d = Math.max(0, Math.trunc(+$('dig').value));
+  if (!(b >= a) || b - a > 999) { $('msg').textContent = 'Range: "to" must be at least "from", at most 1000 IDs.'; return; }
+  const ids = []; for (let i = a; i <= b; i++) ids.push($('pre').value.trim() + String(i).padStart(d, '0'));
+  $('pids').value = ids.join('\n');
+};
+
+let made = [];
+function build() {
+  const errs = [], study = $('study').value.trim();
+  if (study && !cleanId(study)) errs.push(`Study name "${study}" is not allowed (letters, digits, - _ . only).`);
+  const pids = $('pids').value.split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!pids.length) errs.push('Add at least one participant ID.');
+  const badIds = pids.filter(p => !cleanId(p)); if (badIds.length) errs.push(`Invalid IDs: ${badIds.join(', ')}`);
+  const dup = pids.filter((p, i) => pids.indexOf(p) !== i); if (dup.length) errs.push(`Repeated IDs: ${[...new Set(dup)].join(', ')}`);
+  const settings = {};
+  for (const [k, v] of new URLSearchParams($('test').value)) if (!(k === 'test' && v === String(DEFAULTS.test))) settings[k] = Number(v);
+  if ($('lang').value) settings.lang = $('lang').value;
+  for (const line of $('extra').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)) {
+    const m = line.match(/^([A-Za-z]\w*)\s*=\s*(.+)$/);
+    if (!m) { errs.push(`Cannot read setting line "${line}" (use key=value).`); continue; }
+    settings[m[1]] = m[2].trim();
+  }
+  const to = $('target').value;
+  let base; try { base = new URL($('app').value.trim()).href; } catch { errs.push('App address is not a valid link.'); }
+  if (!errs.length) {
+    const q = new URL(sessionUrl(base, { study, to, settings })).search;
+    const s = sessionFromQuery(q, KEYS, UPLOAD_TARGETS);
+    if (s.error) errs.push(s.error.startsWith('key:') ? `Unknown or non-numeric setting: ${s.error.slice(4)}` : `Invalid ${s.error}.`);
+    else try { readConfig(q); } catch (e) { errs.push(`The app would refuse these settings: ${e.message}`); }
+  }
+  $('msg').textContent = errs.join('\n');
+  $('sheet').innerHTML = ''; made = [];
+  if (errs.length) return;
+  const testName = $('test').selectedOptions[0].textContent.replace(' (default)', '');
+  for (const pid of pids) {
+    const url = sessionUrl(base, { study, pid, to, settings });
+    const qr = qrcode(0, 'M'); qr.addData(url, 'Byte'); qr.make();
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; card.append(d); };
+    el('pid', pid); el('meta', [study || 'no study name', testName, `upload: ${to}`].join(' · ')); el('url', url);
+    $('sheet').append(card); made.push({ study, pid, to, url });
+  }
+}
+$('make').onclick = build;
+$('print').onclick = () => { if (!made.length) build(); if (made.length) window.print(); };
+$('csv').onclick = () => {
+  if (!made.length) build(); if (!made.length) return;
+  const esc = v => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const text = ['study,pid,upload_target,url', ...made.map(r => [r.study, r.pid, r.to, r.url].map(esc).join(','))].join('\r\n') + '\r\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  a.download = `session_codes_${made[0].study || 'nostudy'}.csv`; document.body.append(a); a.click(); setTimeout(() => a.remove(), 1000);
+};
+</script>
+</body>
+</html>

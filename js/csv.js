@@ -34,6 +34,9 @@ export const TRIAL_COLS = [
   // hold this threshold's placement posterior (0.1.49-0.1.50: the JND's)
   'toj_abs_frames', 'toj_thr_frames', 'toj_thr_lo_frames', 'toj_thr_hi_frames', 'toj_thr_ms', 'toj_thr_lo_ms', 'toj_thr_hi_ms',
   'toj_thr_log_sd', 'toj_thr_slope', 'toj_thr_lapse',
+
+  // 0.1.56 (D63): study / trial name and upload target name from the session link or QR code
+  'study', 'upload_target',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -63,6 +66,7 @@ export function trialRows(meta, attempts, fit) {
   const tf = v => (fit?.units === 'tojframes' ? v : undefined);
   const toRpm = v => (Number.isFinite(v) && f.hz > 0 ? v * f.hz / 6 : undefined);
   return attempts.map(a => ({
+    study: meta.study, upload_target: meta.target,
     session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,

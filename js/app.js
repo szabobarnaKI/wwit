@@ -1,10 +1,10 @@
 // UI flow: ID -> screen size -> refresh-rate check -> instructions -> trials -> fit -> CSV.
-import { APP_VERSION, UPLOAD, STIMULI, readConfig } from './config.js';
+import { APP_VERSION, UPLOAD_TARGETS, DEFAULT_TARGET, DEFAULTS, STIMULI, readConfig } from './config.js';
 import { buildPayload, postRun, runBase, getDeviceId } from './upload.js';
 import { mulberry32, IntervalSession, BayesSession } from './trials.js';
 import { frameStats, missedInARow } from './framestats.js';
 import { firthLogit } from './firth.js';
-import { parseQrPayload, cleanId } from './qrpayload.js';
+import { parseSessionCode, sessionFromQuery, cleanId } from './qrpayload.js';
 import { toCsv, trialRows, frameRows, TRIAL_COLS, FRAME_COLS } from './csv.js';
 import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
@@ -25,6 +25,22 @@ const raf = () => new Promise(r => requestAnimationFrame(r));
 let cfg, overrides;
 try { ({ cfg, overrides } = readConfig()); }
 catch (e) { document.body.textContent = e.message; throw e; }
+
+// 0.1.56 (D63): session links / QR codes (js/qrpayload.js): ?study= (trial name, in CSV + file names), ?pid= (taken
+// over as the remembered participant, then removed from the address), ?to= (upload target NAME from
+// config.js UPLOAD_TARGETS; default DEFAULT_TARGET). A bad study / pid / target blocks Continue.
+const SETTING_KEYS = Object.keys(DEFAULTS);
+const SESSION = sessionFromQuery(location.search, SETTING_KEYS, UPLOAD_TARGETS);
+const BAD_WHAT = { study: 'whatStudy', pid: 'whatPid', to: 'whatTo' };
+const SESSION_ERR = ['study', 'pid', 'to'].includes(SESSION.error) ? SESSION.error : null;
+const TARGET = SESSION.to ?? DEFAULT_TARGET;
+const NO_TARGET = { url: '', key: '' };
+const targetOf = meta => (SESSION_ERR && !meta ? NO_TARGET : UPLOAD_TARGETS[meta?.target ?? (meta ? DEFAULT_TARGET : TARGET)] ?? NO_TARGET);
+const CUR = targetOf(null);
+if (SESSION.pid) {
+  try { localStorage.setItem(LS_USER, SESSION.pid); } catch { /* private mode */ }
+  const u = new URL(location.href); u.searchParams.delete('pid'); history.replaceState(null, '', u);
+}
 
 const state = { userId: null, pxPerMm: null, scale: null,
   calib: null, session: null, meta: null, fit: null, aborted: false };
@@ -79,6 +95,13 @@ function show(id) {
 }
 
 // ---------- start screen ----------
+function sessionLine() {
+  const el = $('session-line');
+  if (SESSION_ERR) { el.textContent = t('sessionBad', { what: t(BAD_WHAT[SESSION_ERR]) }); el.className = 'msg'; return; }
+  el.className = 'small';
+  el.textContent = SESSION.study || SESSION.to ? t('sessionLine', { study: SESSION.study ?? '-', target: TARGET }) : '';
+}
+sessionLine();
 function versionLine() {
   $('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) +
     (Object.keys(overrides).length ? ` · ${t('overrides')}: ${JSON.stringify(overrides)}` : '');
@@ -109,6 +132,7 @@ showUser('known');
 $('btn-change-user').onclick = () => { showUser('entry'); $('pid').focus(); };
 
 $('btn-begin').onclick = () => {
+  if (SESSION_ERR) { $('pid-msg').textContent = t('sessionBad', { what: t(BAD_WHAT[SESSION_ERR]) }); return; }
   const id = cleanId($('pid').value);
   if (!id) { $('pid-msg').textContent = t('idInvalid'); return; }
   if (!state.pxPerMm) { $('pid-msg').textContent = t('stillDetecting'); return; }
@@ -143,9 +167,11 @@ async function startScan() {
       }
     } catch { /* keep scanning */ }
     if (text) {
-      const id = parseQrPayload(text);
-      if (id) { showUser('entry'); $('pid').value = id; stopScan(); }
-      else $('pid-msg').textContent = t('qrNoId');
+      const r = parseSessionCode(text, location.href, SETTING_KEYS, UPLOAD_TARGETS);
+      if (r.kind === 'id') { showUser('entry'); $('pid').value = r.pid; stopScan(); }
+      else if (r.kind === 'session') { stopScan(); $('pid-msg').textContent = t('qrLoading'); location.assign(r.url); return; }
+      else $('pid-msg').textContent = r.error === 'noid' ? t('qrNoId') : r.error === 'foreign' ? t('qrForeign')
+        : r.error === 'to' ? t('qrTarget') : t('qrBad', { what: r.error.replace(/^key:/, '') });
     }
   }
 }
@@ -177,7 +203,7 @@ function pickLanguage(l) {
   const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
   if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
   applyStatic();
-    startTitle(); versionLine(); sizeStatus(); $('pid-msg').textContent = '';
+    startTitle(); versionLine(); sizeStatus(); sessionLine(); $('pid-msg').textContent = '';
   $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
   markFlags(); $('lang-pop').hidden = true;
 }
@@ -256,7 +282,7 @@ function startSession() {
     : new Protocol(cfg, rng, interim, state.calib.hz);
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
-    userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
+    userId: state.userId, deviceId: DEVICE_ID, study: SESSION.study ?? undefined, target: TARGET, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
     protocol: JSON.stringify({ ...cfg, stimulus: TOJ ? 'tojDiscs' : IT ? 'itPi' : STIMULI[cfg.stim].name,
       ...(TOJ ? { tojFigure: TOJ_FIGURE } : IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
@@ -805,7 +831,7 @@ function resultButtons(meta, attempts, fit) {
 // 0.1.24 (Barna): download / share buttons are a manual fallback, hidden from testers. Shown with ?admin=1, or by
 // pressing the result text for 1 s (press again for 1 s to hide). Without an upload URL they are always shown.
 const ADMIN = new URLSearchParams(location.search).has('admin');
-$('fallback').hidden = !(ADMIN || !UPLOAD.url);
+$('fallback').hidden = !(ADMIN || !CUR.url);
 {
   let t = null;
   const start = () => { clearTimeout(t); t = setTimeout(() => { $('fallback').hidden = !$('fallback').hidden; navigator.vibrate?.(30); }, 1000); };
@@ -874,7 +900,7 @@ function upText(u) {
 let shownRun = null;
 function showUpload(meta) {
   shownRun = meta.startedAt;
-  const on = !!UPLOAD.url;
+  const on = !!targetOf(meta).url;
   $('btn-upload').hidden = !on; $('up-status').hidden = !on;
   if (!on) return;
   const u = histEntry(loadHistory(), meta.startedAt)?.upload;
@@ -885,19 +911,20 @@ function showUpload(meta) {
 }
 const sendingNow = new Set();
 async function uploadRun(startedAt) {
-  if (!UPLOAD.url || sendingNow.has(startedAt)) return;
+  if (sendingNow.has(startedAt)) return;
   const s = histEntry(loadHistory(), startedAt);
+  if (s && !targetOf(s.meta).url) return;
   if (!s) { if (shownRun === startedAt) $('up-status').textContent = t('upGone'); return; }
   sendingNow.add(startedAt);
   if (shownRun === startedAt) { $('up-status').textContent = upText({ status: 'sending' }); $('btn-upload').disabled = true; }
-  const res = await postRun(UPLOAD.url, buildPayload(UPLOAD.key, s.meta, s.attempts, s.fit, DEVICE_ID));
+  const tg = targetOf(s.meta);
+  const res = await postRun(tg.url, buildPayload(tg.key, s.meta, s.attempts, s.fit, DEVICE_ID));
   sendingNow.delete(startedAt);
   setUploadState(startedAt, res.ok ? { status: 'done', at: new Date().toISOString() }
     : { status: 'pending', error: res.error, at: new Date().toISOString() });
   if (shownRun === startedAt && !$('scr-result').hidden) showUpload(s.meta);
 }
 async function retryPending() {
-  if (!UPLOAD.url) return;
   for (const s of loadHistory()) if (s.upload?.status === 'pending' || s.upload?.status === 'sending') await uploadRun(s.meta.startedAt);
 }
 setTimeout(retryPending, 3000);
@@ -924,7 +951,7 @@ $('btn-history').onclick = () => {
       : s.fit?.units === 'itframes'
       ? `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · IT ${f2(s.fit.it, 1)} ${t('itFrames')}`
       : `${s.meta.userId} · ${new Date(s.meta.startedAt).toLocaleString(LANG)} · v50 ${s.fit?.units === 'dpf' ? `${f2(s.fit.v50, 2)} ${t('unitDpfShort')}` : `${f2(s.fit?.units === 'rpm' ? s.fit.v50 : rpm(s.fit?.v50))} ${t('rpm')}`}`;
-    if (UPLOAD.url) li.textContent += ` · ${t(s.upload?.status === 'done' ? 'histUploaded' : 'histNotUploaded')}`;
+    if (targetOf(s.meta).url) li.textContent += ` · ${t(s.upload?.status === 'done' ? 'histUploaded' : 'histNotUploaded')}`;
     const b = document.createElement('button'); b.className = 'secondary'; b.textContent = t('openBtn');
     b.onclick = () => renderResult(s.meta, s.attempts, s.fit);
     li.appendChild(b); ul.appendChild(li);
