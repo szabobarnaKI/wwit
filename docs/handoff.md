@@ -1,7 +1,7 @@
 # wwit web app handoff
 STANDING RULES (Barna 2026-12-18, D64): every change follows docs/regulatory/README.md (diagnostic readiness:
 build hash stamp, change log, REQ + test, risk log, QC never weaker, frozen releases for studies, no diagnostic claims).
-0.1.57 (branch diag-readiness, thread "Prepare app for diagnostic use"): build fingerprint js/build.js
+0.1.57 DEPLOYED to web-app + main 2026-12-19 01:10 UTC (Barna card "Deploy 0.1.57 now"; thread "Prepare app for diagnostic use"): build fingerprint js/build.js
 (tools/stamp_build.mjs; npm test fails when stale), CSV build_hash/url_overrides/run_valid/qc_* columns, run QC
 js/qc.js (QC_VERSION 1, docs/regulatory/qc_limits.md), "For research use only" label, fail notice on the result
 screen, tools/publish_release.sh (frozen release/<version>/ + tag). Based on main 0.1.55; 0.1.56 = branch qr-session.
