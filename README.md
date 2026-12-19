@@ -1,4 +1,7 @@
 # wwit
+
+**New to the project? Start with [docs/handbook.md](docs/handbook.md)**: purpose, design, background, state, next steps, test plan and the path to a diagnostic tool, with links to all other documents.
+
 Temporal Resolution Test (until 0.1.47: Wagon Wheel Illusion Test; the repository keeps the name wwit) as a static web app for phone browsers (Android Chrome, iPhone Safari).
 No backend: results stay on the phone and leave as CSV.
 

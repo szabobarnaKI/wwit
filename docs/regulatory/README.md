@@ -36,3 +36,5 @@ version). Gap analysis (Claude Doc, private): https://claude.ai/artifact/492yhPB
    EU-hosted, access-controlled store before patient studies (DPIA first). Upload targets by name only (D63).
 10. **Usability evidence.** Problems seen with older testers are written down (task, use error, fix) in the
     project's analysis files; they become the formative usability record (IEC 62366-1).
+11. **Handbook.** Every change to the app updates `docs/handbook.md` in the same commit (version, design summary,
+    state, next steps, regulatory table). Barna 2026-12-19.
