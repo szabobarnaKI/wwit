@@ -10,6 +10,8 @@ import { WHEEL_DEFAULTS, makeWheel } from './wheel.js';
 import { detectScale } from './screensize.js';
 import { t, num, LANG, LANGS, LANG_NAMES, applyStatic, chooseLang } from './i18n.js';
 import { flagSvg } from './flags.js';
+import { BUILD_HASH } from './build.js';
+import { runQc, flagString, overrideString } from './qc.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
 import { TojSession, TojFigure, tojResult, tojIconSvg, pLeft, pAbs, tojFigureFrom } from './toj.js';
 
@@ -80,7 +82,8 @@ function show(id) {
 
 // ---------- start screen ----------
 function versionLine() {
-  $('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) +
+  // 0.1.57 (D64): build fingerprint after the version, so a screenshot names the exact code
+  $('version').textContent = t('versionLine', { v: APP_VERSION, id: DEVICE_ID }) + ` · ${BUILD_HASH}` +
     (Object.keys(overrides).length ? ` · ${t('overrides')}: ${JSON.stringify(overrides)}` : '');
 }
 versionLine();
@@ -257,6 +260,7 @@ function startSession() {
   state.meta = {
     sessionId: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${seed}`,
     userId: state.userId, deviceId: DEVICE_ID, appVersion: APP_VERSION, startedAt: new Date().toISOString(),
+    buildHash: BUILD_HASH, overrides: overrideString(overrides),   // 0.1.57 (D64): traceability
     protocol: JSON.stringify({ ...cfg, stimulus: TOJ ? 'tojDiscs' : IT ? 'itPi' : STIMULI[cfg.stim].name,
       ...(TOJ ? { tojFigure: TOJ_FIGURE } : IT ? { itFigure: IT_FIGURE } : { diameterMm: WHEEL_DEFAULTS.diameterMm }),
       pxPerMm: Math.round(state.pxPerMm * 1e4) / 1e4, scaleMethod: state.scale.method,
@@ -788,6 +792,7 @@ function plotIt(valid, fit, xOf = a => a.itFrames, est = fit.it) {   // 0.1.51: 
 
 function resultButtons(meta, attempts, fit) {
   meta = { ...meta, deviceId: meta.deviceId ?? DEVICE_ID };   // runs saved before 0.1.21 were made on this phone
+  qcNotice(meta, attempts, fit);
   const base = runBase(meta);
   showUpload(meta);
   const trialsCsv = () => toCsv(TRIAL_COLS, trialRows(meta, attempts, fit));
@@ -800,6 +805,15 @@ function resultButtons(meta, attempts, fit) {
       new File([toCsv(FRAME_COLS, frameRows(meta, attempts))], `${base}_frames.csv`, { type: 'text/csv' })], title: base }); }
     catch { /* cancelled */ }
   };
+}
+
+// 0.1.57 (D64): run quality check. A failed run says so under the estimate ("repeat the test"); with ?dev=1 every
+// flag is listed. Always shown: "For research use only" (no diagnostic claim until the app is a medical device).
+function qcNotice(meta, attempts, fit) {
+  const qc = runQc(meta, attempts, fit), el = $('res-main');
+  if (!qc.valid) el.insertAdjacentHTML('beforeend', `<div class="bad" id="qc-fail">${t('qcFail')}</div>`);
+  if (DEV) el.insertAdjacentHTML('beforeend', `<div class="small" id="qc-flags">QC v${qc.version}: ${qc.valid ? 'valid' : 'NOT valid'}${qc.flags.length ? ` · ${flagString(qc)}` : ''}</div>`);
+  el.insertAdjacentHTML('beforeend', `<div class="small ruo">${t('researchOnly')}</div>`);
 }
 
 // 0.1.24 (Barna): download / share buttons are a manual fallback, hidden from testers. Shown with ?admin=1, or by

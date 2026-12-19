@@ -1,0 +1,20 @@
+# Measurement change log (newest first)
+
+"Meas." = can the change move a result? Results across a "yes" line are not pooled without a bridging check.
+Full reasons: docs/handoff.md decisions (D numbers).
+
+| Version | Date | D | Change | Meas. |
+| --- | --- | --- | --- | --- |
+| 0.1.57 | 2026-12-18 | D64 | Build hash, URL overrides and run QC (verdict + flags) in CSV; research-use label; QC fail notice | no (adds checks) |
+| 0.1.55 | 2026-12-18 | D62 | Hand demo before practice; round-start captions | possible (instruction) |
+| 0.1.54 | 2026-12-18 | D61 | IT easy trials 13 -> 6 (warm-up 2, every 16th), total 80 | yes |
+| 0.1.53 | 2026-12-18 | D60 | TOJ back to 80 trials | yes |
+| 0.1.52 | 2026-12-17 | D59 | TOJ one-parameter curve on abs. SOA | yes |
+| 0.1.51 | 2026-12-17 | D58 | TOJ primary = abs. delay threshold | yes |
+| 0.1.47 | 2026-12-16 | D54 | Practice only on its own button | possible |
+| 0.1.46 | 2026-12-16 | D53 | Optional IT practice (6 slow trials) | possible |
+| 0.1.45 | 2026-12-15 | D51 | IT trials with dropped frames scored at shown duration | yes |
+| 0.1.44 | 2026-12-15 | D50 | IT short leg 25 mm (was 20) | yes |
+| 0.1.39 | 2026-12-15 | D48 | IT diverging legs + bull's-eye fixation default | yes |
+| 0.1.35 | 2026-12-15 | D43 | IT becomes the default test | yes |
+Older versions (wagon wheel): docs/handoff.md.

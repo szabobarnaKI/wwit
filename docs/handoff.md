@@ -1,4 +1,11 @@
 # wwit web app handoff
+STANDING RULES (Barna 2026-12-18, D64): every change follows docs/regulatory/README.md (diagnostic readiness:
+build hash stamp, change log, REQ + test, risk log, QC never weaker, frozen releases for studies, no diagnostic claims).
+0.1.57 (branch diag-readiness, thread "Prepare app for diagnostic use"): build fingerprint js/build.js
+(tools/stamp_build.mjs; npm test fails when stale), CSV build_hash/url_overrides/run_valid/qc_* columns, run QC
+js/qc.js (QC_VERSION 1, docs/regulatory/qc_limits.md), "For research use only" label, fail notice on the result
+screen, tools/publish_release.sh (frozen release/<version>/ + tag). Based on main 0.1.55; 0.1.56 = branch qr-session.
+npm test 77/77; headless start + result (fail notice) OK. Next free 0.1.58, D65.
 MAIN UPDATE (2026-12-18, Barna: "Include its changes in main" after testing the 0.1.54 preview): main = 0.1.55 =
 0.1.54 (IT easy trials 13 -> 6: itWarmup 2, itTrials 78, itEasyEvery 16, total 80; D61) + hand demo before the
 practice and round-start captions (D62, branch hand-demo). Deployed to web-app + main.
@@ -74,6 +81,14 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D64 2026-12-18 (Barna: "steer the app development so that moving to an accepted diagnostic tool is as easy as
+  possible, including frame drops, version tracking, validity flags, etc."; 0.1.57): run-level QC with fixed limits
+  (js/qc.js, QC_VERSION 1; fail = INCOMPLETE, FRAME_TIMING, REFRESH_RATE, EASY_ERRORS, NO_ESTIMATE; warn = others,
+  docs/regulatory/qc_limits.md). D51 kept at trial level (shown duration used); the run fails only when < 90% of
+  trials are frame-exact. Build hash over the shipped files in every CSV row and on the start screen; URL overrides
+  in CSV. Research-use label on start and result screens; failed runs show "repeat the test"; flags with ?dev=1.
+  Records in docs/regulatory/ (rules, intended purpose draft, REQ list, risk log, change log). Frozen study releases
+  via tools/publish_release.sh. Limits are provisional: check against all pilot runs before the first study.
 - D62 2026-12-18 (Barna: "The practice runs are somewhat difficult to understand, and it would be necessary to show more
   clearly when each trial starts and ends ... an animation, showing a hand that clicks at the appropriate side for a few
   turns"; 0.1.55): "Practice first" now plays cfg.demo (3, ?demo=0 off) example rounds before the practice (IT and both
