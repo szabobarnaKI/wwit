@@ -46,18 +46,12 @@ test('IT session (0.1.54): 2 warm-up, 78 main trials (every 16th easy), long sid
   assert.ok(ph('warmup').every(a => a.itFrames === 24));
   assert.ok(ph('psi').every(a => Number.isInteger(a.itFrames) && a.itFrames >= 1 && a.itFrames <= 30));
   const left = s.attempts.filter(a => a.dir === 1).length;
-<<<<<<< HEAD
-  assert.ok(Math.abs(left - 40) <= 1, `left ${left}`);
-=======
   assert.ok(Math.abs(left - 40) <= 2, `left ${left}`);   // 0.1.58: balanced per duration, run total 40 +- 2
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
   const { x, y } = s.fitData();
   const est = itEstimate(x, y, c);
   assert.ok(est.validCurve && est.itLo < 7 && est.itHi > 7, JSON.stringify(est));
 });
 
-<<<<<<< HEAD
-=======
 test('IT session (0.1.58, D65): long side balanced at every duration, run total within 40 +- 2', () => {
   for (const seed of [3, 11, 25, 40]) {
     const { cfg: c } = readConfig('?test=1');
@@ -80,7 +74,6 @@ test('IT session (0.1.58, D65): long side balanced at every duration, run total 
   assert.throws(() => readConfig('?test=1&itSideBalance=2'));
 });
 
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 test('IT session: invalid trials are shown again, not counted', () => {
   const { cfg: c } = readConfig('?test=1&itTrials=8&itWarmup=2');
   const s = new ItSession(c, mulberry32(1), 60);

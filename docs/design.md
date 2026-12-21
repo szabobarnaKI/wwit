@@ -182,11 +182,7 @@ depends only on how long the figure is visible before it is masked.
 | Outward tilt of each line | 12 degrees (each foot turned away from the midline) | `itShape` = 1, `itTiltDeg` |
 | Vertical placement | top of the figure 15 mm above the screen centre | fixed |
 | Colour | black (#000) on white (#fff), Michelson contrast about 1 | fixed |
-<<<<<<< HEAD
-| Side of the long line | left or right, balanced in random pairs | per trial |
-=======
 | Side of the long line | left or right, balanced at every duration (0.1.58) | per trial |
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 
 **Why each element looks as it does**
 
@@ -324,10 +320,6 @@ pixels change; LCD and OLED panels differ in pixel response time (Section 19).
 | of which "easy" | every 16th main trial (`itEasyEvery`), i.e. 4 trials (0.1.54; before: 4 warm-up + every 8th = 13 easy) | 24 frames | keep motivation in elderly participants; inform the lapse rate |
 | **Total** | **80** | | about 5 minutes |
 
-<<<<<<< HEAD
-All 80 trials (warm-up and easy ones included) enter the estimate. The side of the long line is balanced in random
-pairs (each consecutive pair has one left and one right, in random order).
-=======
 All 80 trials (warm-up and easy ones included) enter the estimate. The side of the long line is balanced **at every
 duration** (0.1.58, D65): each planned frame count has its own pair of one left and one right trial in random order, so
 at any duration the two sides differ by at most one trial. A new pair opens with the side that is behind over the whole
@@ -335,7 +327,6 @@ run, which keeps the run total within 40 +- 2 (simulation, 300 runs). Up to 0.1.
 run only, so at a single duration one side could be shown up to 10 times more often than the other; a side bias then
 fell unevenly on the durations Psi used most. Re-shown invalid trials keep their side. `?itSideBalance=0` restores
 the old order.
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 
 **Placement: Psi-marginal (Prins 2013).** Before each placed trial, the app computes, for every candidate duration
 1, 2, ..., 30 frames, the expected entropy of the posterior distribution of the threshold after the next answer, and
@@ -505,10 +496,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | `itWarmup` / `itWarmFrames` | 2 / 24 | warm-up trials and their duration (frames) |
 | `itTrials` | 78 | main trials |
 | `itEasyEvery` | 16 | every 16th main trial at `itWarmFrames` |
-<<<<<<< HEAD
-=======
 | `itSideBalance` | 1 | 1 = long side balanced at every duration (0.1.58); 0 = over the run only |
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 | `itMaxFrames` | 30 | longest duration placement may choose |
 | `itAlphaMin`, `itAlphaMax`, `itAlphaN`, `itFitAlphaN` | 0.5, 60, 60, 121 | threshold grid (frames): placement and estimate |
 | `itBetaMin`, `itBetaMax`, `itBetaN` | 1, 10, 16 | slope grid |
@@ -532,13 +520,9 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 - **Viewing distance and lighting** are not controlled by the app and must be fixed by the study protocol.
 - **Side bias.** Some participants prefer one answer when unsure. The 2AFC model assumes no bias; a bias shifts the
   estimate only a little in the pilot data, but a model with a side criterion may be worth reporting as a sensitivity
-<<<<<<< HEAD
-  analysis.
-=======
   analysis. Since 0.1.58 the sides are balanced at every duration, so a bias falls equally on both sides at each
   duration and per-side or bias-term re-scoring (signal detection d' and criterion c) is not distorted by an uneven
   side mix.
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 - **Floor in young fast observers.** With a 25 mm short line young adults are off the floor, but the fastest may
   still approach 1-2 frames. They are not the target group.
 - **Apparent-motion cue at mask onset** (Section 8): to be checked by asking participants.

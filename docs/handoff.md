@@ -1,12 +1,9 @@
 # wwit web app handoff
 STANDING RULES (Barna 2026-12-18, D64): every change follows docs/regulatory/README.md (diagnostic readiness:
 build hash stamp, change log, REQ + test, risk log, QC never weaker, frozen releases for studies, no diagnostic claims).
-<<<<<<< HEAD
-=======
-0.1.58 (D65) on branch it-side-balance, NOT deployed (2026-12-21, thread "Correct inspection time scores for response
+0.1.58 (D65) DEPLOYED to web-app + main 2026-12-21 15:26 UTC (Barna card "Deploy 0.1.58 now"; branch it-side-balance) (2026-12-21, thread "Correct inspection time scores for response
 bias"): IT long side balanced at every duration (per-frame-count left/right pair; new pair opens with the side that is
 behind over the run; ?itSideBalance=0 = old run-level pairs). Next free 0.1.59, D66.
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 HANDBOOK (Barna 2026-12-19): docs/handbook.md is the entry document for newcomers; update it with EVERY app change (rule 11).
 0.1.57 DEPLOYED to web-app + main 2026-12-19 01:10 UTC (Barna card "Deploy 0.1.57 now"; thread "Prepare app for diagnostic use"): build fingerprint js/build.js
 (tools/stamp_build.mjs; npm test fails when stale), CSV build_hash/url_overrides/run_valid/qc_* columns, run QC
@@ -88,15 +85,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
-<<<<<<< HEAD
-=======
 - D65 2026-12-21 (Barna, after his "leaning right when unsure" report and the side-bias re-scoring of all IT runs,
   private analysis wwit/analysis/it_bias_2026-12-21.md in project files: "Implement alternative 4"): IT long side
   balanced at EVERY duration, not only over the run. Up to 0.1.57 one duration could get e.g. 15 left / 5 right, so a
   side bias fell unevenly. Now each planned frame count has its own left/right pair (random order); a new pair opens
   with the side behind over the run (run total 40 +- 2). Requeued invalid trials keep their side. itSideBalance 0 =
   old behaviour. Measurement-relevant (trial order); scoring unchanged.
->>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 - D64 2026-12-18 (Barna: "steer the app development so that moving to an accepted diagnostic tool is as easy as
   possible, including frame drops, version tracking, validity flags, etc."; 0.1.57): run-level QC with fixed limits
   (js/qc.js, QC_VERSION 1; fail = INCOMPLETE, FRAME_TIMING, REFRESH_RATE, EASY_ERRORS, NO_ESTIMATE; warn = others,
