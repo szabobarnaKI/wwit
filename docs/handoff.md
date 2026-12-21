@@ -1,7 +1,7 @@
 # wwit web app handoff
-0.1.59 (D66) on branch noise-mask, NOT deployed (2026-12-21, thread "Check inspection time symbol for cultural meanings"):
+0.1.59 (D66) DEPLOYED to web-app + main 2026-12-21 20:07 UTC (Barna card "Deploy 0.1.59 live now"; branch noise-mask) (2026-12-21, thread "Check inspection time symbol for cultural meanings"):
 IT backward mask = random black/white check patch over the whole figure (itMask 1); the lightning bars (itMask 0) can be
-read as SS runes. Preview: https://szabobarnaki.github.io/wwit/preview/noise-mask/ . Needs re-pilot (not pooled with
+read as SS runes. No preview was published. Needs re-pilot (not pooled with
 <= 0.1.58). npm test 79/79. Next free 0.1.60, D67.
 STANDING RULES (Barna 2026-12-18, D64): every change follows docs/regulatory/README.md (diagnostic readiness:
 build hash stamp, change log, REQ + test, risk log, QC never weaker, frozen releases for studies, no diagnostic claims).
