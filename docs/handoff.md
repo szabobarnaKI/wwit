@@ -1,4 +1,8 @@
 # wwit web app handoff
+0.1.59 (D66) on branch noise-mask, NOT deployed (2026-12-21, thread "Check inspection time symbol for cultural meanings"):
+IT backward mask = random black/white check patch over the whole figure (itMask 1); the lightning bars (itMask 0) can be
+read as SS runes. Preview: https://szabobarnaki.github.io/wwit/preview/noise-mask/ . Needs re-pilot (not pooled with
+<= 0.1.58). npm test 79/79. Next free 0.1.60, D67.
 STANDING RULES (Barna 2026-12-18, D64): every change follows docs/regulatory/README.md (diagnostic readiness:
 build hash stamp, change log, REQ + test, risk log, QC never weaker, frozen releases for studies, no diagnostic claims).
 0.1.58 (D65) DEPLOYED to web-app + main 2026-12-21 15:26 UTC (Barna card "Deploy 0.1.58 now"; branch it-side-balance) (2026-12-21, thread "Correct inspection time scores for response
@@ -85,6 +89,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D66 2026-12-21 (Barna, thread "Check inspection time symbol for cultural meanings": "Yes" to building a noise or
+  jagged mask after the check found that the two lightning bars side by side can be read as SS runes, banned in DE,
+  AT, HU; private note wwit/analysis/it_symbol_check_2026-12-21.md in project files): itMask 1 (default) = one
+  rectangle of square checks (half the line width, 1.5 mm; black with p 1/2) covering both legs, the cross bar and a
+  2 mm margin; a new seeded pattern after every figure (mulberry32(0x5eed + n), n = mask number in the run), the same
+  pattern on all frames of one mask; white ring around the bull's-eye. Mask does not depend on the long side (no cue).
+  itMask 0 = lightning bars (<= 0.1.58). Measurement-relevant: IT values may shift; re-pilot before study use.
 - D65 2026-12-21 (Barna, after his "leaning right when unsure" report and the side-bias re-scoring of all IT runs,
   private analysis wwit/analysis/it_bias_2026-12-21.md in project files: "Implement alternative 4"): IT long side
   balanced at EVERY duration, not only over the run. Up to 0.1.57 one duration could get e.g. 15 left / 5 right, so a

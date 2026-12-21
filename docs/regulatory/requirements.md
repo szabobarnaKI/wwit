@@ -12,6 +12,7 @@ Started 2026-12-18 (D64) from the existing behaviour; extend with every new feat
 | REQ-V1 | Every CSV row carries app_version, build_hash, url_overrides, protocol JSON | qc: CSV carries build hash; core: CSV columns |
 | REQ-V2 | build_hash matches the shipped files | build: fingerprint up to date |
 | REQ-B1 | IT: at every planned duration the long side differs between left and right by at most one trial; run total within +-2 | it: "long side balanced at every duration" |
+| REQ-S1 | IT mask covers both lines and the bar at every shape, does not depend on the long side, is reproducible per run | it: "noise mask" |
 | REQ-M1 | IT placement and estimate equal the Python reference | it: match tools/it_ref.py |
 | REQ-M2 | TOJ placement and estimate equal the Python reference | toj: match tools/toj_ref.py |
 | REQ-M3 | Psi posterior equals the Python reference | psi: match tools/psi_ref.py |

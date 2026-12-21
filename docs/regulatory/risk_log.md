@@ -12,3 +12,4 @@
 | R8 | Data mixed up between persons or phones | typed IDs, shared phones | phone ID, session ID, ID/phone folders; QR session codes (0.1.56 branch) | tests/upload.test.mjs |
 | R9 | Clinical decision made on a research result | misuse | "research use only" on start and result screens | headless check 0.1.57 |
 | R10 | Personal data exposed | public repo, uploads | pseudonymous IDs; private wwit-data; no names in repo | review (open: DPIA) |
+| R9 | Testers or reviewers offended by the stimulus; tester stops | lightning mask could be read as SS runes | noise mask (D66); symbol check of all stimuli before a new country | it_symbol_check_2026-12-21 (project files); re-check when a stimulus changes |

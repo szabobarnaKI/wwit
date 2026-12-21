@@ -5,6 +5,7 @@ Full reasons: docs/handoff.md decisions (D numbers).
 
 | Version | Date | D | Change | Meas. |
 | --- | --- | --- | --- | --- |
+| 0.1.59 | 2026-12-21 | D66 | IT backward mask: random check patch over the whole figure (was two lightning bars) | yes (stimulus) |
 | 0.1.58 | 2026-12-21 | D65 | IT long side balanced at every duration (left/right pair per frame count; was over the run) | yes (trial order) |
 | 0.1.57 | 2026-12-18 | D64 | Build hash, URL overrides and run QC (verdict + flags) in CSV; research-use label; QC fail notice | no (adds checks) |
 | 0.1.55 | 2026-12-18 | D62 | Hand demo before practice; round-start captions | possible (instruction) |

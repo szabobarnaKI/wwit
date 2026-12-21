@@ -3,7 +3,8 @@
 // Literature and the reasons for IT over the wagon wheel: docs/it_design.md.
 //
 // Trial: fixation -> Pi figure (two vertical legs joined at the top, one leg clearly longer) for N whole display frames
-// -> backward mask (two "lightning" bars over both legs) -> untimed answer: tap the half of the screen on the side of
+// -> backward mask (0.1.59: random black/white check patch over the whole figure; <= 0.1.58 and ?itMask=0: two
+// "lightning" bars over both legs) -> untimed answer: tap the half of the screen on the side of
 // the longer leg. The measure is the presentation time in FRAMES (and ms = frames x the run's measured frame time).
 //
 // Observer model (two-alternative forced choice, guess rate 1/2), x = frames shown (> 0):
@@ -14,6 +15,7 @@
 // itLapses. Independent reference: tools/it_ref.py (numpy), fixtures tests/fixtures/it_cases.json.
 import { Session, shuffle } from './trials.js';
 import { Wheel } from './wheel.js';
+import { mulberry32 } from './trials.js';
 
 export function logGrid(lo, hi, n) {
   return Float64Array.from({ length: n }, (_, k) => lo * Math.pow(hi / lo, n === 1 ? 0 : k / (n - 1)));
@@ -187,7 +189,13 @@ export class ItSession extends Session {
 export const ZIG_MM = 1.6;
 export function itFigureFrom(cfg = {}) {
   const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 25, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0, fix = cfg.itFix ?? 0;
-  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, fix, fixMm: 6, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10 });
+  const mask = cfg.itMask ?? 0, cellMm = lineMm / 2;
+  // 0.1.59 (D66) noise mask: one rectangle of square checks (cellMm, black with p 1/2) covering both legs, the cross bar
+  // and a margin of noiseMarginMm; whole cells, symmetric about the screen centre's vertical axis in size (not pattern).
+  const legX = 16 / 2 + 30 * Math.sin(tiltDeg * Math.PI / 180) + lineMm / 2, legY = 30 * Math.cos(tiltDeg * Math.PI / 180);
+  const noiseMarginMm = 2, nx = 2 * Math.ceil((legX + noiseMarginMm) / cellMm), ny = Math.ceil((legY + lineMm + 2 * noiseMarginMm) / cellMm);
+  return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, fix, fixMm: 6, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10,
+    mask, cellMm, nx, ny, noiseTopMm: -30 / 2 - lineMm / 2 - noiseMarginMm });
 }
 export const IT_FIGURE = itFigureFrom();
 
@@ -226,15 +234,20 @@ export class ItFigure extends Wheel {
     fn(); ctx.restore();
   }
   target(dir) {
+    this._noise = null;   // a new noise pattern for the mask that follows this figure
     const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), w = g.lineMm;
     const len = { [-1]: dir === 1 ? g.longMm : g.shortMm, [1]: dir === 1 ? g.shortMm : g.longMm };
     ctx.fillRect(-g.gapMm / 2 - w / 2, -g.longMm / 2, g.gapMm + w, w);   // cross bar
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => ctx.fillRect(-w / 2, 0, w, len[side]));
     if (g.fix) this._fix(ctx, g);
   }
-  /** two identical "lightning" bars along both legs over the full long-leg length (no length cue left) */
+  /** backward mask. fig.mask 1 (0.1.59, D66): a rectangle of random black/white checks over the whole figure; the
+   *  same pattern on every frame of one mask, a new one (seeded, reproducible per run) after every figure. The mask
+   *  does not depend on which leg is longer, so it carries no answer cue. fig.mask 0 (<= 0.1.58): lightning bars. */
   mask() {
-    const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
+    const g = this.o.fig ?? IT_FIGURE;
+    if (g.mask === 1) return this._noiseMask(g);
+    const ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => {
       ctx.beginPath(); ctx.moveTo(0, top);
@@ -242,6 +255,27 @@ export class ItFigure extends Wheel {
       ctx.stroke();
     });
     if (g.fix) this._fix(ctx, g);
+  }
+  /** 0/1 cells of the current noise pattern, row-major (ny rows of nx) */
+  noiseCells() {
+    const g = this.o.fig ?? IT_FIGURE;
+    if (!this._noise) {
+      this._noiseN = (this._noiseN ?? 0) + 1;
+      const rng = mulberry32(0x5eed + this._noiseN);
+      this._noise = Uint8Array.from({ length: g.nx * g.ny }, () => (rng() < 0.5 ? 1 : 0));
+    }
+    return this._noise;
+  }
+  _noiseMask(g) {
+    const ctx = this._g(), cells = this.noiseCells(), c = g.cellMm, x0 = -g.nx * c / 2, y0 = g.noiseTopMm;
+    ctx.fillStyle = '#000';
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+      if (cells[j * g.nx + i]) ctx.fillRect(x0 + i * c, y0 + j * c, c + 0.02, c + 0.02);   // +0.02 mm: no hairline seams
+    }
+    if (g.fix) {   // white ring so the fixation mark stays visible on the noise
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, g.fixMm / 2 + 0.8, 0, 2 * Math.PI); ctx.fill();
+      this._fix(ctx, g);
+    }
   }
   draw() { /* the wheel's draw(angle) is not used in IT mode */ }
 }

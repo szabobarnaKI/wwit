@@ -92,3 +92,34 @@ test('IT session (0.1.45): a trial with a dropped frame counts at the duration a
   assert.equal(s.fitData().x[0], t.itFrames + 1);
   assert.equal(s.psi.nObs, 1);
 });
+
+test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded pattern per figure, same within a mask', async () => {
+  const { itFigureFrom, ItFigure } = await import('../js/it.js');
+  const { cfg: c } = readConfig('?test=1');
+  assert.equal(c.itMask, 1);
+  for (const shape of [0, 1]) {
+    const g = itFigureFrom({ ...c, itShape: shape });
+    const x0 = -g.nx * g.cellMm / 2, x1 = -x0, y0 = g.noiseTopMm, y1 = y0 + g.ny * g.cellMm;
+    const a = g.tiltDeg * Math.PI / 180, w = g.lineMm;
+    for (const side of [-1, 1]) for (const along of [0, g.longMm]) for (const across of [-w / 2, w / 2]) {
+      // leg frame (js/it.js _leg): origin at side*gap/2, -long/2, rotated by -side*tilt; point (across, along)
+      const r = -side * a, px = side * g.gapMm / 2 + across * Math.cos(r) - along * Math.sin(r);
+      const py = -g.longMm / 2 + across * Math.sin(r) + along * Math.cos(r);
+      assert.ok(px > x0 + 1 && px < x1 - 1 && py > y0 + 1 && py < y1 - 1, `shape ${shape} leg corner ${px},${py} outside the mask`);
+    }
+    assert.ok(-g.longMm / 2 > y0 + 1 && g.gapMm / 2 + w / 2 < x1 - 1, 'cross bar outside the mask');
+  }
+  const g = itFigureFrom(c);
+  const fake = { o: { fig: g } };
+  const m1 = ItFigure.prototype.noiseCells.call(fake), m1b = ItFigure.prototype.noiseCells.call(fake);
+  assert.equal(m1, m1b);                       // same pattern on every frame of one mask
+  fake._noise = null;                          // what target() does
+  const m2 = ItFigure.prototype.noiseCells.call(fake);
+  assert.notDeepEqual(m1, m2);                 // new pattern after the next figure
+  const share = m2.reduce((s, v) => s + v, 0) / m2.length;
+  assert.ok(share > 0.4 && share < 0.6, `black share ${share}`);
+  const again = ItFigure.prototype.noiseCells.call({ o: { fig: g } });
+  assert.deepEqual(again, m1);                 // reproducible: the n-th mask of a run is always the same
+  assert.equal(itFigureFrom({ ...c, itMask: 0 }).mask, 0);
+  assert.throws(() => readConfig('?test=1&itMask=2'));
+});
