@@ -46,12 +46,41 @@ test('IT session (0.1.54): 2 warm-up, 78 main trials (every 16th easy), long sid
   assert.ok(ph('warmup').every(a => a.itFrames === 24));
   assert.ok(ph('psi').every(a => Number.isInteger(a.itFrames) && a.itFrames >= 1 && a.itFrames <= 30));
   const left = s.attempts.filter(a => a.dir === 1).length;
+<<<<<<< HEAD
   assert.ok(Math.abs(left - 40) <= 1, `left ${left}`);
+=======
+  assert.ok(Math.abs(left - 40) <= 2, `left ${left}`);   // 0.1.58: balanced per duration, run total 40 +- 2
+>>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
   const { x, y } = s.fitData();
   const est = itEstimate(x, y, c);
   assert.ok(est.validCurve && est.itLo < 7 && est.itHi > 7, JSON.stringify(est));
 });
 
+<<<<<<< HEAD
+=======
+test('IT session (0.1.58, D65): long side balanced at every duration, run total within 40 +- 2', () => {
+  for (const seed of [3, 11, 25, 40]) {
+    const { cfg: c } = readConfig('?test=1');
+    const s = new ItSession(c, mulberry32(seed), 60), sim = mulberry32(seed + 500);
+    while (!s.done) {
+      const t = s.next();
+      const right = sim() < (t.dir === -1 ? 0.75 : 0.45);   // biased toward answering right
+      s.record({ frameOk: true, rtMs: 700, frames: {}, response: right ? 'ccw' : 'cw' });
+    }
+    const lv = new Map();
+    for (const a of s.attempts) lv.set(a.itFrames, (lv.get(a.itFrames) ?? 0) + a.dir);
+    for (const [f, d] of lv) assert.ok(Math.abs(d) <= 1, `seed ${seed}: ${f} frames left-right ${d}`);
+    const left = s.attempts.filter(a => a.dir === 1).length;
+    assert.ok(Math.abs(left - 40) <= 2, `seed ${seed}: left ${left}`);
+  }
+  const { cfg: c0 } = readConfig('?test=1&itSideBalance=0');   // old behaviour: exact 40/40 over the run
+  const s0 = new ItSession(c0, mulberry32(3), 60);
+  while (!s0.done) s0.record({ frameOk: true, rtMs: 700, frames: {}, response: 'ccw' });
+  assert.equal(s0.attempts.filter(a => a.dir === 1).length, 40);
+  assert.throws(() => readConfig('?test=1&itSideBalance=2'));
+});
+
+>>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
 test('IT session: invalid trials are shown again, not counted', () => {
   const { cfg: c } = readConfig('?test=1&itTrials=8&itWarmup=2');
   const s = new ItSession(c, mulberry32(1), 60);

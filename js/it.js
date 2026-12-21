@@ -125,18 +125,31 @@ export function itEstimate(x, y, cfg) {
 }
 
 /** Session: itWarmup easy trials (itWarmFrames), then itTrials trials: every itEasyEvery-th an easy one (keeps elderly
+<<<<<<< HEAD
  *  participants motivated and informs the lapse rate), the rest placed by Psi-marginal. Long side balanced in pairs.
+=======
+ *  participants motivated and informs the lapse rate), the rest placed by Psi-marginal.
+ *  Long side: 0.1.58 (D65, Barna 2026-12-21 "Implement alternative 4"): balanced PER DURATION. Each planned frame count
+ *  has its own bag of one left + one right in random order, so at every duration the two sides differ by at most one
+ *  trial and a side bias cannot fall unevenly on the durations Psi uses most. itSideBalance 0 = one bag for the whole
+ *  run (0.1.57 and earlier: balanced over the run only). Re-shown invalid trials keep their side.
+>>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
  *  dir +1 = longer leg on the LEFT (left half = button 'cw' in app.js), -1 = right. Invalid trials (dropped frame
  *  during the target, timeout, interruption) are shown again at the end (base Session). */
 export class ItSession extends Session {
   constructor(cfg, rng = Math.random, hz = 60, psiFactory = makeItPsi) {
     super([], cfg, rng);
+<<<<<<< HEAD
     this.hz = hz; this.psi = psiFactory(cfg); this.used = 0; this.placed = 0; this.bag = [];
+=======
+    this.hz = hz; this.psi = psiFactory(cfg); this.used = 0; this.placed = 0; this.bags = new Map();
+>>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
     this.total = cfg.itWarmup + cfg.itTrials;
     for (let i = 0; i < cfg.itWarmup; i++) this.add(cfg.itWarmFrames, 'warmup');
   }
   get ceiling() { return Infinity; }
   setHz(hz) { if (!(hz > 0)) throw new Error('refresh rate must be positive'); this.hz = hz; }
+<<<<<<< HEAD
   dir() {
     if (!this.bag.length) this.bag = shuffle([1, -1], this.rng);
     return this.bag.pop();
@@ -144,6 +157,23 @@ export class ItSession extends Session {
   add(frames, phase) {
     const s = this.psi.nObs ? this.psi.summary() : null;
     this.queue.push({ itFrames: frames, dir: this.dir(), index: this.nextIndex++, attempt: 1, added: true, phase,
+=======
+  dir(frames) {
+    const key = this.cfg.itSideBalance === 0 ? 'all' : frames;
+    let bag = this.bags.get(key);
+    if (!bag || !bag.length) {
+      // a new pair opens with the side that is behind over the whole run (random when level), so the run total
+      // stays close to half and half as well
+      const d = this.queue.concat(this.attempts.filter(a => a.attempt === 1)).reduce((n, t) => n + t.dir, 0);
+      bag = d === 0 || key === 'all' ? shuffle([1, -1], this.rng) : (d > 0 ? [1, -1] : [-1, 1]);
+      this.bags.set(key, bag);
+    }
+    return bag.pop();
+  }
+  add(frames, phase) {
+    const s = this.psi.nObs ? this.psi.summary() : null;
+    this.queue.push({ itFrames: frames, dir: this.dir(frames), index: this.nextIndex++, attempt: 1, added: true, phase,
+>>>>>>> 712b86b (0.1.58: IT long side balanced at every duration (D65))
       startPhase: 0, psiMean: s ? Math.exp(s.logAMean) : undefined, psiSd: s ? s.logASd : undefined });
     this.placed++;
   }
