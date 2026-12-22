@@ -1,4 +1,8 @@
 # wwit web app handoff
+0.1.61 (D68) on branch square-mask, NOT deployed (2026-12-22, thread "Correct inspection time scores for response bias"):
+IT mask itMask 3 (default) = solid black rectangle over the whole figure (same outline as the 0.1.59 check patch).
+0.1.60 (D67, branch solid-mask, preview only) = checks + solid strips over both legs: REJECTED by Barna (short leg
+appears to grow). Dev helper tools/render_it_mask.html?itMask=N. npm test 80/80. Next free 0.1.62, D69.
 0.1.59 (D66) DEPLOYED to web-app + main 2026-12-21 20:07 UTC (Barna card "Deploy 0.1.59 live now"; branch noise-mask) (2026-12-21, thread "Check inspection time symbol for cultural meanings"):
 IT backward mask = random black/white check patch over the whole figure (itMask 1); the lightning bars (itMask 0) can be
 read as SS runes. No preview was published. Needs re-pilot (not pooled with
@@ -89,6 +93,12 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D68 2026-12-22 (Barna on 0.1.60: "adds a motion signal on the shorter arm (getting longer) ... Even a black solid
+  square would work"): IT mask 3 = one solid black rectangle (check-patch outline), default; no line-shaped parts, no
+  white gaps. itMask 2 is not used in code (it was the 0.1.60 preview).
+- D67 2026-12-22 (Barna: "Yes, build the solid mask"), REJECTED the same day (D68): 0.1.60 on branch solid-mask =
+  check patch + solid strips over both legs at the long length. Reason for it: two older testers on iPhones, ABBA,
+  check-patch IT about half the bar IT (details private, project files).
 - D66 2026-12-21 (Barna, thread "Check inspection time symbol for cultural meanings": "Yes" to building a noise or
   jagged mask after the check found that the two lightning bars side by side can be read as SS runes, banned in DE,
   AT, HU; private note wwit/analysis/it_symbol_check_2026-12-21.md in project files): itMask 1 (default) = one

@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>IT figure and mask render</title>
+<body style="margin:0;background:#fff;display:flex;gap:8px"><script type="module">
+// Development helper: draws the IT figure (long leg left, then right) and the mask of ?itMask= side by side.
+// Usage: tools/render_it_mask.html?itMask=2 (served from the repo root).
+import { readConfig } from '../js/config.js';
+import { ItFigure, itFigureFrom } from '../js/it.js';
+const { cfg } = readConfig('?test=1&' + location.search.slice(1));
+const g = itFigureFrom(cfg);
+for (const what of ['L', 'R', 'mask']) {
+  const cv = document.createElement('canvas'); cv.width = 300; cv.height = 300; document.body.appendChild(cv);
+  const fig = Object.create(ItFigure.prototype);
+  Object.assign(fig, { o: { fig: g, background: '#fff' }, c: cv, ctx: cv.getContext('2d'), pxPerMm: 6, dpr: 1, fit() {} });
+  if (what === 'mask') fig.mask(); else fig.target(what === 'L' ? 1 : -1);
+}
+</script></body>

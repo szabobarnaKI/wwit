@@ -95,8 +95,8 @@ test('IT session (0.1.45): a trial with a dropped frame counts at the duration a
 
 test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded pattern per figure, same within a mask', async () => {
   const { itFigureFrom, ItFigure } = await import('../js/it.js');
-  const { cfg: c } = readConfig('?test=1');
-  assert.equal(c.itMask, 1);
+  const { cfg: c } = readConfig('?test=1&itMask=1');
+  assert.equal(readConfig('?test=1').cfg.itMask, 3);   // 0.1.61 default: solid rectangle (same outline as the patch)
   for (const shape of [0, 1]) {
     const g = itFigureFrom({ ...c, itShape: shape });
     const x0 = -g.nx * g.cellMm / 2, x1 = -x0, y0 = g.noiseTopMm, y1 = y0 + g.ny * g.cellMm;
@@ -122,4 +122,29 @@ test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded patt
   assert.deepEqual(again, m1);                 // reproducible: the n-th mask of a run is always the same
   assert.equal(itFigureFrom({ ...c, itMask: 0 }).mask, 0);
   assert.throws(() => readConfig('?test=1&itMask=2'));
+});
+
+test('IT solid square mask (0.1.61, D68): one black rectangle over the whole figure, no checks, same for both answers', async () => {
+  const { ItFigure, itFigureFrom } = await import('../js/it.js');
+  const { cfg: c } = readConfig('?test=1');
+  for (const shape of [0, 1]) {
+    const g = itFigureFrom({ ...c, itShape: shape });
+    const drawn = [];
+    for (const dir of [1, -1]) {
+      const rects = [];
+      const ctx = { fillStyle: '#000', setTransform() {}, save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {}, arc() {}, fill() {},
+        fillRect(x, y, w, h) { rects.push([this.fillStyle, x, y, w, h].join()); } };
+      const fig = Object.create(ItFigure.prototype);
+      Object.assign(fig, { o: { fig: g, background: '#fff' } });
+      fig._g = () => ctx;
+      fig.target(dir); rects.length = 0;
+      fig.mask();
+      const black = rects.filter(r => r.startsWith('#000,'));
+      const big = black.filter(r => Math.abs(Number(r.split(',')[3]) - g.nx * g.cellMm) < 1e-9);
+      assert.equal(big.length, 1, 'one rectangle of the patch size');
+      assert.ok(black.length <= 4, `no checks drawn (${black.length} black fills)`);   // the rest: fixation mark parts
+      drawn.push(rects.join('|'));
+    }
+    assert.equal(drawn[0], drawn[1]);   // identical whichever leg was longer
+  }
 });

@@ -243,10 +243,12 @@ export class ItFigure extends Wheel {
   }
   /** backward mask. fig.mask 1 (0.1.59, D66): a rectangle of random black/white checks over the whole figure; the
    *  same pattern on every frame of one mask, a new one (seeded, reproducible per run) after every figure. The mask
-   *  does not depend on which leg is longer, so it carries no answer cue. fig.mask 0 (<= 0.1.58): lightning bars. */
+   *  does not depend on which leg is longer, so it carries no answer cue. fig.mask 3 (0.1.61, D68, default): the same
+   *  rectangle in solid black (no line-shaped part, so no apparent growth of the short leg; no white gaps for the
+   *  line's trace). fig.mask 0 (<= 0.1.58): lightning bars. */
   mask() {
     const g = this.o.fig ?? IT_FIGURE;
-    if (g.mask === 1) return this._noiseMask(g);
+    if (g.mask === 1 || g.mask === 3) return this._noiseMask(g);
     const ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => {
@@ -269,7 +271,8 @@ export class ItFigure extends Wheel {
   _noiseMask(g) {
     const ctx = this._g(), cells = this.noiseCells(), c = g.cellMm, x0 = -g.nx * c / 2, y0 = g.noiseTopMm;
     ctx.fillStyle = '#000';
-    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
+    if (g.mask === 3) ctx.fillRect(x0, y0, g.nx * c, g.ny * c);   // 0.1.61 (D68): solid black rectangle, no checks
+    else for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
       if (cells[j * g.nx + i]) ctx.fillRect(x0 + i * c, y0 + j * c, c + 0.02, c + 0.02);   // +0.02 mm: no hairline seams
     }
     if (g.fix) {   // white ring so the fixation mark stays visible on the noise
