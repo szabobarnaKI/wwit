@@ -1,5 +1,5 @@
 # wwit web app handoff
-0.1.61 (D68) on branch square-mask, NOT deployed (2026-12-22, thread "Correct inspection time scores for response bias"):
+0.1.61 (D68) DEPLOYED to web-app + main 2026-12-22 18:45 UTC (Barna card "Go live now"; branch square-mask) (2026-12-22, thread "Correct inspection time scores for response bias"):
 IT mask itMask 3 (default) = solid black rectangle over the whole figure (same outline as the 0.1.59 check patch).
 0.1.60 (D67, branch solid-mask, preview only) = checks + solid strips over both legs: REJECTED by Barna (short leg
 appears to grow). Dev helper tools/render_it_mask.html?itMask=N. npm test 80/80. Next free 0.1.62, D69.
