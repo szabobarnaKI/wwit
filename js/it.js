@@ -195,7 +195,7 @@ export function itFigureFrom(cfg = {}) {
   const legX = 16 / 2 + 30 * Math.sin(tiltDeg * Math.PI / 180) + lineMm / 2, legY = 30 * Math.cos(tiltDeg * Math.PI / 180);
   const noiseMarginMm = 2, nx = 2 * Math.ceil((legX + noiseMarginMm) / cellMm), ny = Math.ceil((legY + lineMm + 2 * noiseMarginMm) / cellMm);
   return Object.freeze({ gapMm: 16, longMm: 30, shortMm, lineMm, tiltDeg, fix, fixMm: 6, maskMm: 2 * (ZIG_MM + lineMm / 2 + 0.8), ignoreMm: 10,
-    mask, cellMm, nx, ny, noiseTopMm: -30 / 2 - lineMm / 2 - noiseMarginMm });
+    mask, cellMm, nx, ny, noiseTopMm: -30 / 2 - lineMm / 2 - noiseMarginMm, solidMarginMm: 1 });
 }
 export const IT_FIGURE = itFigureFrom();
 
@@ -243,10 +243,12 @@ export class ItFigure extends Wheel {
   }
   /** backward mask. fig.mask 1 (0.1.59, D66): a rectangle of random black/white checks over the whole figure; the
    *  same pattern on every frame of one mask, a new one (seeded, reproducible per run) after every figure. The mask
-   *  does not depend on which leg is longer, so it carries no answer cue. fig.mask 0 (<= 0.1.58): lightning bars. */
+   *  does not depend on which leg is longer, so it carries no answer cue. fig.mask 2 (0.1.60, D67, default): the same
+   *  patch plus solid black over the line area (both legs drawn at the long length), the same for either answer.
+   *  fig.mask 0 (<= 0.1.58): lightning bars. */
   mask() {
     const g = this.o.fig ?? IT_FIGURE;
-    if (g.mask === 1) return this._noiseMask(g);
+    if (g.mask === 1 || g.mask === 2) return this._noiseMask(g);
     const ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => {
@@ -271,6 +273,11 @@ export class ItFigure extends Wheel {
     ctx.fillStyle = '#000';
     for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
       if (cells[j * g.nx + i]) ctx.fillRect(x0 + i * c, y0 + j * c, c + 0.02, c + 0.02);   // +0.02 mm: no hairline seams
+    }
+    if (g.mask === 2) {   // 0.1.60 (D67): solid black over the cross bar and both legs (each at the LONG length), margin m
+      const w = g.lineMm, m = g.solidMarginMm;
+      ctx.fillRect(-g.gapMm / 2 - w / 2 - m, -g.longMm / 2 - m, g.gapMm + w + 2 * m, w + 2 * m);
+      for (const side of [-1, 1]) this._leg(ctx, g, side, () => ctx.fillRect(-w / 2 - m, -m, w + 2 * m, g.longMm + 2 * m));
     }
     if (g.fix) {   // white ring so the fixation mark stays visible on the noise
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, g.fixMm / 2 + 0.8, 0, 2 * Math.PI); ctx.fill();

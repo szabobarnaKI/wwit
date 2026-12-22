@@ -152,7 +152,7 @@ repeats the display check and continues with the remaining trials. The interrupt
 |---|---|---|
 | Fixation | 1000 ms (`itFixation`) | bull's-eye fixation mark in the centre; answer buttons become active (black) |
 | Target | N display frames, N = 1-30 in the main trials (16.7-500 ms at 60 Hz) | figure + fixation mark |
-| Mask | 500 ms (`itMaskMs`) | random black/white check patch over the whole figure (0.1.59) + fixation mark |
+| Mask | 500 ms (`itMaskMs`) | random black/white check patch over the whole figure with solid black over the line area (0.1.60) + fixation mark |
 | Answer | untimed (time-out 30 s, `itTimeout`) | fixation mark only; answers accepted from mask onset |
 | Inter-trial interval | 500 ms (`iti`) | fixation mark only; chosen button stays blue; trial counter shown |
 
@@ -238,7 +238,17 @@ available).
 
 ## 8. Backward mask
 
-**Since 0.1.59 (D66): noise patch.** After the target, the whole figure is covered for 500 ms by **one rectangle of
+**Since 0.1.60 (D67, default `itMask` = 2): check patch with solid line area.** The 0.1.59 check patch below, plus
+**solid black** over the cross bar and over both legs, each drawn at the LONG leg's length, with a 1 mm margin on
+every side. No part of either line can show through a white check, and the solid part is identical whichever leg was
+longer (no cue). Why: in the first bridging runs on iPhones (375 x 667, LCD) the plain check patch made the task about
+twice as easy as the bars in two older testers (ABBA order, ratio about 0.5 in both), while one developer run on
+the S22 (OLED) was harder.
+Possible causes: half of the line area turns white under the checks, so the line's trace (or slow LCD pixels) stays
+visible there; the bars had covered the lines solidly. The solid line area restores that coverage while keeping the
+noise look (no rune-like shapes). Re-pilot against `?itMask=0` before study use; not pooled with 0.1.59.
+
+**0.1.59 (D66, `itMask` = 1): noise patch.** After the target, the whole figure is covered for 500 ms by **one rectangle of
 random black and white square checks** (`itMask` = 1):
 
 - check size = half the line width (1.5 mm), each check black with probability 1/2;
@@ -506,7 +516,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | `itLineMm` | 3 | line width, mm |
 | `itShape` / `itTiltDeg` | 1 / 12 | diverging lines, outward tilt in degrees (0 = parallel Pi) |
 | `itFix` | 1 | bull's-eye for the whole trial (0 = small cross before the target only) |
-| `itMask` | 1 | backward mask: 1 = random check patch (0.1.59); 0 = two lightning bars (<= 0.1.58) |
+| `itMask` | 2 | backward mask: 2 = check patch + solid line area (0.1.60); 1 = check patch only (0.1.59); 0 = two lightning bars (<= 0.1.58) |
 | `itFixation` | 1000 | fixation, ms |
 | `itMaskMs` | 500 | mask, ms |
 | `itTimeout` | 30000 | answer time-out, ms |
@@ -568,6 +578,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
 | 0.1.50 | 2026-12-16 | TOJ offset variant (`&tojMode=1`: which disc disappears first) | D57 |
 | 0.1.51 | 2026-12-17 | TOJ result = shortest absolute delay with 75% correct order (IT model on abs SOA); JND/PSS secondary | D58 |
+| 0.1.60 | 2026-12-22 | IT mask = check patch + solid black over the line area (plain checks were ~2x easier on iPhones) | D67 |
 | 0.1.59 | 2026-12-21 | IT mask = random check patch (lightning bars could be read as SS runes) | D66 |
 
 (D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)

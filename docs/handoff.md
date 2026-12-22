@@ -1,4 +1,8 @@
 # wwit web app handoff
+0.1.60 (D67) on branch solid-mask, NOT deployed (2026-12-22, thread "Correct inspection time scores for response bias"):
+IT mask itMask 2 (default) = 0.1.59 check patch + solid black over cross bar and both legs at the long length (1 mm
+margin). Reason: iPhone ABBA pilots, checks ~2x easier than bars (private analysis wwit/analysis/it_bias_2026-12-21.md).
+Dev helper tools/render_it_mask.html?itMask=N. npm test 80/80. Next free 0.1.61, D68.
 0.1.59 (D66) DEPLOYED to web-app + main 2026-12-21 20:07 UTC (Barna card "Deploy 0.1.59 live now"; branch noise-mask) (2026-12-21, thread "Check inspection time symbol for cultural meanings"):
 IT backward mask = random black/white check patch over the whole figure (itMask 1); the lightning bars (itMask 0) can be
 read as SS runes. No preview was published. Needs re-pilot (not pooled with
@@ -89,6 +93,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D67 2026-12-22 (Barna: "Yes, build the solid mask"): IT mask 2 = check patch + solid black over the whole line
+  area (both legs drawn at the long length, cross bar, 1 mm margin), default. Pilots with 0.1.59 (details private, project
+  files): two older testers on iPhone 375x667, ABBA, checks about half the bar IT; one developer S22 run harder. Possible leak through white checks (trace or LCD lag). itMask 1/0 still available.
 - D66 2026-12-21 (Barna, thread "Check inspection time symbol for cultural meanings": "Yes" to building a noise or
   jagged mask after the check found that the two lightning bars side by side can be read as SS runes, banned in DE,
   AT, HU; private note wwit/analysis/it_symbol_check_2026-12-21.md in project files): itMask 1 (default) = one

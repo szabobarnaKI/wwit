@@ -96,7 +96,7 @@ test('IT session (0.1.45): a trial with a dropped frame counts at the duration a
 test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded pattern per figure, same within a mask', async () => {
   const { itFigureFrom, ItFigure } = await import('../js/it.js');
   const { cfg: c } = readConfig('?test=1');
-  assert.equal(c.itMask, 1);
+  assert.equal(c.itMask, 2);   // 0.1.60 default
   for (const shape of [0, 1]) {
     const g = itFigureFrom({ ...c, itShape: shape });
     const x0 = -g.nx * g.cellMm / 2, x1 = -x0, y0 = g.noiseTopMm, y1 = y0 + g.ny * g.cellMm;
@@ -121,5 +121,45 @@ test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded patt
   const again = ItFigure.prototype.noiseCells.call({ o: { fig: g } });
   assert.deepEqual(again, m1);                 // reproducible: the n-th mask of a run is always the same
   assert.equal(itFigureFrom({ ...c, itMask: 0 }).mask, 0);
-  assert.throws(() => readConfig('?test=1&itMask=2'));
+  assert.throws(() => readConfig('?test=1&itMask=3'));
+});
+
+test('IT solid mask (0.1.60, D67): every pixel of either figure is black under the mask, mask identical for both answers', async () => {
+  const { ItFigure, itFigureFrom } = await import('../js/it.js');
+  // minimal canvas: records filled rectangles in mm after the transform stack (translate + rotate) of _leg
+  class Ctx {
+    constructor() { this.m = [1, 0, 0, 1, 0, 0]; this.stack = []; this.rects = []; this.fillStyle = '#000'; this.mode = 'target'; }
+    setTransform(a, b, c, d, e, f) { this.m = [a, b, c, d, e, f]; }
+    save() { this.stack.push(this.m.slice()); } restore() { this.m = this.stack.pop(); }
+    translate(x, y) { const [a, b, c, d, e, f] = this.m; this.m = [a, b, c, d, e + a * x + c * y, f + b * x + d * y]; }
+    rotate(t) { const [a, b, c, d, e, f] = this.m, co = Math.cos(t), si = Math.sin(t); this.m = [a * co + c * si, b * co + d * si, -a * si + c * co, -b * si + d * co, e, f]; }
+    fillRect(x, y, w, h) { if (this.fillStyle === '#000') this.rects.push({ m: this.m.slice(), x, y, w, h }); }
+    beginPath() {} arc() {} fill() {} moveTo() {} lineTo() {} stroke() {}
+  }
+  const inside = (r, X, Y) => {   // is screen-mm point (X, Y) inside rect r (inverse of its transform)?
+    const [a, b, c, d, e, f] = r.m, det = a * d - b * c, x = (d * (X - e) - c * (Y - f)) / det, y = (-b * (X - e) + a * (Y - f)) / det;
+    return x >= r.x - 1e-9 && x <= r.x + r.w + 1e-9 && y >= r.y - 1e-9 && y <= r.y + r.h + 1e-9;
+  };
+  const { cfg: c } = readConfig('?test=1');
+  for (const shape of [0, 1]) {
+    const g = itFigureFrom({ ...c, itShape: shape, itFix: 0 });
+    const masks = [];
+    for (const dir of [1, -1]) {
+      const ctx = new Ctx();
+      const fig = Object.create(ItFigure.prototype);
+      Object.assign(fig, { o: { fig: g, background: '#fff' }, ctx, c: { width: 1, height: 1 }, pxPerMm: 1, dpr: 1, fit() {} });
+      fig._g = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); return ctx; };
+      fig.target(dir); const tgt = ctx.rects.splice(0);
+      fig.mask(); const msk = ctx.rects.splice(0);
+      masks.push(JSON.stringify(msk.filter(r => r.w > g.cellMm + 0.1)));   // solid parts (checks are cell sized)
+      const solid = msk.filter(r => r.w > g.cellMm + 0.1);
+      for (const t of tgt) for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+        // sample points of each target rectangle in screen mm
+        const x = t.x + t.w * i / 10, y = t.y + t.h * j / 10, [a, b, cc, d, e, f] = t.m;
+        const X = a * x + cc * y + e, Y = b * x + d * y + f;
+        assert.ok(solid.some(r => inside(r, X, Y)), `shape ${shape} dir ${dir}: figure point ${X.toFixed(2)},${Y.toFixed(2)} not solidly masked`);
+      }
+    }
+    assert.equal(masks[0], masks[1]);   // the solid part does not depend on the answer
+  }
 });

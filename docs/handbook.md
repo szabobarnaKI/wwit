@@ -4,7 +4,7 @@
 of it. Read this file first; it explains what the app is for, how it works, why it looks the way it does, where it
 stands, and what has to happen next. For details it links to the existing documents instead of repeating them.
 
-**Keep it current.** This handbook describes app version **0.1.59** (live since 2026-12-21). Every change to the app
+**Keep it current.** This handbook describes app version **0.1.60** (branch `solid-mask`, preview; 0.1.59 live since 2026-12-21). Every change to the app
 must update this file in the same commit (see [Section 11](#11-maintaining-this-handbook)).
 
 Repository: `szabobarnaKI/wwit` (public; the name is historical, from "Wagon Wheel Illusion Test").
@@ -69,7 +69,7 @@ The short version:
 ## 3. The design in brief
 
 Exact parameters and the reason for each are in [design.md](design.md) (Sections 3-18 for IT, Section 22 for TOJ;
-parameter table in Section 18; all defaults in `js/config.js`). Summary of the defaults in 0.1.59:
+parameter table in Section 18; all defaults in `js/config.js`). Summary of the defaults in 0.1.60:
 
 **Platform.** Static web page (HTML/JS, no server code) in Android Chrome or iPhone Safari, landscape, full screen,
 white background. Refresh rate measured before every run; only **55-65 Hz** accepted (phones at 90/120 Hz are asked to
@@ -83,7 +83,7 @@ switch to 60 Hz, D34). Stimulus sizes in **millimetres** from device tables (iPh
 | Trial | fixation 1000 ms, target N frames, backward mask 500 ms, untimed answer (timeout 30 s), ITI 500 ms |
 | Figure | open Lambda/Pi figure: long line 30 mm, short line 25 mm, 3 mm wide, each turned 12 deg outwards, black on white |
 | Fixation | 6 mm bull's-eye with cross hair, whole trial (Thaler et al. 2013) |
-| Mask | random black/white check patch over the whole figure (0.1.59, D66; was two zig-zag bars, which could be read as SS runes) |
+| Mask | random black/white check patch over the whole figure with solid black over the line area (0.1.60, D67; 0.1.59 checks only, ~2x easier on iPhones; before: two zig-zag bars, which could be read as SS runes) |
 | Answer | tap the left or right half of the screen (pictures of the two figures as buttons) |
 | Trials | 80 = 2 warm-up (24 frames) + 78 main; every 16th main trial "easy" (24 frames); rest placed by Psi-marginal over 1-30 frames (Prins 2013); long side balanced at every duration (0.1.58) |
 | Model | P(correct) = 1/2 + (1/2 - lapse) / (1 + exp(-b (ln x - ln a))); IT = a (75% point); slope 1-10 and lapse 0-0.06 marginalised |
@@ -178,8 +178,9 @@ State on 2026-12-19 (details and dates: top of [handoff.md](handoff.md)):
 - **Live (`main` = `web-app`): 0.1.59** (IT noise mask instead of the lightning bars, D66; IT values from 0.1.59 on are not pooled with earlier runs without a bridging check). Before it **0.1.58** (IT long side balanced at every duration, D65) and **0.1.57.** IT default with 6 easy trials (0.1.54, D61), hand demo before practice
   (0.1.55, D62), build hash + run QC + research-use label (0.1.57, D64). TOJ at 80 trials with the one-parameter
   curve (0.1.52-0.1.53, D59-D60).
-- **On branches, not live:** 0.1.56 QR session codes (`qr-session`); 0.1.28 calibrated CI for the wheel
-  (`ci-calibration`); 0.1.33/0.1.34 brief/dim grating (`grating-stimulus`). Next free version 0.1.60, next decision D67.
+- **On branches, not live:** 0.1.60 IT mask with solid line area (`solid-mask`, D67, preview);
+  0.1.56 QR session codes (`qr-session`); 0.1.28 calibrated CI for the wheel
+  (`ci-calibration`); 0.1.33/0.1.34 brief/dim grating (`grating-stimulus`). Next free version 0.1.61, next decision D68.
 - **Pilot evidence so far (development only, not study evidence):**
   - IT: a young developer is off the 1-frame floor only with the 25 mm short line (about 2 frames at first, close to
     1 frame after practice, i.e. a practice effect); first older testers were clearly slower and well inside the
@@ -239,7 +240,8 @@ Near term (open items from [handoff.md](handoff.md) and the PI's decisions):
    older testers; corrected scores were less repeatable, so the PI has not yet chosen whether to add c as a
    secondary output or quality flag (design.md Section 19).
 7. Clean up old preview folders under `preview/` once they are no longer needed.
-8. Noise mask (0.1.59, D66, live): pilot runs, compare IT with earlier runs of the same people (bridging). Before using the app in a new country, re-check all stimuli for unintended
+8. Mask: the 0.1.59 check patch was ~2x easier than the bars on iPhones; 0.1.60 (D67) adds solid black over the
+   line area. Re-pilot ABBA against `?itMask=0` on iPhone and S22; slow-motion video of mask onset on an iPhone. Before using the app in a new country, re-check all stimuli for unintended
    symbols (risk R9).
 
 Development directions (larger, need the PI's decision):
@@ -287,7 +289,7 @@ regulatory item moves. Detailed reasoning still goes to [handoff.md](handoff.md)
 | Document | What it holds |
 |---|---|
 | [design.md](design.md) | full design of IT and TOJ with parameters, reasons, simulations, Methods draft, verified references |
-| [handoff.md](handoff.md) | current state, version history, all decisions D1-D66 with the PI's reasons |
+| [handoff.md](handoff.md) | current state, version history, all decisions D1-D67 with the PI's reasons |
 | [regulatory/](regulatory/README.md) | development rules, intended purpose, requirements, risk log, QC limits, measurement change log |
 | [study_questions.md](study_questions.md) | questions a validation study must answer (groups A-H), with references |
 | [it_design.md](it_design.md) | IT design simulations (trial count, priors) |
