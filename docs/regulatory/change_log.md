@@ -5,6 +5,8 @@ Full reasons: docs/handoff.md decisions (D numbers).
 
 | Version | Date | D | Change | Meas. |
 | --- | --- | --- | --- | --- |
+| 0.1.61 | 2026-12-22 | D68 | IT mask: one solid black rectangle over the whole figure (was check patch) | yes (stimulus) |
+| 0.1.60 | 2026-12-22 | D67 | (preview only, rejected) check patch + solid strips over both legs: short leg appeared to grow | yes (stimulus) |
 | 0.1.59 | 2026-12-21 | D66 | IT backward mask: random check patch over the whole figure (was two lightning bars) | yes (stimulus) |
 | 0.1.58 | 2026-12-21 | D65 | IT long side balanced at every duration (left/right pair per frame count; was over the run) | yes (trial order) |
 | 0.1.57 | 2026-12-18 | D64 | Build hash, URL overrides and run QC (verdict + flags) in CSV; research-use label; QC fail notice | no (adds checks) |

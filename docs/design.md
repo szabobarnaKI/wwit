@@ -152,7 +152,7 @@ repeats the display check and continues with the remaining trials. The interrupt
 |---|---|---|
 | Fixation | 1000 ms (`itFixation`) | bull's-eye fixation mark in the centre; answer buttons become active (black) |
 | Target | N display frames, N = 1-30 in the main trials (16.7-500 ms at 60 Hz) | figure + fixation mark |
-| Mask | 500 ms (`itMaskMs`) | random black/white check patch over the whole figure (0.1.59) + fixation mark |
+| Mask | 500 ms (`itMaskMs`) | solid black rectangle over the whole figure (0.1.61) + fixation mark |
 | Answer | untimed (time-out 30 s, `itTimeout`) | fixation mark only; answers accepted from mask onset |
 | Inter-trial interval | 500 ms (`iti`) | fixation mark only; chosen button stays blue; trial counter shown |
 
@@ -238,7 +238,17 @@ available).
 
 ## 8. Backward mask
 
-**Since 0.1.59 (D66): noise patch.** After the target, the whole figure is covered for 500 ms by **one rectangle of
+**Since 0.1.61 (D68, default `itMask` = 3): solid black rectangle.** The rectangle of the 0.1.59 check patch (36 x
+37.5 mm at the default sizes, covering both lines, the cross bar and a 2 mm margin) filled in solid black, with a white
+ring keeping the bull's-eye visible. It has no line-shaped part, so neither leg appears to continue or grow, and no
+white gaps through which the line's trace (or slow LCD pixels) could show; it is identical whichever leg was longer.
+Distance from the foot of the long / short leg to the bottom edge: 4.7 / 9.5 mm. History: the 0.1.59 check patch made
+the task about twice as easy as the bars in two older testers on iPhones (ABBA); 0.1.60 (preview only, D67) added
+solid strips over both legs at the long length, which the PI saw as a motion signal (the short leg "getting longer").
+A uniform (luminance) mask may mask less strongly than a pattern mask at longer durations, so IT can differ from the
+bars: re-pilot ABBA against `?itMask=0` on iPhone and S22 before study use; not pooled with 0.1.59.
+
+**0.1.59 (D66, `itMask` = 1): noise patch.** After the target, the whole figure is covered for 500 ms by **one rectangle of
 random black and white square checks** (`itMask` = 1):
 
 - check size = half the line width (1.5 mm), each check black with probability 1/2;
@@ -506,7 +516,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | `itLineMm` | 3 | line width, mm |
 | `itShape` / `itTiltDeg` | 1 / 12 | diverging lines, outward tilt in degrees (0 = parallel Pi) |
 | `itFix` | 1 | bull's-eye for the whole trial (0 = small cross before the target only) |
-| `itMask` | 1 | backward mask: 1 = random check patch (0.1.59); 0 = two lightning bars (<= 0.1.58) |
+| `itMask` | 3 | backward mask: 3 = solid black rectangle (0.1.61); 1 = random check patch (0.1.59); 0 = two lightning bars (<= 0.1.58) |
 | `itFixation` | 1000 | fixation, ms |
 | `itMaskMs` | 500 | mask, ms |
 | `itTimeout` | 30000 | answer time-out, ms |
@@ -568,6 +578,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
 | 0.1.50 | 2026-12-16 | TOJ offset variant (`&tojMode=1`: which disc disappears first) | D57 |
 | 0.1.51 | 2026-12-17 | TOJ result = shortest absolute delay with 75% correct order (IT model on abs SOA); JND/PSS secondary | D58 |
+| 0.1.61 | 2026-12-22 | IT mask = solid black rectangle (checks ~2x easier on iPhones; 0.1.60 leg strips gave a motion cue) | D68 |
 | 0.1.59 | 2026-12-21 | IT mask = random check patch (lightning bars could be read as SS runes) | D66 |
 
 (D49-D52 were each used twice on 2026-12-15 by parallel development threads; `docs/handoff.md` gives both.)
