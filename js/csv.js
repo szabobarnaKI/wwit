@@ -38,6 +38,9 @@ export const TRIAL_COLS = [
   // 0.1.57 (D64) traceability and run quality check (js/qc.js): build fingerprint, URL overrides, run verdict, flag codes
   'build_hash', 'url_overrides', 'qc_version', 'run_valid', 'qc_fail', 'qc_warn', 'qc_exact_share', 'qc_max_off_frames',
   'qc_incomplete_n', 'qc_easy_n', 'qc_easy_errors', 'qc_left_share', 'qc_median_hz',
+  // 0.1.62 (D69): length of the break just before this trial (empty = no break); place of the run in the person's
+  // repeat schedule on this phone: run_no = all finished runs + 1, plan_run = planned run (empty = extra run)
+  'break_before_ms', 'run_no', 'plan_run', 'prev_run_h',
 ];
 
 /** Fit columns are in deg/frame (fit.units 'dpf', 0.1.17). Primary since 0.1.17: speed_dpf, v50_dpf and its CI. */
@@ -72,6 +75,7 @@ export function trialRows(meta, attempts, fit) {
     qc_fail: flagString(qc, 'fail'), qc_warn: flagString(qc, 'warn'), qc_exact_share: q.exactShare,
     qc_max_off_frames: q.maxOffFrames, qc_incomplete_n: q.incompleteN, qc_easy_n: q.easyN, qc_easy_errors: q.easyErrors,
     qc_left_share: q.leftShare, qc_median_hz: q.medianHz,
+    break_before_ms: a.breakBeforeMs, run_no: meta.runNo, plan_run: meta.planRun, prev_run_h: meta.prevRunH,
     session_id: meta.sessionId, user_id: meta.userId, device_id: meta.deviceId, app_version: meta.appVersion,
     started_at: meta.startedAt, protocol: meta.protocol, seed: meta.seed, calib_hz: meta.calibHz,
     screen_w: meta.screenW, screen_h: meta.screenH, dpr: meta.dpr, user_agent: meta.userAgent,

@@ -1,4 +1,10 @@
 # wwit web app handoff
+0.1.62 (D69) PREVIEW ONLY, live stays 0.1.61 (2026-12-24, thread "Add progress bar, breaks, repeat schedule"; branch
+progress-breaks, preview/progress-breaks/): neutral progress bar, 2 breaks per run, thank-you screen, schedule of 3 runs
+on 3 days (js/pacing.js, js/plan.js). npm test 86/86; headless: full 80-trial run valid and 80/80 frame-exact, app hidden
+in a break, TOJ, layout in 5 languages at 568x320 to 844x390. Not tried on a phone yet. Known, older than this change:
+the result screen WITH the quality-fail notice overflows by a few px (hu at 740x360; all languages at 568x320).
+Next free 0.1.63, D70.
 0.1.61 (D68) DEPLOYED to web-app + main 2026-12-22 18:45 UTC (Barna card "Go live now"; branch square-mask) (2026-12-22, thread "Correct inspection time scores for response bias"):
 IT mask itMask 3 (default) = solid black rectangle over the whole figure (same outline as the 0.1.59 check patch).
 0.1.60 (D67, branch solid-mask, preview only) = checks + solid strips over both legs: REJECTED by Barna (short leg
@@ -93,6 +99,13 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D69 2026-12-24 (Barna: "Yes, add these to the app", to the offer of a neutral progress bar, planned breaks, a
+  thank-you screen and a fixed schedule of 2-3 runs per person as a preview; 0.1.62). Defaults chosen by Claude, open to
+  Barna: bar grey, only in the blank between trials (replaces the trial number), same for right and wrong answers;
+  2 breaks (after 27 and 53 of 80 trials), self-paced, no countdown, then 1 s of fixation; 3 runs, each on a later
+  calendar day than the last counted one; the plan is shown, never enforced. A run that fails QC does not count and
+  may be repeated at once; other early runs are "extra". The plan is kept on the phone per participant ID, test and app
+  address. Trial count unchanged (D61). No points, themes, sounds or countdowns. ?bar=0&breaks=0 = the 0.1.61 run.
 - D68 2026-12-22 (Barna on 0.1.60: "adds a motion signal on the shorter arm (getting longer) ... Even a black solid
   square would work"): IT mask 3 = one solid black rectangle (check-patch outline), default; no line-shaped parts, no
   white gaps. itMask 2 is not used in code (it was the 0.1.60 preview).

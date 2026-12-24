@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.61';
+export const APP_VERSION = '0.1.62';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -149,6 +149,14 @@ export const DEFAULTS = Object.freeze({
   tojLapseMax: 0.06,  // estimate: lapse marginalised over 0, tojLapseStep, ..., tojLapseMax
   tojLapseStep: 0.01,
   tojMinFit: 20,      // fewer valid trials -> no result shown
+  // 0.1.62 (D69, Barna 2026-12-24 "Yes, add these to the app"): pacing of the brief-target tests (IT, TOJ).
+  bar: 1,             // neutral grey progress bar between trials (share of trials done, never right/wrong); 0 = trial number
+  breaks: 2,          // self-paced breaks per run, cutting it into equal parts (80 trials: after 27 and 53); 0 = none
+  breakReadyMs: 1000, // fixation mark alone after a break, before the next trial starts
+  // repeat schedule: planRuns runs per person, each at least planGapDays calendar days after the last counted one
+  // (js/plan.js). Shown, never enforced. 0 runs = no schedule.
+  planRuns: 3,
+  planGapDays: 1,
   timeout: 10000,   // ms, stimulus cap per trial
   fixation: 500,    // ms, fixation cross before each stimulus
   iti: 500,         // ms, blank after each response
@@ -214,6 +222,9 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     throw new Error('invalid Bayesian placement parameters in URL');
   }
   if (!(Number.isInteger(cfg.demo) && cfg.demo >= 0 && cfg.demo <= 10)) throw new Error('invalid demo count in URL');
+  const whole = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
+  if (!((cfg.bar === 0 || cfg.bar === 1) && whole(cfg.breaks, 10) && cfg.breakReadyMs >= 0 && whole(cfg.planRuns, 20)
+    && whole(cfg.planGapDays, 60))) throw new Error('invalid break or schedule parameters in URL');
   if (cfg.test !== 0 && cfg.test !== 1 && cfg.test !== 2) throw new Error(`unknown test ${cfg.test}`);
   const int = v => Number.isInteger(v);
   if (cfg.test === 2 && !(cfg.tojWarmup >= 0 && cfg.tojTrials >= 1 && int(cfg.tojWarmFrames) && cfg.tojWarmFrames >= 1

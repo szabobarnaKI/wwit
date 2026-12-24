@@ -22,6 +22,7 @@
     <div id="pid-known" class="known" hidden>
       <span class="small" data-i18n="participant">Participant</span>
       <span id="pid-known-id" class="known-id"></span>
+      <span id="plan-line" class="small" hidden></span>
       <button id="btn-change-user" class="secondary" data-i18n="changeParticipant">Change participant</button>
     </div>
     <div id="pid-entry" class="col">
@@ -81,6 +82,8 @@
     <button id="btn-ccw" class="arrow" aria-label="counter-clockwise" data-i18n-aria="ccw"></button>
   </div>
   <span id="progress" class="small"></span>
+  <!-- 0.1.62 (D69): neutral progress bar, visible only between trials -->
+  <div id="bar" class="bar" aria-hidden="true"><i></i></div>
   <div id="fb" hidden></div>
   <!-- 0.1.55 (D62): hand demo before the practice -->
   <div id="hand" aria-hidden="true" hidden>&#128070;</div>
@@ -101,6 +104,22 @@
     <button id="btn-practice-again" class="secondary big" data-i18n="practiceAgain">Practise again</button>
     <button id="btn-practice-go" class="primary big" data-i18n="startTest">Start the test</button>
   </div>
+</section>
+
+<!-- 0.1.62 (D69): planned break inside a run; self-paced, no countdown -->
+<section id="scr-break" class="screen mid" hidden>
+  <h2 data-i18n="breakTitle">Short break</h2>
+  <p id="break-msg"></p>
+  <div id="break-bar" class="bar" aria-hidden="true"><i></i></div>
+  <button id="btn-break-go" class="primary big" data-i18n="continue">Continue</button>
+</section>
+
+<!-- 0.1.62 (D69): end of the run, before the result and upload screen -->
+<section id="scr-thanks" class="screen mid" hidden>
+  <h2 data-i18n="thanksTitle">Thank you!</h2>
+  <p data-i18n="thanksMsg">The test is finished.</p>
+  <p id="thanks-plan"></p>
+  <button id="btn-thanks-go" class="primary big" data-i18n="continue">Continue</button>
 </section>
 
 <section id="scr-pause" class="screen" hidden>
