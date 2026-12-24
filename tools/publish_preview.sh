@@ -5,7 +5,7 @@
 # 0.1.56: also copies qr.html (session QR generator) when the branch has it.
 set -e
 b="$1"; [ -n "$b" ] || { echo "usage: $0 <branch>"; exit 1; }
-git fetch --depth=1 origin "$b"
+git fetch origin "$b"   # no --depth: it made the clone shallow and the next push look non-fast-forward
 rm -rf "preview/$b"; mkdir -p "preview/$b"
 paths="index.html css js vendor"
 git cat-file -e FETCH_HEAD:qr.html 2>/dev/null && paths="$paths qr.html"
