@@ -4,8 +4,8 @@
 of it. Read this file first; it explains what the app is for, how it works, why it looks the way it does, where it
 stands, and what has to happen next. For details it links to the existing documents instead of repeating them.
 
-**Keep it current.** This handbook describes app version **0.1.62** (preview since 2026-12-24; live is still **0.1.61**, without the
-progress bar, breaks, thank-you screen and repeat schedule). Every change to the app
+**Keep it current.** This handbook describes app version **0.1.63** (preview since 2026-12-25; live is still **0.1.61**, without the
+progress bar, breaks and thank-you screen). Every change to the app
 must update this file in the same commit (see [Section 11](#11-maintaining-this-handbook)).
 
 Repository: `szabobarnaKI/wwit` (public; the name is historical, from "Wagon Wheel Illusion Test").
@@ -70,7 +70,7 @@ The short version:
 ## 3. The design in brief
 
 Exact parameters and the reason for each are in [design.md](design.md) (Sections 3-18 for IT, Section 22 for TOJ;
-parameter table in Section 18; all defaults in `js/config.js`). Summary of the defaults in 0.1.62:
+parameter table in Section 18; all defaults in `js/config.js`). Summary of the defaults in 0.1.63:
 
 **Platform.** Static web page (HTML/JS, no server code) in Android Chrome or iPhone Safari, landscape, full screen,
 white background. Refresh rate measured before every run; only **55-65 Hz** accepted (phones at 90/120 Hz are asked to
@@ -88,7 +88,6 @@ switch to 60 Hz, D34). Stimulus sizes in **millimetres** from device tables (iPh
 | Answer | tap the left or right half of the screen (pictures of the two figures as buttons) |
 | Trials | 80 = 2 warm-up (24 frames) + 78 main; every 16th main trial "easy" (24 frames); rest placed by Psi-marginal over 1-30 frames (Prins 2013); long side balanced at every duration (0.1.58) |
 | Pacing | grey progress bar between trials (no right/wrong information); 2 self-paced breaks, after 27 and 53 trials (0.1.62, D69) |
-| Repeat schedule | 3 runs per person on 3 different days; shown on the start and thank-you screens, not enforced (0.1.62, D69) |
 | Model | P(correct) = 1/2 + (1/2 - lapse) / (1 + exp(-b (ln x - ln a))); IT = a (75% point); slope 1-10 and lapse 0-0.06 marginalised |
 | Result | posterior median of a in frames and ms; 95% credible interval stored (shown only with `?dev=1`) |
 | Practice | optional: 3 animated example rounds (hand taps the right answer), then 6 slow trials 90 -> 24 frames with feedback; not scored |
@@ -124,9 +123,8 @@ easy-trial wording to the frozen release you use).
   [auto_upload_options.md](auto_upload_options.md). Downloads are hidden (long-press the result or `?admin=1`).
 - **Identity.** Typed or QR-scanned participant ID, remembered per phone; random 8-character phone ID (D31).
 - **Languages.** English, Swedish, Norwegian (Bokmål), Danish, Hungarian (`js/i18n.js`), flag picker, `?lang=xx`.
-- **Pacing and repeat schedule (0.1.62, preview).** Neutral progress bar, planned breaks, thank-you screen, and a plan of
-  3 runs on 3 days kept on the phone (`js/pacing.js`, `js/plan.js`). A run that fails QC does not count. The app cannot
-  send reminders. CSV: `break_before_ms`, `run_no`, `plan_run` (empty = extra run), `prev_run_h`.
+- **Pacing (0.1.62, preview).** Neutral progress bar, planned breaks and a thank-you screen (`js/pacing.js`). CSV:
+  `break_before_ms`. A schedule of 3 runs on 3 days was tried in 0.1.62 and removed in 0.1.63 (PI: disturbing, D70).
 - **Pause and resume.** Leaving the app or a refresh-rate change pauses the run; interrupted trials are repeated.
 - **Not yet live:** QR session codes (0.1.56, branch `qr-session`: a QR code carries study, participant ID, settings
   and upload target name; generator page `qr.html`). Preview: https://szabobarnaki.github.io/wwit/preview/qr-session/
@@ -143,7 +141,7 @@ No build step and no framework: plain ES modules served as static files by GitHu
 | `js/it.js` | IT figure, Psi placement, grid posterior and estimate |
 | `js/toj.js` | TOJ stimulus, placement and estimates |
 | `js/psi.js`, `js/trials.js`, `js/firth.js`, `js/wheel.js` | wagon-wheel test (legacy, `?test=0`) |
-| `js/pacing.js`, `js/plan.js` | progress bar and breaks within a run; repeat schedule across runs |
+| `js/pacing.js` | progress bar and breaks within a run |
 | `js/qc.js` | run QC verdict and flags |
 | `js/framestats.js` | per-trial frame statistics |
 | `js/screensize.js` | physical scale from device tables (`ANDROID_PPI`, iPhone table) |
@@ -185,11 +183,11 @@ State on 2026-12-19 (details and dates: top of [handoff.md](handoff.md)):
 - **Live (`main` = `web-app`): 0.1.61** (IT mask = solid black rectangle, D68; needs ABBA bridging vs `?itMask=0`). Before it **0.1.59** (IT noise mask instead of the lightning bars, D66; IT values from 0.1.59 on are not pooled with earlier runs without a bridging check). Before it **0.1.58** (IT long side balanced at every duration, D65) and **0.1.57.** IT default with 6 easy trials (0.1.54, D61), hand demo before practice
   (0.1.55, D62), build hash + run QC + research-use label (0.1.57, D64). TOJ at 80 trials with the one-parameter
   curve (0.1.52-0.1.53, D59-D60).
-- **On branches, not live:** 0.1.62 progress bar, breaks, thank-you screen, repeat schedule (`progress-breaks`, D69,
+- **On branches, not live:** 0.1.63 progress bar, breaks, thank-you screen (`progress-breaks`, D69-D70,
   preview); 0.1.60 leg-strip
   mask (`solid-mask`, D67, rejected: motion cue);
   0.1.56 QR session codes (`qr-session`); 0.1.28 calibrated CI for the wheel
-  (`ci-calibration`); 0.1.33/0.1.34 brief/dim grating (`grating-stimulus`). Next free version 0.1.63, next decision D70.
+  (`ci-calibration`); 0.1.33/0.1.34 brief/dim grating (`grating-stimulus`). Next free version 0.1.64, next decision D71.
 - **Pilot evidence so far (development only, not study evidence):**
   - IT: a young developer is off the 1-frame floor only with the 25 mm short line (about 2 frames at first, close to
     1 frame after practice, i.e. a practice effect); first older testers were clearly slower and well inside the
@@ -236,8 +234,7 @@ Plan measurement-property studies with the COSMIN taxonomy (Mokkink et al. 2010)
 ## 9. Planned next steps and development directions
 
 Near term (open items from [handoff.md](handoff.md) and the PI's decisions):
-1. Collect 2-3 IT runs from more people, then choose the IT trial count (D61 follow-up). The 0.1.62 schedule (3 runs on
-   3 days) is made for this; first try the preview on a phone and decide whether it goes live.
+1. Collect 2-3 IT runs from more people, then choose the IT trial count (D61 follow-up).
 2. Check the TOJ curve fit on older testers' data (observed vs fitted proportion correct per |SOA| bin); decide
    whether TOJ stays as a second outcome.
 3. Check QC limits against all pilot runs before the first study (D64 follow-up).
@@ -299,7 +296,7 @@ regulatory item moves. Detailed reasoning still goes to [handoff.md](handoff.md)
 | Document | What it holds |
 |---|---|
 | [design.md](design.md) | full design of IT and TOJ with parameters, reasons, simulations, Methods draft, verified references |
-| [handoff.md](handoff.md) | current state, version history, all decisions D1-D69 with the PI's reasons |
+| [handoff.md](handoff.md) | current state, version history, all decisions D1-D70 with the PI's reasons |
 | [regulatory/](regulatory/README.md) | development rules, intended purpose, requirements, risk log, QC limits, measurement change log |
 | [study_questions.md](study_questions.md) | questions a validation study must answer (groups A-H), with references |
 | [it_design.md](it_design.md) | IT design simulations (trial count, priors) |

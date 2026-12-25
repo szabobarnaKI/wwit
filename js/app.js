@@ -14,7 +14,6 @@ import { BUILD_HASH } from './build.js';
 import { runQc, flagString, overrideString } from './qc.js';
 import { ItSession, ItFigure, itEstimate, itIconPath, pCorrect, itFigureFrom } from './it.js';
 import { progressShare, breakDue } from './pacing.js';
-import { planKey, planStatus, planRuns, logRun, runPlace } from './plan.js';
 import { TojSession, TojFigure, tojResult, tojIconSvg, pLeft, pAbs, tojFigureFrom } from './toj.js';
 
 const $ = id => document.getElementById(id);
@@ -108,21 +107,7 @@ function showUser(mode) {   // mode 'known' (stored ID shown) or 'entry' (type /
   $('pid-known').hidden = !k; $('pid-entry').hidden = k;
   $('pid-known-id').textContent = known ?? '';
   $('pid').value = k ? known : '';
-  planLine();
   $('pid-msg').textContent = '';
-}
-// 0.1.62 (D69): repeat schedule of the remembered participant on this phone (js/plan.js); information only
-const PLAN = BRIEF && cfg.planRuns > 0;
-const planId = userId => planKey(location.pathname, `${cfg.test}${TOJ_OFF ? 'off' : ''}`, userId);
-function planText(s) {   // the next planned run in words
-  if (s.next === null) return t('planAll', { n: s.n });
-  if (s.today) return t('planNow', { k: s.next, n: s.n });
-  return t('planNext', { k: s.next, n: s.n, date: s.due.toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' }) });
-}
-function planLine() {
-  const known = storedUser();
-  $('plan-line').hidden = !(PLAN && known);
-  if (PLAN && known) $('plan-line').textContent = planText(planStatus(planRuns(planId(known)), cfg.planRuns, cfg.planGapDays));
 }
 showUser('known');
 $('btn-change-user').onclick = () => { showUser('entry'); $('pid').focus(); };
@@ -196,7 +181,7 @@ function pickLanguage(l) {
   const u = new URL(location.href);   // a ?lang= test override would win again on the next load: drop it
   if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u); }
   applyStatic();
-    startTitle(); versionLine(); sizeStatus(); planLine(); $('pid-msg').textContent = '';
+    startTitle(); versionLine(); sizeStatus(); $('pid-msg').textContent = '';
   $('btn-scan').textContent = t(scanning ? 'stopScan' : 'scanQr');
   markFlags(); $('lang-pop').hidden = true;
 }
@@ -287,7 +272,6 @@ function startSession() {
     dpr: window.devicePixelRatio, userAgent: navigator.userAgent,
   };
   state.breaksTaken = 0; state.breakMs = undefined;
-  if (PLAN) Object.assign(state.meta, runPlace(planRuns(planId(state.userId)), cfg.planRuns, cfg.planGapDays));
   practiceRounds = [];   // a later run on this page counts only its own practice
   show('scr-test'); runTrials();
 }
@@ -715,17 +699,10 @@ function finish() {
   thanks(state.meta, state.session.attempts, state.fit);
 }
 
-// 0.1.62 (D69): thank-you screen with the place in the repeat schedule, then the result and upload screen. The same
-// words whatever the result; only a failed quality check adds the request to repeat the run (it does not count).
+// 0.1.62 (D69): thank-you screen, then the result and upload screen. The same words whatever the result; only a failed
+// quality check adds the request to repeat the run. (The repeat schedule of 0.1.62 was removed in 0.1.63, D70.)
 async function thanks(meta, attempts, fit) {
-  const lines = [], ok = runQc(meta, attempts, fit).valid;
-  if (!ok) lines.push(t('qcFail'));
-  if (PLAN) {
-    const s = planStatus(logRun(planId(meta.userId), { at: meta.startedAt, ok }), cfg.planRuns, cfg.planGapDays);
-    if (ok) lines.push(meta.planRun ? t('planRunDone', { k: meta.planRun, n: s.n }) : t('planExtra'));
-    lines.push(planText(s));
-  }
-  $('thanks-plan').innerHTML = lines.join('<br>');
+  $('thanks-qc').textContent = runQc(meta, attempts, fit).valid ? '' : t('qcFail');
   show('scr-thanks');
   await tapOn('btn-thanks-go');
   renderResult(meta, attempts, fit);

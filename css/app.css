@@ -115,8 +115,8 @@ button.icon svg circle { fill: #111; }
 .screen.mid p { font-size: 1.25rem; } .screen.mid h2 { font-size: 1.6rem; }
 .screen.mid > button { align-self: center; min-width: 220px; min-height: 64px; }
 #break-bar { height: 16px; border-radius: 8px; }
-#plan-line[hidden] { display: none; }
-/* smallest phones (568 x 320): the plan line and the longer translations must fit without scrolling */
+#thanks-qc:empty { display: none; }
+/* smallest phones (568 x 320): the longer translations must fit without scrolling */
 @media (orientation: landscape) {
   .screen.mid { gap: 12px; padding: 10px 18px; }
 }

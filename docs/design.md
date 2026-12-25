@@ -144,8 +144,7 @@ should fix them (for example, phone held at a comfortable reading distance, abou
    (0.1.62, D69; before: a trial number). It shows the share of trials done and nothing about right or wrong answers.
    Two self-paced breaks, after 27 and 53 finished trials, cut the run into three parts. The break screen has no
    countdown; after "Continue" the fixation mark is shown alone for 1 s before the next trial.
-5. **Thank-you screen** (0.1.62): the same words whatever the result, plus the place in the repeat schedule
-   (Section 17). Only a failed quality check adds a request to repeat the run.
+5. **Thank-you screen** (0.1.62): the same words whatever the result. Only a failed quality check adds a request to repeat the run.
 6. **Result screen** (Section 15) with upload and, for administrators, download buttons.
 
 If the app is hidden (phone call, home button) or the refresh rate changes during the run, the run pauses; "Resume"
@@ -488,9 +487,7 @@ Each run produces two CSV files, named `wwit_<participant ID>_<phone ID>_<start 
 
 Wagon-wheel columns (`speed_*`, `v50_*`, ...) are empty in IT runs.
 
-Since 0.1.62 also `break_before_ms` (length of the break just before the trial, empty = none), `run_no` (all finished runs
-of this participant on this phone + 1), `plan_run` (planned run it stands for, empty = extra run) and `prev_run_h` (hours
-since the previous finished run started).
+Since 0.1.62 also `break_before_ms` (length of the break just before the trial, empty = none).
 
 **Frames file**: one row per display frame of every trial (`t_ms`, `interval_ms`), for independent timing checks.
 
@@ -508,11 +505,6 @@ and the data route must be approved by the institution (both GitHub and Cloudfla
 - **Between runs**: a participant may run the test any number of times. Each run is a separate file, identified by
   participant ID, phone ID and start time, so repeated runs of one person and people who type the same ID on
   different phones never mix (D31). The phone remembers the last participant to make repeated testing quick.
-- **Schedule** (0.1.62, D69): by default 3 runs per person, each on a later calendar day than the last counted one. The
-  start and thank-you screens name the next run and its first possible day. The app never blocks a run: a run before
-  that day is an extra run, and a run that fails the quality check does not count and may be repeated at once. The plan
-  is kept on the phone only, so all runs should be done on the same phone. 3 runs on separate days were chosen to
-  average out day-to-day variation and to show practice effects; this is a judgement, not a tested optimum.
 - **Test-retest reliability has not been established yet.** A formal reliability study (within-day and
   between-day, intraclass correlation, standard error of measurement, practice effects across sessions) is needed. The
   validation questions a study must answer are listed in `docs/study_questions.md` (written for the wheel test; the
@@ -548,7 +540,6 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | `itPractice`, `itPracticeStart`, `itPracticeEnd`, `itPracticeFeedbackMs` | 6, 90, 24, 2500 | practice round |
 | `bar` | 1 | progress bar between trials; 0 = trial number (<= 0.1.61) |
 | `breaks`, `breakReadyMs` | 2, 1000 | self-paced breaks per run; fixation alone after a break, ms |
-| `planRuns`, `planGapDays` | 3, 1 | planned runs per person; calendar days between them (0 runs = no schedule) |
 | `targetHz`, `minHz`, `maxHz` | 60, 55, 65 | required refresh rate |
 | `maxRepeats`, `maxExtra` | 2, 25 | repeats of invalid trials per trial / per run |
 | `lang` | (phone) | en, sv, nb, da, hu |
@@ -595,6 +586,7 @@ All defaults are in `js/config.js`. Any value can be overridden in the URL for p
 | 0.1.49 | 2026-12-16 | second test: visual temporal order judgement (`?test=2`); IT stays the default | D56 |
 | 0.1.50 | 2026-12-16 | TOJ offset variant (`&tojMode=1`: which disc disappears first) | D57 |
 | 0.1.51 | 2026-12-17 | TOJ result = shortest absolute delay with 75% correct order (IT model on abs SOA); JND/PSS secondary | D58 |
+| 0.1.63 | 2026-12-25 | repeat schedule of 0.1.62 removed (preview) | D70 |
 | 0.1.62 | 2026-12-24 | progress bar, 2 breaks, thank-you screen, schedule of 3 runs on 3 days (preview) | D69 |
 | 0.1.61 | 2026-12-22 | IT mask = solid black rectangle (checks ~2x easier on iPhones; 0.1.60 leg strips gave a motion cue) | D68 |
 | 0.1.59 | 2026-12-21 | IT mask = random check patch (lightning bars could be read as SS runes) | D66 |
