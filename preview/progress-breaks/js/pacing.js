@@ -1,5 +1,5 @@
-// 0.1.62 (D69, Barna 2026-12-24 "Yes, add these to the app": neutral progress bar, planned breaks, thank-you screen,
-// repeat schedule). Pure functions for the progress bar and the breaks inside one run; nothing here depends on whether
+// 0.1.62 (D69, Barna 2026-12-24 "Yes, add these to the app": neutral progress bar, planned breaks, thank-you
+// screen). Pure functions for the progress bar and the breaks inside one run; nothing here depends on whether
 // answers were right, so neither the bar nor a break can tell the person how well the run is going.
 
 /** scheduled trials finished for good (valid, or given up after the last repeat); a trial that will be shown again does
