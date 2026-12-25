@@ -1,4 +1,9 @@
 # wwit web app handoff
+0.1.65 (D72) on branch line-mask (from main 0.1.61), NOT deployed (2026-12-25, thread "Correct inspection time scores
+for response bias"): IT mask itMask 4 (default) = random line pieces (3 mm wide, 5-14 mm, angles 0-180, ~55% black,
+seeded per mask) in the patch rectangle. Reason: Barna's 0.1.62 square run 67/68 correct at 1 frame ("the black square
+makes it easy"; "Find another mask"). D69-D71 / 0.1.62-0.1.64 = branch progress-breaks (other thread); merge both
+before deploying. npm test 81/81. Next free 0.1.66, D73.
 0.1.61 (D68) DEPLOYED to web-app + main 2026-12-22 18:45 UTC (Barna card "Go live now"; branch square-mask) (2026-12-22, thread "Correct inspection time scores for response bias"):
 IT mask itMask 3 (default) = solid black rectangle over the whole figure (same outline as the 0.1.59 check patch).
 0.1.60 (D67, branch solid-mask, preview only) = checks + solid strips over both legs: REJECTED by Barna (short leg
@@ -93,6 +98,10 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D72 2026-12-25 (Barna: "Find another mask", after the solid square left him at the 1-frame floor): IT mask 4 =
+  random line pieces of the line width (pattern mask), default on branch line-mask. Uniform mask hides but does not
+  disrupt the figure; pieces share the figure's features, none is tied to a leg (no growth cue), a trace in a gap
+  looks like another piece.
 - D68 2026-12-22 (Barna on 0.1.60: "adds a motion signal on the shorter arm (getting longer) ... Even a black solid
   square would work"): IT mask 3 = one solid black rectangle (check-patch outline), default; no line-shaped parts, no
   white gaps. itMask 2 is not used in code (it was the 0.1.60 preview).

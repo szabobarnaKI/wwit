@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.61';
+export const APP_VERSION = '0.1.65';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -68,7 +68,10 @@ export const DEFAULTS = Object.freeze({
   // 0.1.61 (D68, Barna 2026-12-22: the 0.1.60 solid line strips "add a motion signal on the shorter arm (getting longer)";
   // "Even a black solid square would work"): 3 = one SOLID black rectangle over the whole figure (same size as the check
   // patch); it has no line-shaped part, so neither leg appears to grow. Default 3. (2 = 0.1.60 preview only, not in code.)
-  itMask: 3,
+  // 0.1.65 (D72, Barna 2026-12-25 "Find another mask" after the square left him at the 1-frame floor): 4 = random LINE
+  // PIECES (pattern mask): bars of the figure's line width, random length and orientation, seeded per mask, clipped
+  // to the patch rectangle; breaks up the figure's shape (the square only hid it) without a part that continues a leg.
+  itMask: 4,
   itFix: 1,           // 0.1.38 (Barna): 0 = small cross before the figure, 1 = 6 mm bull's-eye + cross hair for the whole trial
   // 0.1.46 (Barna 2026-12-16: "add either a tutorial task of 5-6 choices that is slow ..."): itPractice slow practice
   // trials with feedback before the test, durations from itPracticeStart down to itPracticeEnd frames (geometric);
@@ -230,7 +233,7 @@ export function readConfig(search = (typeof location !== 'undefined' ? location.
     && Number.isInteger(cfg.itWarmFrames) && Number.isInteger(cfg.itMaxFrames) && cfg.itAlphaMin > 0
     && cfg.itAlphaMax > cfg.itAlphaMin && cfg.itAlphaN >= 2 && cfg.itFitAlphaN >= 2 && cfg.itBetaMin > 0
     && cfg.itBetaMax > cfg.itBetaMin && cfg.itBetaN >= 2 && cfg.itPsiLapse >= 0 && cfg.itPsiLapse < 0.5
-    && (cfg.itShape === 0 || cfg.itShape === 1) && (cfg.itFix === 0 || cfg.itFix === 1) && (cfg.itMask === 0 || cfg.itMask === 1 || cfg.itMask === 3) && cfg.itTiltDeg >= 0 && cfg.itTiltDeg <= 30 && cfg.itLineMm > 0 && cfg.itLineMm <= 6 && cfg.itShortMm > 0 && cfg.itShortMm < 30
+    && (cfg.itShape === 0 || cfg.itShape === 1) && (cfg.itFix === 0 || cfg.itFix === 1) && (cfg.itMask === 0 || cfg.itMask === 1 || cfg.itMask === 3 || cfg.itMask === 4) && cfg.itTiltDeg >= 0 && cfg.itTiltDeg <= 30 && cfg.itLineMm > 0 && cfg.itLineMm <= 6 && cfg.itShortMm > 0 && cfg.itShortMm < 30
     && cfg.itLapseMax >= 0 && cfg.itLapseMax < 0.5 && cfg.itLapseStep > 0 && cfg.itEasyEvery >= 0
     && (cfg.itSideBalance === 0 || cfg.itSideBalance === 1))) {
     throw new Error('invalid inspection-time parameters in URL');

@@ -96,7 +96,7 @@ test('IT session (0.1.45): a trial with a dropped frame counts at the duration a
 test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded pattern per figure, same within a mask', async () => {
   const { itFigureFrom, ItFigure } = await import('../js/it.js');
   const { cfg: c } = readConfig('?test=1&itMask=1');
-  assert.equal(readConfig('?test=1').cfg.itMask, 3);   // 0.1.61 default: solid rectangle (same outline as the patch)
+  assert.equal(readConfig('?test=1').cfg.itMask, 4);   // 0.1.65 default: line pieces (same outline as the patch)
   for (const shape of [0, 1]) {
     const g = itFigureFrom({ ...c, itShape: shape });
     const x0 = -g.nx * g.cellMm / 2, x1 = -x0, y0 = g.noiseTopMm, y1 = y0 + g.ny * g.cellMm;
@@ -126,7 +126,7 @@ test('IT noise mask (0.1.59, D66): covers both legs and the bar, new seeded patt
 
 test('IT solid square mask (0.1.61, D68): one black rectangle over the whole figure, no checks, same for both answers', async () => {
   const { ItFigure, itFigureFrom } = await import('../js/it.js');
-  const { cfg: c } = readConfig('?test=1');
+  const { cfg: c } = readConfig('?test=1&itMask=3');
   for (const shape of [0, 1]) {
     const g = itFigureFrom({ ...c, itShape: shape });
     const drawn = [];
@@ -147,4 +147,46 @@ test('IT solid square mask (0.1.61, D68): one black rectangle over the whole fig
     }
     assert.equal(drawn[0], drawn[1]);   // identical whichever leg was longer
   }
+});
+
+test('IT line-piece mask (0.1.65, D72): about half black over the patch, reproducible, new per figure, same for both answers', async () => {
+  const { ItFigure, itFigureFrom, LINE_MIN, LINE_MAX } = await import('../js/it.js');
+  const { cfg: c } = readConfig('?test=1');
+  assert.equal(c.itMask, 4);
+  assert.throws(() => readConfig('?test=1&itMask=5'));
+  const g = itFigureFrom(c), w = g.lineMm, x0 = -g.nx * g.cellMm / 2, y0 = g.noiseTopMm, W = g.nx * g.cellMm, H = g.ny * g.cellMm;
+  const black = (pcs, X, Y) => pcs.some(p => {   // point inside a piece (rectangle w x len turned by deg about its centre)
+    const t = p.deg * Math.PI / 180, dx = X - p.x, dy = Y - p.y;
+    const u = dx * Math.cos(t) + dy * Math.sin(t), v = -dx * Math.sin(t) + dy * Math.cos(t);
+    return Math.abs(u) <= w / 2 && Math.abs(v) <= p.len / 2;
+  });
+  const fake = { o: { fig: g } };
+  const shares = [];
+  for (let k = 0; k < 20; k++) {
+    fake._lines = null;   // what target() does before each figure
+    const pcs = ItFigure.prototype.linePieces.call(fake);
+    assert.equal(pcs, ItFigure.prototype.linePieces.call(fake));   // same pieces on every frame of one mask
+    assert.ok(pcs.every(p => p.len >= LINE_MIN && p.len <= LINE_MAX && p.deg >= 0 && p.deg < 180));
+    let b = 0, n = 0;
+    for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { n++; if (black(pcs, x0 + (i + 0.5) * W / 40, y0 + (j + 0.5) * H / 40)) b++; }
+    shares.push(b / n);
+  }
+  const mean = shares.reduce((a, v) => a + v, 0) / shares.length;
+  assert.ok(mean > 0.45 && mean < 0.65 && Math.min(...shares) > 0.35 && Math.max(...shares) < 0.75, `black shares ${shares.map(v => v.toFixed(2))}`);
+  const first = ItFigure.prototype.linePieces.call({ o: { fig: g } }), again = ItFigure.prototype.linePieces.call({ o: { fig: g } });
+  assert.deepEqual(first, again);   // the n-th mask of a run is always the same
+  // drawing does not depend on which leg was longer
+  const drawn = [];
+  for (const dir of [1, -1]) {
+    const ops = [];
+    const ctx = { fillStyle: '#000', setTransform() {}, save() { ops.push('s'); }, restore() { ops.push('r'); }, beginPath() {}, rect() {}, clip() {}, arc() {}, fill() {},
+      translate(x, y) { ops.push(`t${x.toFixed(3)},${y.toFixed(3)}`); }, rotate(a) { ops.push(`o${a.toFixed(4)}`); },
+      fillRect(x, y, ww, h) { ops.push(`f${this.fillStyle}${x.toFixed(3)},${y.toFixed(3)},${ww.toFixed(3)},${h.toFixed(3)}`); } };
+    const fig = Object.create(ItFigure.prototype);
+    Object.assign(fig, { o: { fig: g, background: '#fff' } });
+    fig._g = () => ctx;
+    fig.target(dir); ops.length = 0; fig.mask();
+    drawn.push(ops.join('|'));
+  }
+  assert.equal(drawn[0], drawn[1]);
 });

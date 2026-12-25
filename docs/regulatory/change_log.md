@@ -5,6 +5,7 @@ Full reasons: docs/handoff.md decisions (D numbers).
 
 | Version | Date | D | Change | Meas. |
 | --- | --- | --- | --- | --- |
+| 0.1.65 | 2026-12-25 | D72 | IT mask: random line pieces of the figure's line width (pattern mask; was solid rectangle) | yes (stimulus) |
 | 0.1.61 | 2026-12-22 | D68 | IT mask: one solid black rectangle over the whole figure (was check patch) | yes (stimulus) |
 | 0.1.60 | 2026-12-22 | D67 | (preview only, rejected) check patch + solid strips over both legs: short leg appeared to grow | yes (stimulus) |
 | 0.1.59 | 2026-12-21 | D66 | IT backward mask: random check patch over the whole figure (was two lightning bars) | yes (stimulus) |

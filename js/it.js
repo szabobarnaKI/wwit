@@ -187,6 +187,9 @@ export class ItSession extends Session {
 // short leg itShortMm (a smaller difference makes the task harder at the same contrast). The mask stroke always covers
 // the line wherever the zig-zag swings (0.1.35 left a 0.1 mm edge of the leg at the swing peaks).
 export const ZIG_MM = 1.6;
+// 0.1.65 (D72) line-piece mask: piece length range (mm), margin around the patch for centres (mm), summed piece area per
+// unit area (0.8 gives about 55% black after overlaps, measured in tests/it.test.mjs)
+export const LINE_MIN = 5, LINE_MAX = 14, LINE_PAD = 6, LINE_DENSITY = 0.8;
 export function itFigureFrom(cfg = {}) {
   const lineMm = cfg.itLineMm ?? 3, shortMm = cfg.itShortMm ?? 25, tiltDeg = cfg.itShape === 1 ? (cfg.itTiltDeg ?? 12) : 0, fix = cfg.itFix ?? 0;
   const mask = cfg.itMask ?? 0, cellMm = lineMm / 2;
@@ -234,7 +237,7 @@ export class ItFigure extends Wheel {
     fn(); ctx.restore();
   }
   target(dir) {
-    this._noise = null;   // a new noise pattern for the mask that follows this figure
+    this._noise = null; this._lines = null;   // a new noise / line pattern for the mask that follows this figure
     const g = this.o.fig ?? IT_FIGURE, ctx = this._g(), w = g.lineMm;
     const len = { [-1]: dir === 1 ? g.longMm : g.shortMm, [1]: dir === 1 ? g.shortMm : g.longMm };
     ctx.fillRect(-g.gapMm / 2 - w / 2, -g.longMm / 2, g.gapMm + w, w);   // cross bar
@@ -249,6 +252,7 @@ export class ItFigure extends Wheel {
   mask() {
     const g = this.o.fig ?? IT_FIGURE;
     if (g.mask === 1 || g.mask === 3) return this._noiseMask(g);
+    if (g.mask === 4) return this._lineMask(g);
     const ctx = this._g(), top = -1, bot = g.longMm + 2, h = (bot - top) / 6;
     ctx.lineWidth = g.maskMm; ctx.lineJoin = 'miter'; ctx.strokeStyle = '#000';
     for (const side of [-1, 1]) this._leg(ctx, g, side, () => {
@@ -267,6 +271,35 @@ export class ItFigure extends Wheel {
       this._noise = Uint8Array.from({ length: g.nx * g.ny }, () => (rng() < 0.5 ? 1 : 0));
     }
     return this._noise;
+  }
+  /** 0.1.65 (D72) line pieces of the current mask: [{x, y, len, deg}] in mm (centre, length, angle from vertical).
+   *  Width = the figure's line width; length uniform LINE_MIN-LINE_MAX mm; angle uniform 0-180 deg; centres uniform over
+   *  the patch rectangle grown by LINE_PAD mm (so the edges are as dense as the middle). New pattern after every figure,
+   *  seeded per mask number in the run (reproducible), same on every frame of one mask, independent of the answer. */
+  linePieces() {
+    const g = this.o.fig ?? IT_FIGURE;
+    if (!this._lines) {
+      this._lineN = (this._lineN ?? 0) + 1;
+      const rng = mulberry32(0x11ae + this._lineN), W = g.nx * g.cellMm + 2 * LINE_PAD, H = g.ny * g.cellMm + 2 * LINE_PAD;
+      const x0 = -g.nx * g.cellMm / 2 - LINE_PAD, y0 = g.noiseTopMm - LINE_PAD;
+      const n = Math.round(LINE_DENSITY * W * H / (g.lineMm * (LINE_MIN + LINE_MAX) / 2));
+      this._lines = Array.from({ length: n }, () => ({ x: x0 + rng() * W, y: y0 + rng() * H,
+        len: LINE_MIN + rng() * (LINE_MAX - LINE_MIN), deg: rng() * 180 }));
+    }
+    return this._lines;
+  }
+  _lineMask(g) {
+    const ctx = this._g(), c = g.cellMm, x0 = -g.nx * c / 2, y0 = g.noiseTopMm, w = g.lineMm;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, g.nx * c, g.ny * c); ctx.clip();
+    ctx.fillStyle = '#000';
+    for (const p of this.linePieces()) {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.deg * Math.PI / 180); ctx.fillRect(-w / 2, -p.len / 2, w, p.len); ctx.restore();
+    }
+    ctx.restore();
+    if (g.fix) {   // white ring so the fixation mark stays visible on the pattern
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, g.fixMm / 2 + 0.8, 0, 2 * Math.PI); ctx.fill();
+      this._fix(ctx, g);
+    }
   }
   _noiseMask(g) {
     const ctx = this._g(), cells = this.noiseCells(), c = g.cellMm, x0 = -g.nx * c / 2, y0 = g.noiseTopMm;
