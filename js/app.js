@@ -503,7 +503,9 @@ function setButtons(on) {
   $('btn-ccw').disabled = !on; $('btn-cw').disabled = !on;
   if (on) { $('btn-ccw').classList.remove('chosen'); $('btn-cw').classList.remove('chosen'); }
   $('progress').style.visibility = on ? 'hidden' : 'visible';   // no text on screen while the wheel turns
-  $('bar').style.visibility = !on && barOn ? 'visible' : 'hidden';   // 0.1.62: only between trials, never with the figure
+  // 0.1.64 (D71, Barna: "Make the progress bar visible all time during the test"): on screen in every phase of a trial;
+  // its length changes only in the blank after an answer (setBar in runOneIt), never while a figure or mask is shown
+  $('bar').style.visibility = barOn ? 'visible' : 'hidden';
 }
 for (const [id, resp] of [['btn-ccw', 'ccw'], ['btn-cw', 'cw']]) {
   $(id).addEventListener('pointerdown', e => {

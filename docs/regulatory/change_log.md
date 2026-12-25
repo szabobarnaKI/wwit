@@ -5,6 +5,7 @@ Full reasons: docs/handoff.md decisions (D numbers).
 
 | Version | Date | D | Change | Meas. |
 | --- | --- | --- | --- | --- |
+| 0.1.64 | 2026-12-25 | D71 | (preview) progress bar on screen during the whole trial (static while figure and mask are shown) | possible (extra static element) |
 | 0.1.63 | 2026-12-25 | D70 | (preview) repeat schedule of 0.1.62 removed; breaks, progress bar and thank-you screen kept | no (vs 0.1.62) |
 | 0.1.62 | 2026-12-24 | D69 | (preview) 2 self-paced breaks per run; progress bar instead of the trial number; thank-you screen; schedule of 3 runs on 3 days | possible (fatigue, attention) |
 | 0.1.61 | 2026-12-22 | D68 | IT mask: one solid black rectangle over the whole figure (was check patch) | yes (stimulus) |

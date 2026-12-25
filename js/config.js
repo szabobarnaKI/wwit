@@ -1,6 +1,6 @@
 // Protocol defaults (design document section 5). Any value can be overridden for piloting
 // with URL query parameters, e.g. index.html?rampStart=480&denseA=20 ; overrides are written to the CSV.
-export const APP_VERSION = '0.1.63';
+export const APP_VERSION = '0.1.64';
 
 // 0.1.20 (Barna): "Upload to GitHub" button on the result screen -> proxy tools/upload-worker/worker.js.
 // url '' hides the button. key is NOT a secret (this code is public); it only keeps junk out.
@@ -150,7 +150,7 @@ export const DEFAULTS = Object.freeze({
   tojLapseStep: 0.01,
   tojMinFit: 20,      // fewer valid trials -> no result shown
   // 0.1.62 (D69, Barna 2026-12-24 "Yes, add these to the app"): pacing of the brief-target tests (IT, TOJ).
-  bar: 1,             // neutral grey progress bar between trials (share of trials done, never right/wrong); 0 = trial number
+  bar: 1,             // neutral grey progress bar, always visible during the test (0.1.64), share of trials done, never right/wrong; 0 = trial number
   breaks: 2,          // self-paced breaks per run, cutting it into equal parts (80 trials: after 27 and 53); 0 = none
   breakReadyMs: 1000, // fixation mark alone after a break, before the next trial starts
   timeout: 10000,   // ms, stimulus cap per trial

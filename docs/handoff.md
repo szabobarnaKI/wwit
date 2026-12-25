@@ -1,8 +1,10 @@
 # wwit web app handoff
-0.1.63 (D70) PREVIEW ONLY, live stays 0.1.61 (2026-12-25, thread "Add progress bar, breaks, repeat schedule"; branch
+0.1.64 (D71) PREVIEW ONLY, live stays 0.1.61 (2026-12-25, same thread and branch) = 0.1.63 with the progress bar on
+screen during the whole test, not only between trials. Next free 0.1.65, D72.
+0.1.63 (D70) preview only, replaced by 0.1.64 (2026-12-25, thread "Add progress bar, breaks, repeat schedule"; branch
 progress-breaks, preview/progress-breaks/) = 0.1.62 without the repeat schedule: neutral progress bar, 2 breaks per run
 (js/pacing.js), thank-you screen. Known, older than this change: the result screen WITH the quality-fail notice
-overflows by a few px (hu at 740x360; all languages at 568x320). Next free 0.1.64, D71.
+overflows by a few px (hu at 740x360; all languages at 568x320).
 0.1.62 (D69, 2026-12-24, preview only, replaced by 0.1.63) = the same plus a schedule of 3 runs on 3 days.
 0.1.61 (D68) DEPLOYED to web-app + main 2026-12-22 18:45 UTC (Barna card "Go live now"; branch square-mask) (2026-12-22, thread "Correct inspection time scores for response bias"):
 IT mask itMask 3 (default) = solid black rectangle over the whole figure (same outline as the 0.1.59 check patch).
@@ -98,6 +100,9 @@ Not yet confirmed: 5 cm ruler check, QR camera, iPhone Safari.
    only if Barna asks.
 
 ## Decisions
+- D71 2026-12-25 (Barna: "Make the progress bar visible all time during the test"; 0.1.64): the bar stays on screen in
+  every phase of a trial (top edge, clear of the figure and mask). Its length changes only at the start of the blank
+  after an answer, so nothing moves while a figure or mask is shown. Not shown in the demo or the practice.
 - D70 2026-12-25 (Barna after trying 0.1.62: "The scheduler is only disturbing, remove it"; 0.1.63): repeat schedule
   removed completely (js/plan.js, texts, settings planRuns/planGapDays, CSV run_no/plan_run/prev_run_h). Do not add it
   back. Progress bar, breaks and thank-you screen stay. Repeat runs are still told apart by ID, phone and start time.
